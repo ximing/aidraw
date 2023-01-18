@@ -1,0 +1,349 @@
+import { describe, it, expect } from 'vitest';
+import {
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerUp,
+  handleDoubleClick,
+  expandWithGroup,
+  selectionTr,
+  type MachineContext,
+  type PointerEvt,
+  type ToolState,
+} from './machine';
+import { createNode, createPage } from '../core/model/factories';
+import type { EditorState, Selection, ShapeNode } from '../core/model/types';
+
+const pid = 'p1';
+const idle: ToolState = { name: 'idle' };
+
+function makeState(nodes: ShapeNode[], selection: Selection = { nodeIds: [], edgeIds: [] }): EditorState {
+  const page = createPage('P1', pid);
+  for (const n of nodes) {
+    page.nodes[n.id] = n;
+    page.nodeOrder.push(n.id);
+  }
+  return { doc: { pages: [page] }, selection, meta: { currentPageId: pid } };
+}
+
+function ctxWith(state: EditorState, tool: ToolState = idle): MachineContext {
+  return { state, tool };
+}
+
+function evt(x: number, y: number, target: PointerEvt['target'], shiftKey = false): PointerEvt {
+  return { world: { x, y }, shiftKey, target };
+}
+
+describe('selectionTr', () => {
+  it('产出 addToHistory:false 的 setSelection 事务', () => {
+    const sel: Selection = { nodeIds: ['n1'], edgeIds: [] };
+    expect(selectionTr(sel)).toEqual({
+      steps: [{ kind: 'setSelection', selection: sel }],
+      addToHistory: false,
+    });
+  });
+});
+
+describe('expandWithGroup', () => {
+  it('将同 groupId 的节点并入，去重且保持 nodeOrder 顺序', () => {
+    const n1 = { ...createNode('rect', 0, 0, 'n1'), groupId: 'g' };
+    const n2 = { ...createNode('rect', 200, 0, 'n2'), groupId: 'g' };
+    const n3 = createNode('rect', 400, 0, 'n3');
+    const state = makeState([n2, n1, n3]); // nodeOrder: n2, n1, n3
+    const page = state.doc.pages[0];
+    expect(expandWithGroup(page, ['n1'])).toEqual(['n2', 'n1']);
+    expect(expandWithGroup(page, ['n1', 'n2'])).toEqual(['n2', 'n1']);
+    expect(expandWithGroup(page, ['n3'])).toEqual(['n3']);
+  });
+});
+
+describe('down on node：选中', () => {
+  it('点击未选中节点 → 选中该节点，tool=maybeMove', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
+    expect(r.tool).toEqual({ name: 'maybeMove', startWorld: { x: 5, y: 5 } });
+    expect(r.transactions).toEqual([selectionTr({ nodeIds: ['n1'], edgeIds: [] })]);
+  });
+
+  it('点击已选中节点（无 shift）→ 不产事务，仅进入 maybeMove', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
+    expect(r.tool).toEqual({ name: 'maybeMove', startWorld: { x: 5, y: 5 } });
+    expect(r.transactions).toEqual([]);
+  });
+
+  it('shift 点击未选中节点 → toggle 加入现有选区', () => {
+    const state = makeState(
+      [createNode('rect', 0, 0, 'n1'), createNode('rect', 200, 0, 'n2')],
+      { nodeIds: ['n1'], edgeIds: [] },
+    );
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n2' }, true));
+    expect(r.transactions).toEqual([selectionTr({ nodeIds: ['n1', 'n2'], edgeIds: [] })]);
+  });
+
+  it('shift 点击已选中节点 → toggle 移出选区', () => {
+    const state = makeState(
+      [createNode('rect', 0, 0, 'n1'), createNode('rect', 200, 0, 'n2')],
+      { nodeIds: ['n1', 'n2'], edgeIds: [] },
+    );
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }, true));
+    expect(r.transactions).toEqual([selectionTr({ nodeIds: ['n2'], edgeIds: [] })]);
+  });
+
+  it('点击组成员 → 选中整组（group 扩展）', () => {
+    const n1 = { ...createNode('rect', 0, 0, 'n1'), groupId: 'g' };
+    const n2 = { ...createNode('rect', 200, 0, 'n2'), groupId: 'g' };
+    const n3 = createNode('rect', 400, 0, 'n3');
+    const state = makeState([n1, n2, n3]);
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
+    expect(r.transactions).toEqual([selectionTr({ nodeIds: ['n1', 'n2'], edgeIds: [] })]);
+  });
+});
+
+describe('拖动移动', () => {
+  it('拖动节点产出 original+delta 的 updateNode，且包裹在 transient 中', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, { world: { x: 10, y: 10 }, shiftKey: false, target: { kind: 'node', id: 'n1' } });
+    expect(down.tool).toEqual({ name: 'maybeMove', startWorld: { x: 10, y: 10 } });
+    const move1 = handlePointerMove({ ...ctx, tool: down.tool! }, { world: { x: 60, y: 40 }, shiftKey: false, target: { kind: 'canvas' } });
+    expect(move1.beginTransient).toBe('移动');
+    const move2 = handlePointerMove({ ...ctx, tool: move1.tool! }, { world: { x: 60, y: 40 }, shiftKey: false, target: { kind: 'canvas' } });
+    expect(move2.transactions![0].steps).toEqual([{ kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 50, y: 30 } }]);
+    const up = handlePointerUp({ ...ctx, tool: move1.tool! }, { world: { x: 60, y: 40 }, shiftKey: false, target: { kind: 'canvas' } });
+    expect(up.endTransient).toBe(true);
+    expect(up.tool).toEqual({ name: 'idle' });
+  });
+
+  it('位移未超过阈值（3 世界单位）时不进入 moving', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(10, 10, { kind: 'node', id: 'n1' }));
+    // hypot(2,2) ≈ 2.83 ≤ 3 → 保持 maybeMove
+    const move = handlePointerMove({ ...ctx, tool: down.tool! }, evt(12, 12, { kind: 'canvas' }));
+    expect(move.beginTransient).toBeUndefined();
+    expect(move.tool).toBeUndefined();
+    expect(move.transactions).toBeUndefined();
+    // hypot(10,10) > 3 → 进入 moving
+    const move2 = handlePointerMove({ ...ctx, tool: down.tool! }, evt(20, 20, { kind: 'canvas' }));
+    expect(move2.beginTransient).toBe('移动');
+    expect(move2.tool).toEqual({
+      name: 'moving',
+      startWorld: { x: 10, y: 10 },
+      originals: { n1: { x: 0, y: 0 } },
+    });
+  });
+
+  it('moving 中的 updateNode 事务 addToHistory 为默认（进入 transient）', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const moving: ToolState = { name: 'moving', startWorld: { x: 0, y: 0 }, originals: { n1: { x: 0, y: 0 } } };
+    const r = handlePointerMove(ctxWith(state, moving), evt(7, 9, { kind: 'canvas' }));
+    expect(r.transactions![0].addToHistory).toBeUndefined();
+  });
+
+  it('多选拖动：每个选中节点各产出一条 updateNode', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 200, 100, 'n2');
+    const state = makeState([n1, n2], { nodeIds: ['n1', 'n2'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(0, 0, { kind: 'node', id: 'n1' }));
+    const move1 = handlePointerMove({ ...ctx, tool: down.tool! }, evt(10, 20, { kind: 'canvas' }));
+    expect(move1.tool).toMatchObject({ originals: { n1: { x: 0, y: 0 }, n2: { x: 200, y: 100 } } });
+    const move2 = handlePointerMove({ ...ctx, tool: move1.tool! }, evt(30, 40, { kind: 'canvas' }));
+    expect(move2.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 30, y: 40 } },
+      { kind: 'updateNode', pageId: pid, id: 'n2', attrs: { x: 230, y: 140 } },
+    ]);
+  });
+
+  it('maybeMove 直接 up（单击）→ 回 idle，无 endTransient 无事务', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(10, 10, { kind: 'node', id: 'n1' }));
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(10, 10, { kind: 'node', id: 'n1' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.endTransient).toBeUndefined();
+    expect(up.transactions).toBeUndefined();
+  });
+});
+
+describe('缩放', () => {
+  it('down on handle → resizing：originals 快照 + groupBBox 并集 + beginTransient', () => {
+    const n1 = { ...createNode('rect', 0, 0, 'n1'), width: 100, height: 100 };
+    const n2 = { ...createNode('rect', 200, 100, 'n2'), width: 100, height: 100 };
+    const state = makeState([n1, n2], { nodeIds: ['n1', 'n2'], edgeIds: [] });
+    const r = handlePointerDown(ctxWith(state), evt(300, 200, { kind: 'handle', handle: 'se' }));
+    expect(r.beginTransient).toBe('缩放');
+    expect(r.tool).toMatchObject({
+      name: 'resizing',
+      handle: 'se',
+      groupBBox: { x: 0, y: 0, width: 300, height: 200 },
+    });
+    const t = r.tool as Extract<ToolState, { name: 'resizing' }>;
+    expect(t.originals['n1']).toEqual(n1);
+    expect(t.originals['n2']).toEqual(n2);
+  });
+
+  it('空选区 down on handle → 无操作', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const r = handlePointerDown(ctxWith(state), evt(0, 0, { kind: 'handle', handle: 'se' }));
+    expect(r).toEqual({});
+  });
+
+  it('单节点缩放：move 产出 resize 后的 updateNode，up 结束 transient', () => {
+    const n1 = createNode('rect', 0, 0, 'n1'); // 120x80
+    const state = makeState([n1], { nodeIds: ['n1'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(120, 80, { kind: 'handle', handle: 'se' }));
+    // se 手柄起点 (120,80)；移到 (150,120) → dx=30, dy=40
+    const move = handlePointerMove({ ...ctx, tool: down.tool! }, evt(150, 120, { kind: 'canvas' }));
+    expect(move.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 150, height: 120 } },
+    ]);
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(150, 120, { kind: 'canvas' }));
+    expect(up.endTransient).toBe(true);
+    expect(up.tool).toEqual(idle);
+  });
+
+  it('多节点缩放：按 mapBBox 比例映射每个节点', () => {
+    const n1 = { ...createNode('rect', 0, 0, 'n1'), width: 100, height: 100 };
+    const n2 = { ...createNode('rect', 100, 0, 'n2'), width: 100, height: 100 };
+    const state = makeState([n1, n2], { nodeIds: ['n1', 'n2'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    // groupBBox (0,0,200,100)；e 手柄起点 (200,50)；移到 (300,50) → dx=100 → 新组框 (0,0,300,100)，sx=1.5
+    const down = handlePointerDown(ctx, evt(200, 50, { kind: 'handle', handle: 'e' }));
+    const move = handlePointerMove({ ...ctx, tool: down.tool! }, evt(300, 50, { kind: 'canvas' }));
+    expect(move.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 150, height: 100 } },
+      { kind: 'updateNode', pageId: pid, id: 'n2', attrs: { x: 150, y: 0, width: 150, height: 100 } },
+    ]);
+  });
+
+  it('w 手柄向左拖过对侧 → 夹住最小尺寸', () => {
+    const n1 = createNode('rect', 100, 100, 'n1'); // 120x80
+    const state = makeState([n1], { nodeIds: ['n1'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    // w 手柄起点 (100,140)；拖到 (1000,140) → dx=900 → width 夹到 10，x=100+120-10=210
+    const down = handlePointerDown(ctx, evt(100, 140, { kind: 'handle', handle: 'w' }));
+    const move = handlePointerMove({ ...ctx, tool: down.tool! }, evt(1000, 140, { kind: 'canvas' }));
+    expect(move.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 210, y: 100, width: 10, height: 80 } },
+    ]);
+  });
+});
+
+describe('框选 marquee', () => {
+  it('down on canvas → marquee；move 更新 currentWorld；up 命中节点产出 selectionTr', () => {
+    const n1 = createNode('rect', 0, 0, 'n1'); // (0,0,120,80)
+    const n2 = createNode('rect', 500, 500, 'n2');
+    const state = makeState([n1, n2]);
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(-10, -10, { kind: 'canvas' }));
+    expect(down.tool).toEqual({ name: 'marquee', startWorld: { x: -10, y: -10 }, currentWorld: { x: -10, y: -10 } });
+    const move = handlePointerMove({ ...ctx, tool: down.tool! }, evt(100, 100, { kind: 'canvas' }));
+    expect(move.tool).toMatchObject({ name: 'marquee', currentWorld: { x: 100, y: 100 } });
+    const up = handlePointerUp({ ...ctx, tool: move.tool! }, evt(200, 200, { kind: 'canvas' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toEqual([selectionTr({ nodeIds: ['n1'], edgeIds: [] })]);
+  });
+
+  it('shift 框选 → 命中并入现有选区（按 nodeOrder 排序）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 500, 500, 'n2');
+    const state = makeState([n1, n2], { nodeIds: ['n2'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(-10, -10, { kind: 'canvas' }, true));
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(200, 200, { kind: 'canvas' }, true));
+    expect(up.transactions).toEqual([selectionTr({ nodeIds: ['n1', 'n2'], edgeIds: [] })]);
+  });
+
+  it('框选未命中（无 shift）→ 清空选区', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const state = makeState([n1], { nodeIds: ['n1'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(1000, 1000, { kind: 'canvas' }));
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(1100, 1100, { kind: 'canvas' }));
+    expect(up.transactions).toEqual([selectionTr({ nodeIds: [], edgeIds: [] })]);
+  });
+});
+
+describe('连线 connecting', () => {
+  const setup = () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 300, 0, 'n2');
+    return makeState([n1, n2]);
+  };
+
+  it('down on anchor → connecting；move 更新 currentWorld；up on 另一节点 anchor → insertEdge + 选中该边', () => {
+    const state = setup();
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(120, 40, { kind: 'anchor', nodeId: 'n1', anchor: 'right' }));
+    expect(down.tool).toEqual({
+      name: 'connecting',
+      sourceNodeId: 'n1',
+      sourceAnchor: 'right',
+      currentWorld: { x: 120, y: 40 },
+    });
+    expect(down.transactions).toBeUndefined();
+    const move = handlePointerMove({ ...ctx, tool: down.tool! }, evt(200, 50, { kind: 'canvas' }));
+    expect(move.tool).toMatchObject({ name: 'connecting', currentWorld: { x: 200, y: 50 } });
+    const up = handlePointerUp({ ...ctx, tool: move.tool! }, evt(300, 40, { kind: 'anchor', nodeId: 'n2', anchor: 'left' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toHaveLength(2);
+    const [insertTr, selTr] = up.transactions!;
+    expect(insertTr.steps).toHaveLength(1);
+    const step = insertTr.steps[0];
+    if (step.kind !== 'insertEdge') throw new Error('expected insertEdge');
+    expect(step.pageId).toBe(pid);
+    expect(step.edge.source).toEqual({ nodeId: 'n1', anchor: 'right' });
+    expect(step.edge.target).toEqual({ nodeId: 'n2', anchor: 'left' });
+    expect(selTr).toEqual(selectionTr({ nodeIds: [], edgeIds: [step.edge.id] }));
+  });
+
+  it('up 在非 anchor 处 → 取消，回 idle 不产事务', () => {
+    const state = setup();
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(120, 40, { kind: 'anchor', nodeId: 'n1', anchor: 'right' }));
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(200, 200, { kind: 'canvas' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toBeUndefined();
+  });
+
+  it('up 在源节点自身 anchor → 取消，不产事务', () => {
+    const state = setup();
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(120, 40, { kind: 'anchor', nodeId: 'n1', anchor: 'right' }));
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(60, 0, { kind: 'anchor', nodeId: 'n1', anchor: 'top' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toBeUndefined();
+  });
+});
+
+describe('边选中与文本编辑', () => {
+  it('down on edge → 选中该边', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const r = handlePointerDown(ctxWith(state), evt(50, 50, { kind: 'edge', id: 'e1' }));
+    expect(r.transactions).toEqual([selectionTr({ nodeIds: [], edgeIds: ['e1'] })]);
+    expect(r.tool).toBeUndefined();
+  });
+
+  it('双击节点 → setEditing: id', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const r = handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
+    expect(r.setEditing).toBe('n1');
+  });
+
+  it('双击画布/边 → 不产出 setEditing', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    expect(handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'canvas' }))).toEqual({});
+    expect(handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'edge', id: 'e1' })).setEditing).toBeUndefined();
+  });
+});
+
+describe('idle 状态', () => {
+  it('idle 下 move/up 均为无操作', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const ctx = ctxWith(state);
+    expect(handlePointerMove(ctx, evt(5, 5, { kind: 'canvas' }))).toEqual({});
+    expect(handlePointerUp(ctx, evt(5, 5, { kind: 'canvas' }))).toEqual({});
+  });
+});

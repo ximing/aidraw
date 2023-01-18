@@ -4,9 +4,9 @@ import type { EditorState } from '../core/model/types';
 import { applyTransaction, type Transaction } from '../core/state/transaction';
 import { createInitialState } from '../core/state/initial';
 import type { Viewport } from './viewport';
+import type { ToolState } from '../interactions/machine';
 
-// TODO(Task 7): 替换为 import type { ToolState } from '../interactions/machine';
-export type ToolState = { name: 'idle' };
+export type { ToolState };
 
 export interface HistoryEntry { patches: Patch[]; inversePatches: Patch[]; label: string }
 
