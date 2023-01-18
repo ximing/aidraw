@@ -1,0 +1,55 @@
+import { describe, it, expect } from 'vitest';
+import { applyTransaction } from './transaction';
+import { createInitialState } from './initial';
+import { createNode, createEdge, createPage } from '../model/factories';
+import { applyPatches } from 'immer';
+
+const s0 = createInitialState();
+const pid = s0.meta.currentPageId;
+
+describe('applyTransaction', () => {
+  it('insertNode 加入 nodes 与 nodeOrder', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const { state } = applyTransaction(s0, { steps: [{ kind: 'insertNode', pageId: pid, node: n }] });
+    expect(state.doc.pages[0].nodes['n1']).toEqual(n);
+    expect(state.doc.pages[0].nodeOrder).toContain('n1');
+    expect(s0.doc.pages[0].nodes['n1']).toBeUndefined(); // 不可变
+  });
+
+  it('updateNode 部分更新', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const { state: s1 } = applyTransaction(s0, { steps: [{ kind: 'insertNode', pageId: pid, node: n }] });
+    const { state: s2 } = applyTransaction(s1, { steps: [{ kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 50, fill: '#ff0000' } }] });
+    expect(s2.doc.pages[0].nodes['n1']).toMatchObject({ x: 50, fill: '#ff0000', y: 0 });
+  });
+
+  it('deleteNodes 级联删除关联边并清 selection', () => {
+    const a = createNode('rect', 0, 0, 'a'), b = createNode('rect', 200, 0, 'b');
+    const e = createEdge({ nodeId: 'a', anchor: 'right' }, { nodeId: 'b', anchor: 'left' }, 'e1');
+    const { state: s1 } = applyTransaction(s0, { steps: [
+      { kind: 'insertNode', pageId: pid, node: a }, { kind: 'insertNode', pageId: pid, node: b },
+      { kind: 'insertEdge', pageId: pid, edge: e },
+      { kind: 'setSelection', selection: { nodeIds: ['a'], edgeIds: ['e1'] } },
+    ]});
+    const { state: s2 } = applyTransaction(s1, { steps: [{ kind: 'deleteNodes', pageId: pid, ids: ['a'] }] });
+    const p = s2.doc.pages[0];
+    expect(p.nodes['a']).toBeUndefined();
+    expect(p.edges['e1']).toBeUndefined();
+    expect(s2.selection).toEqual({ nodeIds: [], edgeIds: [] });
+  });
+
+  it('inversePatches 可完整还原', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const { state: s1, inversePatches } = applyTransaction(s0, { steps: [{ kind: 'insertNode', pageId: pid, node: n }] });
+    expect(applyPatches(s1, inversePatches)).toEqual(s0);
+  });
+
+  it('deletePage 拒绝删除最后一页', () => {
+    const { state } = applyTransaction(s0, { steps: [{ kind: 'deletePage', pageId: pid }] });
+    expect(state.doc.pages).toHaveLength(1);
+    const p2 = createPage('P2', 'p2');
+    const { state: s2 } = applyTransaction(state, { steps: [{ kind: 'addPage', page: p2 }] });
+    const { state: s3 } = applyTransaction(s2, { steps: [{ kind: 'deletePage', pageId: 'p2' }] });
+    expect(s3.doc.pages).toHaveLength(1);
+  });
+});

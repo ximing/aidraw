@@ -1,0 +1,116 @@
+import { produceWithPatches, enablePatches, type Patch } from 'immer';
+import type { Edge, EditorState, Page, Selection, ShapeNode } from '../model/types';
+
+enablePatches();
+
+export type Step =
+  | { kind: 'insertNode'; pageId: string; node: ShapeNode }
+  | { kind: 'updateNode'; pageId: string; id: string; attrs: Partial<Omit<ShapeNode, 'id'>> }
+  | { kind: 'deleteNodes'; pageId: string; ids: string[] }        // 级联删关联边+清 selection
+  | { kind: 'insertEdge'; pageId: string; edge: Edge }
+  | { kind: 'updateEdge'; pageId: string; id: string; attrs: Partial<Omit<Edge, 'id'>> }
+  | { kind: 'deleteEdges'; pageId: string; ids: string[] }
+  | { kind: 'setSelection'; selection: Selection }
+  | { kind: 'addPage'; page: Page }
+  | { kind: 'deletePage'; pageId: string }                        // 禁止删最后一页
+  | { kind: 'renamePage'; pageId: string; name: string }
+  | { kind: 'setCurrentPage'; pageId: string }
+  | { kind: 'reorderNodes'; pageId: string; ids: string[]; to: 'front' | 'back' | 'forward' | 'backward' };
+
+export interface Transaction { steps: Step[]; label?: string; addToHistory?: boolean }
+export interface ApplyResult { state: EditorState; patches: Patch[]; inversePatches: Patch[] }
+
+function pageOf(draft: EditorState, pageId: string): Page {
+  const p = draft.doc.pages.find((p) => p.id === pageId);
+  if (!p) throw new Error(`page not found: ${pageId}`);
+  return p;
+}
+
+function applyStep(draft: EditorState, step: Step): void {
+  switch (step.kind) {
+    case 'insertNode': {
+      const p = pageOf(draft, step.pageId);
+      p.nodes[step.node.id] = step.node;
+      p.nodeOrder.push(step.node.id);
+      break;
+    }
+    case 'updateNode': {
+      Object.assign(pageOf(draft, step.pageId).nodes[step.id]!, step.attrs);
+      break;
+    }
+    case 'deleteNodes': {
+      const p = pageOf(draft, step.pageId);
+      const ids = new Set(step.ids);
+      for (const id of ids) delete p.nodes[id];
+      p.nodeOrder = p.nodeOrder.filter((id) => !ids.has(id));
+      const deadEdges = Object.values(p.edges)
+        .filter((e) => ids.has(e.source.nodeId) || ids.has(e.target.nodeId))
+        .map((e) => e.id);
+      for (const id of deadEdges) delete p.edges[id];
+      p.edgeOrder = p.edgeOrder.filter((id) => !deadEdges.includes(id));
+      draft.selection = {
+        nodeIds: draft.selection.nodeIds.filter((id) => !ids.has(id)),
+        edgeIds: draft.selection.edgeIds.filter((id) => !deadEdges.includes(id)),
+      };
+      break;
+    }
+    case 'insertEdge': {
+      const p = pageOf(draft, step.pageId);
+      p.edges[step.edge.id] = step.edge;
+      p.edgeOrder.push(step.edge.id);
+      break;
+    }
+    case 'updateEdge': {
+      Object.assign(pageOf(draft, step.pageId).edges[step.id]!, step.attrs);
+      break;
+    }
+    case 'deleteEdges': {
+      const p = pageOf(draft, step.pageId);
+      for (const id of step.ids) delete p.edges[id];
+      p.edgeOrder = p.edgeOrder.filter((id) => !step.ids.includes(id));
+      draft.selection.edgeIds = draft.selection.edgeIds.filter((id) => !step.ids.includes(id));
+      break;
+    }
+    case 'setSelection': { draft.selection = step.selection; break; }
+    case 'addPage': { draft.doc.pages.push(step.page); break; }
+    case 'deletePage': {
+      if (draft.doc.pages.length <= 1) break;
+      draft.doc.pages = draft.doc.pages.filter((p) => p.id !== step.pageId);
+      if (draft.meta.currentPageId === step.pageId) draft.meta.currentPageId = draft.doc.pages[0].id;
+      break;
+    }
+    case 'renamePage': { pageOf(draft, step.pageId).name = step.name; break; }
+    case 'setCurrentPage': {
+      draft.meta.currentPageId = step.pageId;
+      draft.selection = { nodeIds: [], edgeIds: [] };
+      break;
+    }
+    case 'reorderNodes': {
+      const p = pageOf(draft, step.pageId);
+      const ids = new Set(step.ids);
+      const rest = p.nodeOrder.filter((id) => !ids.has(id));
+      const picked = p.nodeOrder.filter((id) => ids.has(id));
+      if (step.to === 'front') p.nodeOrder = [...rest, ...picked];
+      else if (step.to === 'back') p.nodeOrder = [...picked, ...rest];
+      else {
+        // forward/backward：与相邻元素交换
+        const order = [...p.nodeOrder];
+        const seq = step.to === 'forward' ? [...picked].reverse() : picked;
+        for (const id of seq) {
+          const i = order.indexOf(id);
+          const j = step.to === 'forward' ? i + 1 : i - 1;
+          if (j >= 0 && j < order.length && !ids.has(order[j])) [order[i], order[j]] = [order[j], order[i]];
+        }
+        p.nodeOrder = order;
+      }
+      break;
+    }
+  }
+}
+
+export function applyTransaction(state: EditorState, tr: Transaction): ApplyResult {
+  const [next, patches, inversePatches] = produceWithPatches(state, (draft) => {
+    for (const step of tr.steps) applyStep(draft, step);
+  });
+  return { state: next, patches, inversePatches };
+}
