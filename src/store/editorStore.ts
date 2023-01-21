@@ -4,7 +4,7 @@ import type { EditorState } from '../core/model/types';
 import { applyTransaction, type Transaction } from '../core/state/transaction';
 import { createInitialState } from '../core/state/initial';
 import type { Viewport } from './viewport';
-import type { ToolState } from '../interactions/machine';
+import type { MachineResult, ToolState } from '../interactions/machine';
 
 export type { ToolState };
 
@@ -17,6 +17,7 @@ export interface EditorStore {
   future: HistoryEntry[];
   transient: HistoryEntry | null;
   tool: ToolState;
+  editingNodeId: string | null;
   dispatch: (tr: Transaction) => void;
   beginTransient: (label: string) => void;
   endTransient: () => void;
@@ -24,6 +25,8 @@ export interface EditorStore {
   redo: () => void;
   setViewport: (vp: Viewport) => void;
   setTool: (t: ToolState) => void;
+  setEditing: (id: string | null) => void;
+  applyMachineResult: (r: MachineResult) => void;
 }
 
 export const useEditorStore = create<EditorStore>()((set, get) => ({
@@ -33,6 +36,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   future: [],
   transient: null,
   tool: { name: 'idle' },
+  editingNodeId: null,
 
   dispatch: (tr) => {
     const { state, past, transient } = get();
@@ -85,4 +89,13 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
 
   setViewport: (vp) => set({ viewport: vp }),
   setTool: (t) => set({ tool: t }),
+  setEditing: (id) => set({ editingNodeId: id }),
+
+  applyMachineResult: (r) => {
+    if (r.beginTransient) get().beginTransient(r.beginTransient);
+    r.transactions?.forEach((tr) => get().dispatch(tr));
+    if (r.endTransient) get().endTransient();
+    if (r.tool !== undefined) get().setTool(r.tool);
+    if (r.setEditing !== undefined) get().setEditing(r.setEditing);
+  },
 }));
