@@ -1,8 +1,9 @@
 import { useRef } from 'react';
 import { useEditorStore } from '../store/editorStore';
-import { screenToWorld, zoomAtPoint } from '../store/viewport';
+import { GRID_SIZE, screenToWorld, zoomAtPoint } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
-import type { AnchorPosition } from '../core/model/types';
+import { createNode, SHAPE_DEFAULTS } from '../core/model/factories';
+import type { AnchorPosition, ShapeType } from '../core/model/types';
 import {
   handleDoubleClick,
   handlePointerDown,
@@ -42,6 +43,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   const viewport = useEditorStore((s) => s.viewport);
   const setViewport = useEditorStore((s) => s.setViewport);
   const applyMachineResult = useEditorStore((s) => s.applyMachineResult);
+  const dispatch = useEditorStore((s) => s.dispatch);
   const ref = useRef<SVGSVGElement>(null);
 
   const localPoint = (e: { clientX: number; clientY: number }) => {
@@ -82,6 +84,20 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
     applyMachineResult(handleDoubleClick({ state, tool }, toPointerEvt(e)));
   };
 
+  const onDrop = (e: React.DragEvent) => {
+    const type = e.dataTransfer.getData('application/x-aidraw-shape') as ShapeType;
+    if (!type) return;
+    e.preventDefault();
+    const { sx, sy } = localPoint(e);
+    const w = screenToWorld(viewport, sx, sy);
+    const snap = (v: number) => Math.round(v / GRID_SIZE) * GRID_SIZE;
+    const node = createNode(type, snap(w.x - SHAPE_DEFAULTS[type].width / 2), snap(w.y - SHAPE_DEFAULTS[type].height / 2));
+    dispatch({ steps: [
+      { kind: 'insertNode', pageId: state.meta.currentPageId, node },
+      { kind: 'setSelection', selection: { nodeIds: [node.id], edgeIds: [] } },
+    ], label: `插入${type}` });
+  };
+
   const page = currentPage(state);
 
   return (
@@ -94,6 +110,11 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onDoubleClick={onDoubleClick}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      }}
+      onDrop={onDrop}
     >
       <g transform={`translate(${-viewport.x * viewport.zoom}, ${-viewport.y * viewport.zoom}) scale(${viewport.zoom})`}>
         <GridBackground />
