@@ -65,7 +65,15 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     });
   },
 
-  beginTransient: (label) => set({ transient: { label, patches: [], inversePatches: [] } }),
+  beginTransient: (label) => {
+    const { transient, past } = get();
+    // 已有未提交 transient（如跨字段直接点击）：先提交再开新段，避免静默丢历史
+    if (transient && transient.patches.length > 0) {
+      set({ past: [...past, transient], future: [], transient: { label, patches: [], inversePatches: [] } });
+    } else {
+      set({ transient: { label, patches: [], inversePatches: [] } });
+    }
+  },
 
   endTransient: () => {
     const { transient, past } = get();

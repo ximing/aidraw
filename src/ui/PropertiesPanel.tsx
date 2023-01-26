@@ -1,4 +1,4 @@
-import type { ChangeEvent, FocusEvent, PointerEvent, ReactNode } from 'react';
+import { useState, type ChangeEvent, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import type { ShapeNode } from '../core/model/types';
 
@@ -26,15 +26,46 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function NumberInput({ value, onValue }: { value: number; onValue: (n: number) => void }) {
+  // 本地草稿态：编辑期间回显草稿，避免受控回弹吞掉小数点/负号/清空
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const parse = (s: string): number | null => {
+    if (s.trim() === '') return null;
+    const n = Number(s);
+    return Number.isNaN(n) ? null : n;
+  };
+
+  const commit = () => {
+    if (draft !== null) {
+      const n = parse(draft);
+      if (n !== null && n !== value) onValue(n); // 非法草稿回滚为 store 值
+      setDraft(null);
+    }
+    end();
+  };
+
   return (
     <input
-      type="number"
-      value={value}
-      {...transientProps}
+      type="text"
+      inputMode="decimal"
+      value={draft ?? String(value)}
+      onPointerDown={() => begin()}
+      onFocus={() => {
+        begin();
+        setDraft(String(value));
+      }}
       onChange={(e: ChangeEvent<HTMLInputElement>) => {
-        const n = e.target.valueAsNumber;
-        if (Number.isNaN(n)) return;
-        onValue(n);
+        const s = e.target.value;
+        setDraft(s);
+        const n = parse(s);
+        if (n !== null) onValue(n); // 草稿合法时乐观 dispatch，回显始终用草稿
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          commit();
+          e.currentTarget.blur();
+        }
       }}
       className={inputClass}
       style={inputStyle}
