@@ -132,4 +132,34 @@ describe('TextEditOverlay（StrictMode）', () => {
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('A');
     expect(s.past).toHaveLength(1);
   });
+
+  it('IME 组合中（isComposing）的 Enter → 不提交、不退出编辑', () => {
+    enterEditing('');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    typeText(ta, '拼音');
+    const ev = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+    Object.defineProperty(ev, 'isComposing', { value: true });
+    act(() => {
+      ta.dispatchEvent(ev);
+    });
+    const s = useEditorStore.getState();
+    expect(s.editingNodeId).toBe('n1');
+    expect(s.state.doc.pages[0].nodes['n1'].text).toBe('');
+    expect(s.past).toHaveLength(0);
+  });
+
+  it('右键点击外部（button !== 0）→ 不提交，保持编辑', () => {
+    enterEditing('原文');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    typeText(ta, '改动');
+    act(() => {
+      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+    });
+    const s = useEditorStore.getState();
+    expect(s.editingNodeId).toBe('n1');
+    expect(s.state.doc.pages[0].nodes['n1'].text).toBe('原文');
+    expect(s.past).toHaveLength(0);
+  });
 });

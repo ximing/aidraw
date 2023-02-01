@@ -59,6 +59,7 @@ function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport
     // editingNodeId 使本组件在 blur 前卸载）执行，显式提交，保证点击画布不丢文本。
     // cleanup 只做移除监听，无任何 store 副作用 → StrictMode 双调用安全。
     const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0) return; // 仅左键提交，右键留待上下文菜单
       const el = ref.current;
       if (el && e.target instanceof Node && el.contains(e.target)) return;
       commitRef.current();
@@ -85,6 +86,8 @@ function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport
       onBlur={commit}
       onKeyDown={(e) => {
         e.stopPropagation(); // 避免触发全局快捷键（M6）
+        // CJK IME 组合中 Enter/Escape 归属于输入法，不得提交/取消
+        if (e.nativeEvent.isComposing) return;
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           commit();
