@@ -70,6 +70,8 @@ function handlePoint(box: BBox, handle: HandlePosition): Point {
 export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): MachineResult {
   const { state } = ctx;
   const target = evt.target;
+  // 任何 pointerdown 都结束文本编辑（浮层在画布外，命中这里的点击必然落在编辑节点之外）
+  const setEditing: null = null;
   switch (target.kind) {
     case 'node': {
       const page = currentPage(state);
@@ -83,21 +85,23 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
         return {
           tool: { name: 'maybeMove', startWorld: evt.world },
           transactions: [selectionTr({ nodeIds, edgeIds: cur.edgeIds })],
+          setEditing,
         };
       }
       const already =
         cur.edgeIds.length === 0 &&
         expanded.length === cur.nodeIds.length &&
         expanded.every((id) => cur.nodeIds.includes(id));
-      if (already) return { tool: { name: 'maybeMove', startWorld: evt.world }, transactions: [] };
+      if (already) return { tool: { name: 'maybeMove', startWorld: evt.world }, transactions: [], setEditing };
       return {
         tool: { name: 'maybeMove', startWorld: evt.world },
         transactions: [selectionTr({ nodeIds: expanded, edgeIds: [] })],
+        setEditing,
       };
     }
     case 'handle': {
       const ids = state.selection.nodeIds;
-      if (ids.length === 0) return {};
+      if (ids.length === 0) return { setEditing };
       const page = currentPage(state);
       const originals: Record<string, ShapeNode> = {};
       for (const id of ids) {
@@ -105,13 +109,18 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
         if (n) originals[id] = { ...n };
       }
       const groupBBox = unionBBox(Object.values(originals).map(nodeBBox));
-      return { tool: { name: 'resizing', handle: target.handle, originals, groupBBox }, beginTransient: '缩放' };
+      return {
+        tool: { name: 'resizing', handle: target.handle, originals, groupBBox },
+        beginTransient: '缩放',
+        setEditing,
+      };
     }
     case 'canvas':
-      return { tool: { name: 'marquee', startWorld: evt.world, currentWorld: evt.world } };
+      return { tool: { name: 'marquee', startWorld: evt.world, currentWorld: evt.world }, setEditing };
     case 'anchor':
       return {
         tool: { name: 'connecting', sourceNodeId: target.nodeId, sourceAnchor: target.anchor, currentWorld: evt.world },
+        setEditing,
       };
     case 'edge': {
       const cur = state.selection;
@@ -119,9 +128,9 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
         const edgeIds = cur.edgeIds.includes(target.id)
           ? cur.edgeIds.filter((i) => i !== target.id)
           : [...cur.edgeIds, target.id];
-        return { transactions: [selectionTr({ nodeIds: cur.nodeIds, edgeIds })] };
+        return { transactions: [selectionTr({ nodeIds: cur.nodeIds, edgeIds })], setEditing };
       }
-      return { transactions: [selectionTr({ nodeIds: [], edgeIds: [target.id] })] };
+      return { transactions: [selectionTr({ nodeIds: [], edgeIds: [target.id] })], setEditing };
     }
   }
 }

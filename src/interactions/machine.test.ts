@@ -183,10 +183,10 @@ describe('缩放', () => {
     expect(t.originals['n2']).toEqual(n2);
   });
 
-  it('空选区 down on handle → 无操作', () => {
+  it('空选区 down on handle → 无操作（仅清除编辑态）', () => {
     const state = makeState([createNode('rect', 0, 0, 'n1')]);
     const r = handlePointerDown(ctxWith(state), evt(0, 0, { kind: 'handle', handle: 'se' }));
-    expect(r).toEqual({});
+    expect(r).toEqual({ setEditing: null });
   });
 
   it('单节点缩放：move 产出 resize 后的 updateNode，up 结束 transient', () => {
@@ -336,6 +336,18 @@ describe('边选中与文本编辑', () => {
     const state = makeState([createNode('rect', 0, 0, 'n1')]);
     expect(handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'canvas' }))).toEqual({});
     expect(handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'edge', id: 'e1' })).setEditing).toBeUndefined();
+  });
+
+  it('pointerdown 在节点上 → 清除编辑态（setEditing: null）', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
+    expect(r.setEditing).toBeNull();
+  });
+
+  it('pointerdown 在画布空白 → 清除编辑态（setEditing: null）', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const r = handlePointerDown(ctxWith(state), evt(500, 500, { kind: 'canvas' }));
+    expect(r.setEditing).toBeNull();
   });
 });
 
