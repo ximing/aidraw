@@ -22,16 +22,19 @@ function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport
   const pageId = useEditorStore((s) => s.state.meta.currentPageId);
   const [draft, setDraft] = useState(node.text);
   const ref = useRef<HTMLTextAreaElement>(null);
-  // done：已提交或已取消，防止 Enter/Escape 后 blur / 卸载清理二次触发
+  // done：已提交或已取消，防止 Enter/Escape、外部 pointerdown、blur 多路径重复触发
   const doneRef = useRef(false);
 
   const commit = () => {
     if (doneRef.current) return;
     doneRef.current = true;
-    dispatch({
-      steps: [{ kind: 'updateNode', pageId, id: node.id, attrs: { text: draft } }],
-      label: '编辑文本',
-    });
+    // 未修改时不 dispatch，避免产生空的"编辑文本"历史
+    if (draft !== node.text) {
+      dispatch({
+        steps: [{ kind: 'updateNode', pageId, id: node.id, attrs: { text: draft } }],
+        label: '编辑文本',
+      });
+    }
     setEditing(null);
   };
   const cancel = () => {
@@ -40,20 +43,28 @@ function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport
     setEditing(null);
   };
 
-  // 画布 pointerdown 会同步清除 editingNodeId 导致直接卸载（blur 来不及触发），
-  // 故在卸载清理里兜底提交，保证点击画布空白处不丢文本
+  // commit 每渲染更新，供只注册一次的监听器拿到最新 draft
   const commitRef = useRef(commit);
   useEffect(() => {
     commitRef.current = commit;
   });
+
   useEffect(() => {
     const el = ref.current;
     if (el) {
       el.focus();
       el.select();
     }
-    return () => commitRef.current();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // 捕获阶段监听外部 pointerdown：先于画布 React onPointerDown（其会同步清除
+    // editingNodeId 使本组件在 blur 前卸载）执行，显式提交，保证点击画布不丢文本。
+    // cleanup 只做移除监听，无任何 store 副作用 → StrictMode 双调用安全。
+    const onPointerDown = (e: PointerEvent) => {
+      const el = ref.current;
+      if (el && e.target instanceof Node && el.contains(e.target)) return;
+      commitRef.current();
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => window.removeEventListener('pointerdown', onPointerDown, true);
   }, []);
 
   const zoom = viewport.zoom;

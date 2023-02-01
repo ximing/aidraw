@@ -1,0 +1,135 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { StrictMode, act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { TextEditOverlay } from './TextEditOverlay';
+import { useEditorStore } from '../store/editorStore';
+import { createNode, createPage } from '../core/model/factories';
+import type { EditorState } from '../core/model/types';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const pid = 'p1';
+
+function seedState(text: string): EditorState {
+  const page = createPage('P1', pid);
+  const n = { ...createNode('rect', 0, 0, 'n1'), text };
+  page.nodes[n.id] = n;
+  page.nodeOrder.push(n.id);
+  return { doc: { pages: [page] }, selection: { nodeIds: [], edgeIds: [] }, meta: { currentPageId: pid } };
+}
+
+function enterEditing(text: string) {
+  useEditorStore.setState({
+    state: seedState(text),
+    past: [],
+    future: [],
+    transient: null,
+    editingNodeId: 'n1',
+  });
+}
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+/** 以 StrictMode 包裹渲染（复刻 main.tsx 的 dev 环境） */
+function renderStrict() {
+  act(() => {
+    root.render(
+      <StrictMode>
+        <TextEditOverlay />
+      </StrictMode>,
+    );
+  });
+}
+
+function typeText(ta: HTMLTextAreaElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+  act(() => {
+    setter.call(ta, value);
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+function pointerDownOutside() {
+  act(() => {
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+  });
+}
+
+describe('TextEditOverlay（StrictMode）', () => {
+  it('进入编辑态：浮层保持打开，不产假历史、不污染文本', () => {
+    enterEditing('');
+    renderStrict();
+    expect(container.querySelector('textarea')).not.toBeNull();
+    expect(useEditorStore.getState().editingNodeId).toBe('n1');
+    expect(useEditorStore.getState().past).toHaveLength(0);
+    expect(useEditorStore.getState().state.doc.pages[0].nodes['n1'].text).toBe('');
+  });
+
+  it('修改文本后点击外部（window 捕获 pointerdown）→ 提交并退出', () => {
+    enterEditing('');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    typeText(ta, 'Hello\nWorld');
+    pointerDownOutside();
+    const s = useEditorStore.getState();
+    expect(s.editingNodeId).toBeNull();
+    expect(s.state.doc.pages[0].nodes['n1'].text).toBe('Hello\nWorld');
+    expect(s.past).toHaveLength(1);
+    expect(s.past[0].label).toBe('编辑文本');
+  });
+
+  it('未修改文本时退出 → 只关闭浮层，不 dispatch（无空历史）', () => {
+    enterEditing('已有文本');
+    renderStrict();
+    pointerDownOutside();
+    const s = useEditorStore.getState();
+    expect(s.editingNodeId).toBeNull();
+    expect(s.state.doc.pages[0].nodes['n1'].text).toBe('已有文本');
+    expect(s.past).toHaveLength(0);
+  });
+
+  it('Escape → 取消：不 dispatch，文本不变', () => {
+    enterEditing('原样');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    typeText(ta, '改动');
+    act(() => {
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    const s = useEditorStore.getState();
+    expect(s.editingNodeId).toBeNull();
+    expect(s.state.doc.pages[0].nodes['n1'].text).toBe('原样');
+    expect(s.past).toHaveLength(0);
+  });
+
+  it('Enter（无 shift）→ 提交；shift+Enter 换行不提交', () => {
+    enterEditing('');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    typeText(ta, 'A');
+    act(() => {
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
+    });
+    expect(useEditorStore.getState().editingNodeId).toBe('n1');
+    act(() => {
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    const s = useEditorStore.getState();
+    expect(s.editingNodeId).toBeNull();
+    expect(s.state.doc.pages[0].nodes['n1'].text).toBe('A');
+    expect(s.past).toHaveLength(1);
+  });
+});
