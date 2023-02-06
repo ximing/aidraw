@@ -1,5 +1,6 @@
 export type ShapeType = 'rect' | 'ellipse' | 'diamond' | 'text';
 export type AnchorPosition = 'top' | 'right' | 'bottom' | 'left';
+export interface Point { x: number; y: number }
 
 export interface ShapeNode {
   id: string; type: ShapeType;

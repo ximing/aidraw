@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nodeBBox, unionBBox, bboxIntersects, bboxContains, type BBox } from './bbox';
+import { nodeBBox, unionBBox, bboxIntersects, bboxContains, anchorPoint, type BBox } from './bbox';
 import { createNode } from '../model/factories';
 
 describe('nodeBBox', () => {
@@ -69,5 +69,27 @@ describe('bboxContains', () => {
 
   it('完全在外返回 false', () => {
     expect(bboxContains(outer, { x: 200, y: 200, width: 10, height: 10 })).toBe(false);
+  });
+
+  it('点在盒内返回 true（含边界）', () => {
+    expect(bboxContains(outer, { x: 50, y: 50 })).toBe(true);
+    expect(bboxContains(outer, { x: 0, y: 0 })).toBe(true);
+    expect(bboxContains(outer, { x: 100, y: 100 })).toBe(true);
+  });
+
+  it('点在盒外返回 false', () => {
+    expect(bboxContains(outer, { x: -1, y: 50 })).toBe(false);
+    expect(bboxContains(outer, { x: 50, y: 101 })).toBe(false);
+  });
+});
+
+describe('anchorPoint', () => {
+  const b: BBox = { x: 10, y: 20, width: 100, height: 60 };
+
+  it('返回四边中点', () => {
+    expect(anchorPoint(b, 'top')).toEqual({ x: 60, y: 20 });
+    expect(anchorPoint(b, 'right')).toEqual({ x: 110, y: 50 });
+    expect(anchorPoint(b, 'bottom')).toEqual({ x: 60, y: 80 });
+    expect(anchorPoint(b, 'left')).toEqual({ x: 10, y: 50 });
   });
 });
