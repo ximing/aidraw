@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { routeEdge } from './orthogonal';
+import { pointsToPath, routeEdge } from './orthogonal';
 import { anchorPoint } from './bbox';
 import type { AnchorPosition } from '../model/types';
 
@@ -96,5 +96,25 @@ describe('routeEdge', () => {
         expectOrthogonal(pts);
       }
     }
+  });
+});
+
+describe('pointsToPath', () => {
+  it('空点列返回空字符串', () => {
+    expect(pointsToPath([])).toBe('');
+  });
+
+  it('单点只有 M 指令', () => {
+    expect(pointsToPath([{ x: 10, y: 20 }])).toBe('M10,20');
+  });
+
+  it('多点生成 M 后接 L 指令', () => {
+    expect(
+      pointsToPath([
+        { x: 100, y: 30 },
+        { x: 200, y: 30 },
+        { x: 200, y: 230 },
+      ]),
+    ).toBe('M100,30 L200,30 L200,230');
   });
 });

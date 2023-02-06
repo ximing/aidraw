@@ -1,9 +1,13 @@
-import type { ShapeNode } from '../core/model/types';
+import type { AnchorPosition, ShapeNode } from '../core/model/types';
 import { useEditorStore } from '../store/editorStore';
+import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
 
-export function NodeView({ node }: { node: ShapeNode }) {
+const ANCHORS: AnchorPosition[] = ['top', 'right', 'bottom', 'left'];
+
+export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showAnchors?: boolean }) {
   // 编辑期间画布文本交给 TextEditOverlay 渲染，避免与浮层文字重影
   const editing = useEditorStore((s) => s.editingNodeId === node.id);
+  const zoom = useEditorStore((s) => s.viewport.zoom);
   const shapeProps = {
     'data-node-id': node.id,
     fill: node.fill,
@@ -28,6 +32,25 @@ export function NodeView({ node }: { node: ShapeNode }) {
           ))}
         </text>
       )}
+      {showAnchors &&
+        ANCHORS.map((pos) => {
+          const p = anchorPoint(nodeBBox(node), pos);
+          return (
+            <circle
+              key={pos}
+              data-anchor={pos}
+              data-anchor-node={node.id}
+              cx={p.x}
+              cy={p.y}
+              r={4 / zoom}
+              fill="var(--accent)"
+              fillOpacity={0.6}
+              stroke="var(--panel-bg)"
+              strokeWidth={1 / zoom}
+              style={{ cursor: 'crosshair' }}
+            />
+          );
+        })}
     </g>
   );
 }

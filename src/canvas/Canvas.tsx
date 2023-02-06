@@ -1,9 +1,10 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import { GRID_SIZE, screenToWorld, zoomAtPoint } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
 import { createNode, SHAPE_DEFAULTS } from '../core/model/factories';
 import type { AnchorPosition, ShapeType } from '../core/model/types';
+import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
 import {
   handleDoubleClick,
   handlePointerDown,
@@ -15,6 +16,7 @@ import {
 } from '../interactions/machine';
 import { GridBackground } from './GridBackground';
 import { NodeView } from './NodeView';
+import { EdgeView } from './EdgeView';
 import { SelectionOverlay } from './SelectionOverlay';
 
 function resolveHit(e: { target: EventTarget | null }): HitTarget {
@@ -45,6 +47,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   const applyMachineResult = useEditorStore((s) => s.applyMachineResult);
   const dispatch = useEditorStore((s) => s.dispatch);
   const ref = useRef<SVGSVGElement>(null);
+  const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
 
   const localPoint = (e: { clientX: number; clientY: number }) => {
     const r = ref.current!.getBoundingClientRect();
@@ -99,6 +102,11 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   };
 
   const page = currentPage(state);
+  const connecting = tool.name === 'connecting' ? tool : null;
+  const connectingFrom = connecting ? page.nodes[connecting.sourceNodeId] : undefined;
+  const connectingStart = connectingFrom
+    ? anchorPoint(nodeBBox(connectingFrom), connecting!.sourceAnchor)
+    : null;
 
   return (
     <svg
@@ -109,6 +117,13 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
+      onPointerOver={(e) => {
+        const hit = resolveHit(e);
+        if (hit.kind === 'node') setHoverNodeId(hit.id);
+        else if (hit.kind === 'anchor') setHoverNodeId(hit.nodeId);
+        else setHoverNodeId(null);
+      }}
+      onPointerLeave={() => setHoverNodeId(null)}
       onDoubleClick={onDoubleClick}
       onDragOver={(e) => {
         e.preventDefault();
@@ -116,12 +131,33 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       }}
       onDrop={onDrop}
     >
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke" />
+        </marker>
+      </defs>
       <g transform={`translate(${-viewport.x * viewport.zoom}, ${-viewport.y * viewport.zoom}) scale(${viewport.zoom})`}>
         <GridBackground />
+        {/* 边画在节点下层：端点贴边界不受影响，且 fallback 路由穿过形状内部时不抢节点命中 */}
+        {page.edgeOrder.map((id) => (
+          <EdgeView key={id} edge={page.edges[id]} />
+        ))}
         {page.nodeOrder.map((id) => (
-          <NodeView key={id} node={page.nodes[id]} />
+          <NodeView key={id} node={page.nodes[id]} showAnchors={connecting !== null || hoverNodeId === id} />
         ))}
         <SelectionOverlay />
+        {connecting && connectingStart && (
+          <line
+            x1={connectingStart.x}
+            y1={connectingStart.y}
+            x2={connecting.currentWorld.x}
+            y2={connecting.currentWorld.y}
+            stroke="var(--accent)"
+            strokeWidth={1 / viewport.zoom}
+            strokeDasharray={`${4 / viewport.zoom} ${4 / viewport.zoom}`}
+            pointerEvents="none"
+          />
+        )}
         {tool.name === 'marquee' && (
           <rect
             x={Math.min(tool.startWorld.x, tool.currentWorld.x)}

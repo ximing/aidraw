@@ -48,6 +48,12 @@ export function routeEdge(s: RouteEndpoint, t: RouteEndpoint): Point[] {
   return mergeCollinear(dedupePoints([a, aOut, { x: bOut.x, y: aOut.y }, bOut, b]));
 }
 
+/** 折线点列转 SVG path d（M 起手，后续 L） */
+export function pointsToPath(pts: Point[]): string {
+  if (pts.length === 0) return '';
+  return `M${pts[0].x},${pts[0].y}` + pts.slice(1).map((p) => ` L${p.x},${p.y}`).join('');
+}
+
 /** 去除连续重复点 */
 function dedupePoints(pts: Point[]): Point[] {
   const out: Point[] = [];
