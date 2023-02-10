@@ -5,6 +5,7 @@ import { applyTransaction, type Transaction } from '../core/state/transaction';
 import { createInitialState } from '../core/state/initial';
 import type { Point, Viewport } from './viewport';
 import type { MachineResult, ToolState } from '../interactions/machine';
+import type { Guide } from '../core/geometry/guides';
 
 export type { ToolState };
 
@@ -20,6 +21,10 @@ export interface EditorStore {
   editingNodeId: string | null;
   /** 指针在画布元素内的屏幕坐标（标尺指示线用；轻量字段，不入历史） */
   pointerScreen: Point | null;
+  /** 网格吸附开关（默认开） */
+  snapToGrid: boolean;
+  /** 当前命中的智能对齐参考线（拖动/缩放期间；轻量字段，不入历史） */
+  guides: Guide[];
   dispatch: (tr: Transaction) => void;
   beginTransient: (label: string) => void;
   endTransient: () => void;
@@ -29,6 +34,8 @@ export interface EditorStore {
   setTool: (t: ToolState) => void;
   setEditing: (id: string | null) => void;
   setPointerScreen: (p: Point | null) => void;
+  setSnapToGrid: (v: boolean) => void;
+  setGuides: (g: Guide[]) => void;
   applyMachineResult: (r: MachineResult) => void;
 }
 
@@ -41,6 +48,8 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   tool: { name: 'idle' },
   editingNodeId: null,
   pointerScreen: null,
+  snapToGrid: true,
+  guides: [],
 
   dispatch: (tr) => {
     const { state, past, transient } = get();
@@ -103,6 +112,8 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   setTool: (t) => set({ tool: t }),
   setEditing: (id) => set({ editingNodeId: id }),
   setPointerScreen: (p) => set({ pointerScreen: p }),
+  setSnapToGrid: (v) => set({ snapToGrid: v }),
+  setGuides: (g) => set({ guides: g }),
 
   applyMachineResult: (r) => {
     if (r.beginTransient) get().beginTransient(r.beginTransient);
@@ -110,5 +121,6 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     if (r.endTransient) get().endTransient();
     if (r.tool !== undefined) get().setTool(r.tool);
     if (r.setEditing !== undefined) get().setEditing(r.setEditing);
+    if (r.setGuides !== undefined) get().setGuides(r.setGuides);
   },
 }));

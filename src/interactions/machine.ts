@@ -3,8 +3,10 @@ import { createEdge } from '../core/model/factories';
 import type { Step, Transaction } from '../core/state/transaction';
 import { currentPage } from '../core/state/initial';
 import type { Point } from '../store/viewport';
+import { GRID_SIZE } from '../store/viewport';
 import { bboxIntersects, nodeBBox, unionBBox, type BBox } from '../core/geometry/bbox';
 import { mapBBox, resizeGroup } from '../core/geometry/resize';
+import { computeGuides, type Guide, type GuideSnap } from '../core/geometry/guides';
 
 export type HandlePosition = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 export type HitTarget =
@@ -31,14 +33,19 @@ export interface MachineResult {
   beginTransient?: string;
   endTransient?: boolean;
   setEditing?: string | null;
+  setGuides?: Guide[];
 }
 export interface MachineContext {
   state: EditorState;
   tool: ToolState;
+  /** 网格吸附开关；undefined 视为开启 */
+  snapToGrid?: boolean;
 }
 
 /** 进入 moving 的最小位移（世界单位） */
 export const MOVE_THRESHOLD = 3;
+/** 智能对齐吸附阈值（世界单位） */
+export const GUIDE_THRESHOLD = 5;
 
 export function selectionTr(sel: Selection): Transaction {
   return { steps: [{ kind: 'setSelection', selection: sel }], addToHistory: false };
@@ -65,6 +72,37 @@ function handlePoint(box: BBox, handle: HandlePosition): Point {
   const x = handle.includes('w') ? box.x : handle.includes('e') ? box.x + box.width : box.x + box.width / 2;
   const y = handle.includes('n') ? box.y : handle.includes('s') ? box.y + box.height : box.y + box.height / 2;
   return { x, y };
+}
+
+/** 页面中不在 moving originals 内的节点 bbox 列表（吸附参照物） */
+function otherBBoxes(page: Page, movingIds: Record<string, unknown>): BBox[] {
+  const out: BBox[] = [];
+  for (const id of page.nodeOrder) {
+    if (id in movingIds) continue;
+    const n = page.nodes[id];
+    if (n) out.push(nodeBBox(n));
+  }
+  return out;
+}
+
+/** resizing 吸附：只对正在移动的边做对象吸附（静止边不参与） */
+function resizeEdgeSnap(box: BBox, handle: HandlePosition, others: BBox[]): GuideSnap {
+  let dx = 0;
+  let dy = 0;
+  const guides: Guide[] = [];
+  if (handle.includes('e') || handle.includes('w')) {
+    const edgeX = handle.includes('e') ? box.x + box.width : box.x;
+    const r = computeGuides({ x: edgeX, y: box.y, width: 0, height: box.height }, others, GUIDE_THRESHOLD);
+    dx = r.dx;
+    guides.push(...r.guides.filter((g) => g.axis === 'v'));
+  }
+  if (handle.includes('n') || handle.includes('s')) {
+    const edgeY = handle.includes('s') ? box.y + box.height : box.y;
+    const r = computeGuides({ x: box.x, y: edgeY, width: box.width, height: 0 }, others, GUIDE_THRESHOLD);
+    dy = r.dy;
+    guides.push(...r.guides.filter((g) => g.axis === 'h'));
+  }
+  return { guides, dx, dy };
 }
 
 export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): MachineResult {
@@ -151,9 +189,28 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
       return { tool: { name: 'moving', startWorld: tool.startWorld, originals }, beginTransient: '移动' };
     }
     case 'moving': {
-      const dx = evt.world.x - tool.startWorld.x;
-      const dy = evt.world.y - tool.startWorld.y;
+      let dx = evt.world.x - tool.startWorld.x;
+      let dy = evt.world.y - tool.startWorld.y;
+      const page = currentPage(state);
       const pageId = state.meta.currentPageId;
+      let guides: Guide[] = [];
+      const movingBoxes: BBox[] = [];
+      for (const [id, p] of Object.entries(tool.originals)) {
+        const n = page.nodes[id];
+        if (n) movingBoxes.push({ x: p.x + dx, y: p.y + dy, width: n.width, height: n.height });
+      }
+      if (movingBoxes.length > 0) {
+        const movingBBox = unionBBox(movingBoxes);
+        // 对象吸附优先；未命中 guide 的轴再按开关做网格吸附
+        const snap = computeGuides(movingBBox, otherBBoxes(page, tool.originals), GUIDE_THRESHOLD);
+        guides = snap.guides;
+        dx += snap.dx;
+        dy += snap.dy;
+        if (ctx.snapToGrid !== false) {
+          if (snap.dx === 0) dx += Math.round(movingBBox.x / GRID_SIZE) * GRID_SIZE - movingBBox.x;
+          if (snap.dy === 0) dy += Math.round(movingBBox.y / GRID_SIZE) * GRID_SIZE - movingBBox.y;
+        }
+      }
       const steps: Step[] = Object.entries(tool.originals).map(([id, p]) => ({
         kind: 'updateNode',
         pageId,
@@ -161,12 +218,17 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
         attrs: { x: p.x + dx, y: p.y + dy },
       }));
       if (steps.length === 0) return {};
-      return { transactions: [{ steps, label: '移动' }] };
+      return { transactions: [{ steps, label: '移动' }], setGuides: guides };
     }
     case 'resizing': {
       const start = handlePoint(tool.groupBBox, tool.handle);
-      const dx = evt.world.x - start.x;
-      const dy = evt.world.y - start.y;
+      let dx = evt.world.x - start.x;
+      let dy = evt.world.y - start.y;
+      const page = currentPage(state);
+      const first = resizeGroup(tool.groupBBox, tool.handle, dx, dy);
+      const snap = resizeEdgeSnap(first, tool.handle, otherBBoxes(page, tool.originals));
+      dx += snap.dx;
+      dy += snap.dy;
       const newGroup = resizeGroup(tool.groupBBox, tool.handle, dx, dy);
       const pageId = state.meta.currentPageId;
       const steps: Step[] = Object.values(tool.originals).map((orig) => {
@@ -179,7 +241,7 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
         };
       });
       if (steps.length === 0) return {};
-      return { transactions: [{ steps, label: '缩放' }] };
+      return { transactions: [{ steps, label: '缩放' }], setGuides: snap.guides };
     }
     case 'marquee':
       return { tool: { ...tool, currentWorld: evt.world } };
@@ -197,7 +259,7 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
       return { tool: { name: 'idle' } };
     case 'moving':
     case 'resizing':
-      return { tool: { name: 'idle' }, endTransient: true };
+      return { tool: { name: 'idle' }, endTransient: true, setGuides: [] };
     case 'marquee': {
       const page = currentPage(state);
       const a = tool.startWorld;

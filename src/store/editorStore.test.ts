@@ -64,4 +64,25 @@ describe('editorStore', () => {
     s.dispatch({ steps: [{ kind: 'insertNode', pageId: pid(), node: createNode('rect', 5, 5, 'n2') }] });
     expect(useEditorStore.getState().future).toHaveLength(0);
   });
+
+  it('snapToGrid 默认开启，setSnapToGrid 切换', () => {
+    expect(useEditorStore.getState().snapToGrid).toBe(true);
+    useEditorStore.getState().setSnapToGrid(false);
+    expect(useEditorStore.getState().snapToGrid).toBe(false);
+    useEditorStore.getState().setSnapToGrid(true);
+    expect(useEditorStore.getState().snapToGrid).toBe(true);
+  });
+
+  it('applyMachineResult 处理 setGuides（含清空）', () => {
+    const s = useEditorStore.getState();
+    s.applyMachineResult({ setGuides: [{ axis: 'v', pos: 100 }] });
+    expect(useEditorStore.getState().guides).toEqual([{ axis: 'v', pos: 100 }]);
+    s.applyMachineResult({ setGuides: [] });
+    expect(useEditorStore.getState().guides).toEqual([]);
+    // 未携带 setGuides 字段时保持原值
+    s.applyMachineResult({ setGuides: [{ axis: 'h', pos: 50 }] });
+    s.applyMachineResult({});
+    expect(useEditorStore.getState().guides).toEqual([{ axis: 'h', pos: 50 }]);
+    s.applyMachineResult({ setGuides: [] });
+  });
 });

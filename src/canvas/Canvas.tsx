@@ -18,6 +18,7 @@ import { GridBackground } from './GridBackground';
 import { NodeView } from './NodeView';
 import { EdgeView } from './EdgeView';
 import { SelectionOverlay } from './SelectionOverlay';
+import { AlignmentGuides } from './AlignmentGuides';
 
 function resolveHit(e: { target: EventTarget | null }): HitTarget {
   const el = e.target instanceof Element ? e.target : null;
@@ -46,6 +47,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   const setViewport = useEditorStore((s) => s.setViewport);
   const applyMachineResult = useEditorStore((s) => s.applyMachineResult);
   const setPointerScreen = useEditorStore((s) => s.setPointerScreen);
+  const snapToGrid = useEditorStore((s) => s.snapToGrid);
   const dispatch = useEditorStore((s) => s.dispatch);
   const ref = useRef<SVGSVGElement>(null);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
@@ -73,21 +75,21 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    applyMachineResult(handlePointerDown({ state, tool }, toPointerEvt(e)));
+    applyMachineResult(handlePointerDown({ state, tool, snapToGrid }, toPointerEvt(e)));
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const { sx, sy } = localPoint(e);
     setPointerScreen({ x: sx, y: sy });
-    applyMachineResult(handlePointerMove({ state, tool }, toPointerEvt(e)));
+    applyMachineResult(handlePointerMove({ state, tool, snapToGrid }, toPointerEvt(e)));
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
-    applyMachineResult(handlePointerUp({ state, tool }, toPointerEvt(e)));
+    applyMachineResult(handlePointerUp({ state, tool, snapToGrid }, toPointerEvt(e)));
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
-    applyMachineResult(handleDoubleClick({ state, tool }, toPointerEvt(e)));
+    applyMachineResult(handleDoubleClick({ state, tool, snapToGrid }, toPointerEvt(e)));
   };
 
   const onDrop = (e: React.DragEvent) => {
@@ -96,7 +98,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
     e.preventDefault();
     const { sx, sy } = localPoint(e);
     const w = screenToWorld(viewport, sx, sy);
-    const snap = (v: number) => Math.round(v / GRID_SIZE) * GRID_SIZE;
+    const snap = (v: number) => (snapToGrid ? Math.round(v / GRID_SIZE) * GRID_SIZE : v);
     const node = createNode(type, snap(w.x - SHAPE_DEFAULTS[type].width / 2), snap(w.y - SHAPE_DEFAULTS[type].height / 2));
     dispatch({ steps: [
       { kind: 'insertNode', pageId: state.meta.currentPageId, node },
@@ -152,6 +154,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
           <NodeView key={id} node={page.nodes[id]} showAnchors={connecting !== null || hoverNodeId === id} />
         ))}
         <SelectionOverlay />
+        <AlignmentGuides />
         {connecting && connectingStart && (
           <line
             x1={connectingStart.x}

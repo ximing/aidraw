@@ -25,8 +25,8 @@ function makeState(nodes: ShapeNode[], selection: Selection = { nodeIds: [], edg
   return { doc: { pages: [page] }, selection, meta: { currentPageId: pid } };
 }
 
-function ctxWith(state: EditorState, tool: ToolState = idle): MachineContext {
-  return { state, tool };
+function ctxWith(state: EditorState, tool: ToolState = idle, snapToGrid?: boolean): MachineContext {
+  return { state, tool, snapToGrid };
 }
 
 function evt(x: number, y: number, target: PointerEvt['target'], shiftKey = false): PointerEvt {
@@ -348,6 +348,123 @@ describe('边选中与文本编辑', () => {
     const state = makeState([createNode('rect', 0, 0, 'n1')]);
     const r = handlePointerDown(ctxWith(state), evt(500, 500, { kind: 'canvas' }));
     expect(r.setEditing).toBeNull();
+  });
+});
+
+describe('智能对齐与吸附', () => {
+  const moving = (orig: Record<string, { x: number; y: number }>, start = { x: 0, y: 0 }): ToolState => ({
+    name: 'moving',
+    startWorld: start,
+    originals: orig,
+  });
+
+  it('moving：拖动靠近其他节点左边缘 → 对象吸附修正 dx 并 setGuides', () => {
+    const n1 = createNode('rect', 0, 0, 'n1'); // 120x80
+    const n2 = createNode('rect', 300, 300, 'n2');
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // dx=303 → n1 左边缘 303，n2 左边缘 300（diff -3 ≤ 5）→ 吸附到 300
+    const r = handlePointerMove(ctxWith(state, moving({ n1: { x: 0, y: 0 } })), evt(303, 0, { kind: 'canvas' }));
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 300, y: 0 } },
+    ]);
+    expect(r.setGuides).toEqual([{ axis: 'v', pos: 300 }]);
+  });
+
+  it('moving：对象吸附优先于网格吸附（命中 guide 的轴不再网格取整）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 303, 300, 'n2'); // 303 非网格倍数
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // dx=300：网格会保持 300，但 n2 左边缘 303（diff +3）→ 对象吸附胜 → x=303
+    // dy=9：无 guide → 网格吸附 → y=10
+    const r = handlePointerMove(ctxWith(state, moving({ n1: { x: 0, y: 0 } })), evt(300, 9, { kind: 'canvas' }));
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 303, y: 10 } },
+    ]);
+    expect(r.setGuides).toEqual([{ axis: 'v', pos: 303 }]);
+  });
+
+  it('moving：默认 snapToGrid 开启，无对象命中时坐标取整到网格', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const state = makeState([n1], { nodeIds: ['n1'], edgeIds: [] });
+    const r = handlePointerMove(ctxWith(state, moving({ n1: { x: 0, y: 0 } })), evt(7, 9, { kind: 'canvas' }));
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 10, y: 10 } },
+    ]);
+    expect(r.setGuides).toEqual([]);
+  });
+
+  it('moving：snapToGrid=false 时使用原始 delta（非网格倍数）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const state = makeState([n1], { nodeIds: ['n1'], edgeIds: [] });
+    const r = handlePointerMove(
+      ctxWith(state, moving({ n1: { x: 0, y: 0 } }), false),
+      evt(7, 9, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 7, y: 9 } },
+    ]);
+  });
+
+  it('moving：多选拖动以组框参与吸附', () => {
+    const n1 = createNode('rect', 0, 0, 'n1'); // 120x80
+    const n2 = createNode('rect', 200, 100, 'n2'); // 组框 (0,0,320,180)
+    const n3 = createNode('rect', 323, 400, 'n3');
+    const state = makeState([n1, n2, n3], { nodeIds: ['n1', 'n2'], edgeIds: [] });
+    // dx=0：组框右缘 320 vs n3 左缘 323（diff +3）→ 吸附 dx=+3
+    const r = handlePointerMove(
+      ctxWith(state, moving({ n1: { x: 0, y: 0 }, n2: { x: 200, y: 100 } })),
+      evt(0, 0, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 3, y: 0 } },
+      { kind: 'updateNode', pageId: pid, id: 'n2', attrs: { x: 203, y: 100 } },
+    ]);
+    expect(r.setGuides).toEqual([{ axis: 'v', pos: 323 }]);
+  });
+
+  it('moving/resizing 结束时 up 清空 guides', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const state = makeState([n1], { nodeIds: ['n1'], edgeIds: [] });
+    const upMove = handlePointerUp(ctxWith(state, moving({ n1: { x: 0, y: 0 } })), evt(10, 10, { kind: 'canvas' }));
+    expect(upMove.setGuides).toEqual([]);
+    const resizing: ToolState = {
+      name: 'resizing',
+      handle: 'se',
+      originals: { n1 },
+      groupBBox: { x: 0, y: 0, width: 120, height: 80 },
+    };
+    const upResize = handlePointerUp(ctxWith(state, resizing), evt(150, 120, { kind: 'canvas' }));
+    expect(upResize.setGuides).toEqual([]);
+  });
+
+  it('resizing：移动边吸附到其他节点边缘', () => {
+    const n1 = createNode('rect', 0, 0, 'n1'); // 120x80
+    const n2 = createNode('rect', 300, 300, 'n2');
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // se 手柄起点 (120,80)；evt (303,80) → dx=183 → 右缘 303 vs n2 左缘 300 → 吸附 width=300
+    const r = handlePointerMove(
+      ctxWith(state, { name: 'resizing', handle: 'se', originals: { n1 }, groupBBox: { x: 0, y: 0, width: 120, height: 80 } }),
+      evt(303, 80, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 300, height: 80 } },
+    ]);
+    expect(r.setGuides).toEqual([{ axis: 'v', pos: 300 }]);
+  });
+
+  it('resizing：静止边不参与吸附（e 手柄拖动时左缘不吸附）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 2, 300, 'n2'); // 左缘 2，距 n1 左缘 0 仅 2
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // e 手柄起点 (120,40)；evt (200,40) → dx=80 → width 200；左缘静止不吸附
+    const r = handlePointerMove(
+      ctxWith(state, { name: 'resizing', handle: 'e', originals: { n1 }, groupBBox: { x: 0, y: 0, width: 120, height: 80 } }),
+      evt(200, 40, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 200, height: 80 } },
+    ]);
+    expect(r.setGuides).toEqual([]);
   });
 });
 

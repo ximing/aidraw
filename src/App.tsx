@@ -5,6 +5,7 @@ import { PropertiesPanel } from './ui/PropertiesPanel';
 import { Ruler, RULER_SIZE } from './ui/Ruler';
 import { ShapeLibrary } from './ui/ShapeLibrary';
 import { TextEditOverlay } from './ui/TextEditOverlay';
+import { TopBar } from './ui/TopBar';
 import { useEditorStore } from './store/editorStore';
 
 function isEditableTarget(t: EventTarget | null): boolean {
@@ -45,6 +46,7 @@ function App() {
       <ErrorBoundary>
         <ShapeLibrary />
         <div className="flex h-full min-w-0 flex-1 flex-col">
+          <TopBar />
           <div className="flex" style={{ height: RULER_SIZE }}>
             {/* 左上角块：盖住两把标尺的交汇区 */}
             <div
