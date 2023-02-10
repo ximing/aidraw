@@ -3,7 +3,7 @@ import { applyPatches, type Patch } from 'immer';
 import type { EditorState } from '../core/model/types';
 import { applyTransaction, type Transaction } from '../core/state/transaction';
 import { createInitialState } from '../core/state/initial';
-import type { Viewport } from './viewport';
+import type { Point, Viewport } from './viewport';
 import type { MachineResult, ToolState } from '../interactions/machine';
 
 export type { ToolState };
@@ -18,6 +18,8 @@ export interface EditorStore {
   transient: HistoryEntry | null;
   tool: ToolState;
   editingNodeId: string | null;
+  /** 指针在画布元素内的屏幕坐标（标尺指示线用；轻量字段，不入历史） */
+  pointerScreen: Point | null;
   dispatch: (tr: Transaction) => void;
   beginTransient: (label: string) => void;
   endTransient: () => void;
@@ -26,6 +28,7 @@ export interface EditorStore {
   setViewport: (vp: Viewport) => void;
   setTool: (t: ToolState) => void;
   setEditing: (id: string | null) => void;
+  setPointerScreen: (p: Point | null) => void;
   applyMachineResult: (r: MachineResult) => void;
 }
 
@@ -37,6 +40,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   transient: null,
   tool: { name: 'idle' },
   editingNodeId: null,
+  pointerScreen: null,
 
   dispatch: (tr) => {
     const { state, past, transient } = get();
@@ -98,6 +102,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   setViewport: (vp) => set({ viewport: vp }),
   setTool: (t) => set({ tool: t }),
   setEditing: (id) => set({ editingNodeId: id }),
+  setPointerScreen: (p) => set({ pointerScreen: p }),
 
   applyMachineResult: (r) => {
     if (r.beginTransient) get().beginTransient(r.beginTransient);

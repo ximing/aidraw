@@ -45,6 +45,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   const viewport = useEditorStore((s) => s.viewport);
   const setViewport = useEditorStore((s) => s.setViewport);
   const applyMachineResult = useEditorStore((s) => s.applyMachineResult);
+  const setPointerScreen = useEditorStore((s) => s.setPointerScreen);
   const dispatch = useEditorStore((s) => s.dispatch);
   const ref = useRef<SVGSVGElement>(null);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
@@ -76,6 +77,8 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
+    const { sx, sy } = localPoint(e);
+    setPointerScreen({ x: sx, y: sy });
     applyMachineResult(handlePointerMove({ state, tool }, toPointerEvt(e)));
   };
 
@@ -123,7 +126,10 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
         else if (hit.kind === 'anchor') setHoverNodeId(hit.nodeId);
         else setHoverNodeId(null);
       }}
-      onPointerLeave={() => setHoverNodeId(null)}
+      onPointerLeave={() => {
+        setHoverNodeId(null);
+        setPointerScreen(null);
+      }}
       onDoubleClick={onDoubleClick}
       onDragOver={(e) => {
         e.preventDefault();

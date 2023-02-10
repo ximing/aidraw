@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Canvas } from './canvas/Canvas';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { PropertiesPanel } from './ui/PropertiesPanel';
+import { Ruler, RULER_SIZE } from './ui/Ruler';
 import { ShapeLibrary } from './ui/ShapeLibrary';
 import { TextEditOverlay } from './ui/TextEditOverlay';
 import { useEditorStore } from './store/editorStore';
@@ -43,9 +44,33 @@ function App() {
     <div className="flex h-screen w-screen overflow-hidden">
       <ErrorBoundary>
         <ShapeLibrary />
-        <div className="relative h-full flex-1">
-          <Canvas />
-          <TextEditOverlay />
+        <div className="flex h-full min-w-0 flex-1 flex-col">
+          <div className="flex" style={{ height: RULER_SIZE }}>
+            {/* 左上角块：盖住两把标尺的交汇区 */}
+            <div
+              data-testid="ruler-corner"
+              style={{
+                width: RULER_SIZE,
+                height: RULER_SIZE,
+                background: 'var(--panel-bg)',
+                borderRight: '1px solid var(--panel-border)',
+                borderBottom: '1px solid var(--panel-border)',
+                boxSizing: 'border-box',
+              }}
+            />
+            <div className="min-w-0 flex-1">
+              <Ruler axis="x" />
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-1">
+            <div style={{ width: RULER_SIZE }}>
+              <Ruler axis="y" />
+            </div>
+            <div className="relative min-w-0 flex-1">
+              <Canvas />
+              <TextEditOverlay />
+            </div>
+          </div>
         </div>
         <PropertiesPanel />
       </ErrorBoundary>
