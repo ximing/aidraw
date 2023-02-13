@@ -54,6 +54,13 @@ describe('resolveShortcut（纯映射）', () => {
     expect(resolveShortcut({ key: 'Escape', ctrlKey: false, metaKey: false, shiftKey: false })).toEqual({ type: 'escape' });
   });
 
+  it('group/ungroup', () => {
+    expect(resolveShortcut({ key: 'g', ctrlKey: true, metaKey: false, shiftKey: false })).toEqual({ type: 'group' });
+    expect(resolveShortcut({ key: 'G', ctrlKey: false, metaKey: true, shiftKey: false })).toEqual({ type: 'group' });
+    expect(resolveShortcut({ key: 'g', ctrlKey: true, metaKey: false, shiftKey: true })).toEqual({ type: 'ungroup' });
+    expect(resolveShortcut({ key: 'g', ctrlKey: false, metaKey: false, shiftKey: false })).toBeNull();
+  });
+
   it('方向键微移 ±1，Shift ±10；带修饰键不映射', () => {
     expect(resolveShortcut({ key: 'ArrowLeft', ctrlKey: false, metaKey: false, shiftKey: false })).toEqual({ type: 'nudge', dx: -1, dy: 0 });
     expect(resolveShortcut({ key: 'ArrowRight', ctrlKey: false, metaKey: false, shiftKey: false })).toEqual({ type: 'nudge', dx: 1, dy: 0 });
@@ -174,6 +181,66 @@ describe('handleKeyDown', () => {
     expect(page.nodes['n1']!.y).toBe(10);
     expect(useEditorStore.getState().past.length).toBe(pastLen + 2);
     expect(useEditorStore.getState().past[pastLen]!.label).toBe('微移');
+  });
+
+  it('Ctrl+G 给选中节点统一新 groupId（单条历史，可撤销）', () => {
+    insertTwoNodesOneEdge();
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1', 'n2'], edgeIds: [] } }], addToHistory: false });
+    const pastLen = useEditorStore.getState().past.length;
+    press({ key: 'g', ctrlKey: true });
+    const page = currentPage(useEditorStore.getState().state);
+    const g1 = page.nodes['n1']!.groupId;
+    const g2 = page.nodes['n2']!.groupId;
+    expect(g1).not.toBeNull();
+    expect(g1).toBe(g2);
+    expect(useEditorStore.getState().past.length).toBe(pastLen + 1);
+    expect(useEditorStore.getState().past[pastLen]!.label).toBe('组合');
+    press({ key: 'z', ctrlKey: true });
+    const page2 = currentPage(useEditorStore.getState().state);
+    expect(page2.nodes['n1']!.groupId).toBeNull();
+    expect(page2.nodes['n2']!.groupId).toBeNull();
+  });
+
+  it('选中不足 2 个节点时 Ctrl+G 不产生历史', () => {
+    insertTwoNodesOneEdge();
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
+    const pastLen = useEditorStore.getState().past.length;
+    press({ key: 'g', ctrlKey: true });
+    expect(useEditorStore.getState().past.length).toBe(pastLen);
+    expect(currentPage(useEditorStore.getState().state).nodes['n1']!.groupId).toBeNull();
+  });
+
+  it('Ctrl+Shift+G 将选中节点的 groupId 置 null（单条历史）', () => {
+    const s0 = useEditorStore.getState();
+    s0.dispatch({
+      steps: [
+        { kind: 'insertNode', pageId: pid(), node: { ...createNode('rect', 0, 0, 'n1'), groupId: 'g' } },
+        { kind: 'insertNode', pageId: pid(), node: { ...createNode('rect', 100, 0, 'n2'), groupId: 'g' } },
+        { kind: 'insertNode', pageId: pid(), node: createNode('rect', 200, 0, 'n3') },
+      ],
+      label: '插入',
+    });
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1', 'n2', 'n3'], edgeIds: [] } }], addToHistory: false });
+    const pastLen = useEditorStore.getState().past.length;
+    press({ key: 'G', ctrlKey: true, shiftKey: true });
+    const page = currentPage(useEditorStore.getState().state);
+    expect(page.nodes['n1']!.groupId).toBeNull();
+    expect(page.nodes['n2']!.groupId).toBeNull();
+    expect(page.nodes['n3']!.groupId).toBeNull();
+    expect(useEditorStore.getState().past.length).toBe(pastLen + 1);
+    expect(useEditorStore.getState().past[pastLen]!.label).toBe('取消组合');
+  });
+
+  it('选中节点均无 groupId 时 Ctrl+Shift+G 不产生历史', () => {
+    insertTwoNodesOneEdge();
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1', 'n2'], edgeIds: [] } }], addToHistory: false });
+    const pastLen = useEditorStore.getState().past.length;
+    press({ key: 'G', ctrlKey: true, shiftKey: true });
+    expect(useEditorStore.getState().past.length).toBe(pastLen);
   });
 
   it('目标是 input/textarea/contentEditable 时快捷键不触发', () => {

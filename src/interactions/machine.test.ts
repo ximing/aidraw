@@ -97,6 +97,33 @@ describe('down on node：选中', () => {
     const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
     expect(r.transactions).toEqual([selectionTr({ nodeIds: ['n1', 'n2'], edgeIds: [] })]);
   });
+
+  it('点击已整组选中的组成员 → 不产事务，仅进入 maybeMove', () => {
+    const n1 = { ...createNode('rect', 0, 0, 'n1'), groupId: 'g' };
+    const n2 = { ...createNode('rect', 200, 0, 'n2'), groupId: 'g' };
+    const state = makeState([n1, n2], { nodeIds: ['n1', 'n2'], edgeIds: [] });
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n2' }));
+    expect(r.tool).toEqual({ name: 'maybeMove', startWorld: { x: 5, y: 5 } });
+    expect(r.transactions).toEqual([]);
+  });
+
+  it('shift 点击未选中的组成员 → 整组加入选区', () => {
+    const n1 = { ...createNode('rect', 0, 0, 'n1'), groupId: 'g' };
+    const n2 = { ...createNode('rect', 200, 0, 'n2'), groupId: 'g' };
+    const n3 = createNode('rect', 400, 0, 'n3');
+    const state = makeState([n1, n2, n3], { nodeIds: ['n3'], edgeIds: [] });
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }, true));
+    expect(r.transactions).toEqual([selectionTr({ nodeIds: ['n3', 'n1', 'n2'], edgeIds: [] })]);
+  });
+
+  it('shift 点击已整组选中的组成员 → 整组移出选区', () => {
+    const n1 = { ...createNode('rect', 0, 0, 'n1'), groupId: 'g' };
+    const n2 = { ...createNode('rect', 200, 0, 'n2'), groupId: 'g' };
+    const n3 = createNode('rect', 400, 0, 'n3');
+    const state = makeState([n1, n2, n3], { nodeIds: ['n1', 'n2', 'n3'], edgeIds: [] });
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }, true));
+    expect(r.transactions).toEqual([selectionTr({ nodeIds: ['n3'], edgeIds: [] })]);
+  });
 });
 
 describe('拖动移动', () => {

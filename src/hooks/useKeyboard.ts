@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
+import { createId } from '../core/model/factories';
 import type { Step } from '../core/state/transaction';
 import {
   serializeSelection,
@@ -18,6 +19,8 @@ export type ShortcutCommand =
   | { type: 'paste' }
   | { type: 'duplicate' }
   | { type: 'selectAll' }
+  | { type: 'group' }
+  | { type: 'ungroup' }
   | { type: 'escape' }
   | { type: 'nudge'; dx: number; dy: number };
 
@@ -42,6 +45,7 @@ export function resolveShortcut(e: ShortcutKeyEvent): ShortcutCommand | null {
   if (mod) {
     if (key === 'z') return e.shiftKey ? { type: 'redo' } : { type: 'undo' };
     if (key === 'y' && e.ctrlKey && !e.shiftKey) return { type: 'redo' };
+    if (key === 'g') return e.shiftKey ? { type: 'ungroup' } : { type: 'group' };
     if (e.shiftKey) return null;
     switch (key) {
       case 'c': return { type: 'copy' };
@@ -130,6 +134,24 @@ export function handleKeyDown(e: KeyboardEvent): void {
         steps: [{ kind: 'setSelection', selection: { nodeIds: [...page.nodeOrder], edgeIds: [...page.edgeOrder] } }],
         addToHistory: false,
       });
+      return;
+    }
+    case 'group': {
+      if (nodeIds.length < 2) return;
+      e.preventDefault();
+      const groupId = createId();
+      const steps: Step[] = nodeIds.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId } }));
+      store.dispatch({ steps, label: '组合' });
+      return;
+    }
+    case 'ungroup': {
+      if (nodeIds.length === 0) return;
+      const page = currentPage(state);
+      const grouped = nodeIds.filter((id) => page.nodes[id]?.groupId != null);
+      if (grouped.length === 0) return;
+      e.preventDefault();
+      const steps: Step[] = grouped.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId: null } }));
+      store.dispatch({ steps, label: '取消组合' });
       return;
     }
     case 'escape': {
