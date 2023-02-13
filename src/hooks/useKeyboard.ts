@@ -1,0 +1,167 @@
+import { useEffect } from 'react';
+import { useEditorStore } from '../store/editorStore';
+import { currentPage } from '../core/state/initial';
+import type { Step } from '../core/state/transaction';
+import {
+  serializeSelection,
+  instantiateClipboard,
+  writeClipboard,
+  readClipboard,
+  nextPasteOffset,
+} from '../store/clipboard';
+
+export type ShortcutCommand =
+  | { type: 'undo' }
+  | { type: 'redo' }
+  | { type: 'delete' }
+  | { type: 'copy' }
+  | { type: 'paste' }
+  | { type: 'duplicate' }
+  | { type: 'selectAll' }
+  | { type: 'escape' }
+  | { type: 'nudge'; dx: number; dy: number };
+
+export interface ShortcutKeyEvent {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}
+
+const ARROWS: Record<string, { dx: number; dy: number }> = {
+  ArrowLeft: { dx: -1, dy: 0 },
+  ArrowRight: { dx: 1, dy: 0 },
+  ArrowUp: { dx: 0, dy: -1 },
+  ArrowDown: { dx: 0, dy: 1 },
+};
+
+/** 纯映射：键盘事件 → 命令；不识别返回 null */
+export function resolveShortcut(e: ShortcutKeyEvent): ShortcutCommand | null {
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+  if (mod) {
+    if (key === 'z') return e.shiftKey ? { type: 'redo' } : { type: 'undo' };
+    if (key === 'y' && e.ctrlKey && !e.shiftKey) return { type: 'redo' };
+    if (e.shiftKey) return null;
+    switch (key) {
+      case 'c': return { type: 'copy' };
+      case 'v': return { type: 'paste' };
+      case 'd': return { type: 'duplicate' };
+      case 'a': return { type: 'selectAll' };
+      default: return null;
+    }
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') return { type: 'delete' };
+  if (e.key === 'Escape') return { type: 'escape' };
+  const arrow = ARROWS[e.key];
+  if (arrow) {
+    const k = e.shiftKey ? 10 : 1;
+    return { type: 'nudge', dx: arrow.dx * k, dy: arrow.dy * k };
+  }
+  return null;
+}
+
+function isEditableTarget(t: EventTarget | null): boolean {
+  return (
+    t instanceof HTMLElement &&
+    (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+  );
+}
+
+/** 全局 keydown 处理：从 store 读取最新状态，一切 model 变更走 Transaction */
+export function handleKeyDown(e: KeyboardEvent): void {
+  if (isEditableTarget(e.target)) return;
+  const cmd = resolveShortcut(e);
+  if (!cmd) return;
+  const store = useEditorStore.getState();
+  const { state } = store;
+  const pageId = state.meta.currentPageId;
+  const { nodeIds, edgeIds } = state.selection;
+
+  switch (cmd.type) {
+    case 'undo':
+      e.preventDefault();
+      store.undo();
+      return;
+    case 'redo':
+      e.preventDefault();
+      store.redo();
+      return;
+    case 'delete': {
+      if (nodeIds.length === 0 && edgeIds.length === 0) return;
+      e.preventDefault();
+      store.dispatch({
+        steps: [
+          { kind: 'deleteNodes', pageId, ids: nodeIds },
+          { kind: 'deleteEdges', pageId, ids: edgeIds },
+        ],
+        label: '删除',
+      });
+      return;
+    }
+    case 'copy': {
+      if (nodeIds.length === 0) return;
+      e.preventDefault();
+      const json = serializeSelection(state);
+      writeClipboard(json);
+      // 系统剪贴板为尽力而为：无权限/无 API 时静默忽略
+      navigator.clipboard?.writeText(json).catch(() => {});
+      return;
+    }
+    case 'paste': {
+      const json = readClipboard();
+      if (!json) return;
+      e.preventDefault();
+      const steps = instantiateClipboard(json, nextPasteOffset(), pageId);
+      if (steps.length > 0) store.dispatch({ steps, label: '粘贴' });
+      return;
+    }
+    case 'duplicate': {
+      if (nodeIds.length === 0) return;
+      e.preventDefault();
+      const steps = instantiateClipboard(serializeSelection(state), 16, pageId);
+      store.dispatch({ steps, label: '创建副本' });
+      return;
+    }
+    case 'selectAll': {
+      e.preventDefault();
+      const page = currentPage(state);
+      store.dispatch({
+        steps: [{ kind: 'setSelection', selection: { nodeIds: [...page.nodeOrder], edgeIds: [...page.edgeOrder] } }],
+        addToHistory: false,
+      });
+      return;
+    }
+    case 'escape': {
+      if (nodeIds.length > 0 || edgeIds.length > 0) {
+        store.dispatch({
+          steps: [{ kind: 'setSelection', selection: { nodeIds: [], edgeIds: [] } }],
+          addToHistory: false,
+        });
+      }
+      if (store.editingNodeId !== null) store.setEditing(null);
+      return;
+    }
+    case 'nudge': {
+      if (nodeIds.length === 0) return;
+      e.preventDefault();
+      const page = currentPage(state);
+      const steps: Step[] = nodeIds.map((id) => {
+        const n = page.nodes[id]!;
+        return { kind: 'updateNode', pageId, id, attrs: { x: n.x + cmd.dx, y: n.y + cmd.dy } };
+      });
+      store.beginTransient('微移');
+      store.dispatch({ steps });
+      store.endTransient();
+      return;
+    }
+  }
+}
+
+/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Escape、方向键微移 */
+export function useKeyboard(): void {
+  useEffect(() => {
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+}
