@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import type { ShapeNode } from '../core/model/types';
+import { alignNodes, distributeNodes, type AlignMode, type NodeUpdate } from '../core/geometry/align';
 
 type NodeAttrs = Partial<Omit<ShapeNode, 'id'>>;
 
@@ -88,22 +89,22 @@ function ColorInput({ value, onValue }: { value: string; onValue: (v: string) =>
   );
 }
 
-const ALIGN_BUTTONS: { mode: string; label: string }[] = [
+const ALIGN_BUTTONS: { mode: AlignMode; label: string }[] = [
   { mode: 'left', label: '左对齐' },
-  { mode: 'center', label: '居中' },
+  { mode: 'centerX', label: '居中' },
   { mode: 'right', label: '右对齐' },
   { mode: 'top', label: '顶对齐' },
-  { mode: 'middle', label: '垂直居中' },
+  { mode: 'centerY', label: '垂直居中' },
   { mode: 'bottom', label: '底对齐' },
 ];
-const DISTRIBUTE_BUTTONS: { axis: string; label: string }[] = [
-  { axis: 'horizontal', label: '水平分布' },
-  { axis: 'vertical', label: '垂直分布' },
+const DISTRIBUTE_BUTTONS: { axis: 'h' | 'v'; label: string }[] = [
+  { axis: 'h', label: '水平分布' },
+  { axis: 'v', label: '垂直分布' },
 ];
 
-const placeholderBtnClass =
-  'rounded px-2 py-1 text-xs opacity-50 cursor-not-allowed border';
-const placeholderBtnStyle = { borderColor: 'var(--panel-border)', color: 'var(--text)' };
+const alignBtnClass =
+  'rounded px-2 py-1 text-xs border cursor-pointer hover:opacity-80 active:opacity-60';
+const alignBtnStyle = { borderColor: 'var(--panel-border)', color: 'var(--text)' };
 
 function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string }) {
   const dispatch = useEditorStore((s) => s.dispatch);
@@ -146,20 +147,33 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
   );
 }
 
-function MultiSelection({ count }: { count: number }) {
+function MultiSelection({ nodes, pageId }: { nodes: ShapeNode[]; pageId: string }) {
+  const dispatch = useEditorStore((s) => s.dispatch);
+
+  // 对齐/分布均为单条 Transaction（多个 updateNode），一次撤销即可还原
+  const applyUpdates = (updates: NodeUpdate[], label: string) => {
+    if (updates.length === 0) return;
+    dispatch({
+      steps: updates.map((u) => ({ kind: 'updateNode' as const, pageId, id: u.id, attrs: u.attrs })),
+      label,
+    });
+  };
+
   return (
     <>
-      <div className="px-3 pt-2 pb-1 text-xs font-medium opacity-70">已选中 {count} 个对象</div>
+      <div className="px-3 pt-2 pb-1 text-xs font-medium opacity-70">已选中 {nodes.length} 个对象</div>
       <div className="flex flex-wrap gap-1 px-3 py-1">
         {ALIGN_BUTTONS.map(({ mode, label }) => (
-          <button key={mode} type="button" data-align={mode} disabled title={label}
-            className={placeholderBtnClass} style={placeholderBtnStyle}>
+          <button key={mode} type="button" data-align={mode} title={label}
+            onClick={() => applyUpdates(alignNodes(nodes, mode), '对齐')}
+            className={alignBtnClass} style={alignBtnStyle}>
             {label}
           </button>
         ))}
         {DISTRIBUTE_BUTTONS.map(({ axis, label }) => (
-          <button key={axis} type="button" data-distribute={axis} disabled title={label}
-            className={placeholderBtnClass} style={placeholderBtnStyle}>
+          <button key={axis} type="button" data-distribute={axis} title={label}
+            onClick={() => applyUpdates(distributeNodes(nodes, axis), '分布')}
+            className={alignBtnClass} style={alignBtnStyle}>
             {label}
           </button>
         ))}
@@ -177,6 +191,10 @@ export function PropertiesPanel() {
   const singleNode =
     nodeIds.length === 1 && edgeIds.length === 0 ? page?.nodes[nodeIds[0]] : undefined;
 
+  const selectedNodes = page
+    ? nodeIds.map((id) => page.nodes[id]).filter((n): n is ShapeNode => n !== undefined)
+    : [];
+
   return (
     <aside
       className="flex h-full w-[260px] flex-col border-l"
@@ -184,8 +202,8 @@ export function PropertiesPanel() {
     >
       {singleNode ? (
         <SingleNodeEditor node={singleNode} pageId={pageId} />
-      ) : nodeIds.length > 1 ? (
-        <MultiSelection count={nodeIds.length} />
+      ) : selectedNodes.length > 1 ? (
+        <MultiSelection nodes={selectedNodes} pageId={pageId} />
       ) : (
         <div className="px-3 pt-4 text-center text-xs opacity-50">未选中对象</div>
       )}
