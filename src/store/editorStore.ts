@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { applyPatches, type Patch } from 'immer';
-import type { EditorState } from '../core/model/types';
+import type { DiagramDoc, EditorState } from '../core/model/types';
 import { applyTransaction, type Transaction } from '../core/state/transaction';
 import { createInitialState } from '../core/state/initial';
 import type { Point, Viewport } from './viewport';
@@ -26,6 +26,8 @@ export interface EditorStore {
   /** 当前命中的智能对齐参考线（拖动/缩放期间；轻量字段，不入历史） */
   guides: Guide[];
   dispatch: (tr: Transaction) => void;
+  /** 整文档替换（启动恢复）：走 loadDoc 事务路径，重置 state/past/future/transient */
+  replaceDoc: (doc: DiagramDoc) => void;
   beginTransient: (label: string) => void;
   endTransient: () => void;
   undo: () => void;
@@ -76,6 +78,16 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
       past: record ? [...past, { patches: r.patches, inversePatches: r.inversePatches, label: tr.label ?? '' }] : past,
       future: record ? [] : get().future,
     });
+  },
+
+  replaceDoc: (doc) => {
+    const r = applyTransaction(get().state, {
+      label: '加载文档',
+      steps: [{ kind: 'loadDoc', doc }],
+      addToHistory: false,
+    });
+    if (r.patches.length === 0) return;
+    set({ state: r.state, past: [], future: [], transient: null, tool: { name: 'idle' }, editingNodeId: null, guides: [] });
   },
 
   beginTransient: (label) => {
