@@ -1,5 +1,5 @@
 import { produceWithPatches, enablePatches, type Patch } from 'immer';
-import type { Edge, EditorState, Page, Selection, ShapeNode } from '../model/types';
+import type { DiagramDoc, Edge, EditorState, Page, Selection, ShapeNode } from '../model/types';
 
 enablePatches();
 
@@ -15,7 +15,8 @@ export type Step =
   | { kind: 'deletePage'; pageId: string }                        // 禁止删最后一页
   | { kind: 'renamePage'; pageId: string; name: string }
   | { kind: 'setCurrentPage'; pageId: string }
-  | { kind: 'reorderNodes'; pageId: string; ids: string[]; to: 'front' | 'back' | 'forward' | 'backward' };
+  | { kind: 'reorderNodes'; pageId: string; ids: string[]; to: 'front' | 'back' | 'forward' | 'backward' }
+  | { kind: 'loadDoc'; doc: DiagramDoc };                              // 整文档替换（JSON 导入），空 pages 拒绝
 
 export interface Transaction { steps: Step[]; label?: string; addToHistory?: boolean }
 export interface ApplyResult { state: EditorState; patches: Patch[]; inversePatches: Patch[] }
@@ -103,6 +104,13 @@ function applyStep(draft: EditorState, step: Step): void {
         }
         p.nodeOrder = order;
       }
+      break;
+    }
+    case 'loadDoc': {
+      if (step.doc.pages.length === 0) break;
+      draft.doc = step.doc;
+      draft.meta.currentPageId = step.doc.pages[0].id;
+      draft.selection = { nodeIds: [], edgeIds: [] };
       break;
     }
   }

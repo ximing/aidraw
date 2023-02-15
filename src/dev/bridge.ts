@@ -1,4 +1,6 @@
 import { useEditorStore } from '../store/editorStore';
+import { currentPage } from '../core/state/initial';
+import { exportJSON, importJSON, renderPagePNG, renderPageSVG } from '../persistence/export';
 
 export const errors: string[] = [];
 
@@ -18,5 +20,12 @@ export function installBridge() {
     redo: () => useEditorStore.getState().redo(),
     getErrors: () => [...errors],
     clearErrors: () => { errors.length = 0; },
+    exportJSON: () => exportJSON(useEditorStore.getState().state.doc),
+    renderPageSVG: () => renderPageSVG(currentPage(useEditorStore.getState().state)),
+    renderPagePNG: (scale?: number) => renderPagePNG(currentPage(useEditorStore.getState().state), scale),
+    importJSON: (json: string) => {
+      const doc = importJSON(json);
+      useEditorStore.getState().dispatch({ steps: [{ kind: 'loadDoc', doc }], label: '导入文档' });
+    },
   };
 }

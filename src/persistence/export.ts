@@ -1,0 +1,238 @@
+import type { AnchorPosition, DiagramDoc, Edge, EdgeEndpoint, Page, ShapeNode, ShapeType } from '../core/model/types';
+import { nodeBBox, unionBBox } from '../core/geometry/bbox';
+import { pointsToPath, routeEdge } from '../core/geometry/orthogonal';
+
+// ---------- JSON 导出/导入 ----------
+
+export function exportJSON(doc: DiagramDoc): string {
+  return JSON.stringify(doc, null, 2);
+}
+
+const SHAPE_TYPES: readonly ShapeType[] = ['rect', 'ellipse', 'diamond', 'text'];
+const ANCHORS: readonly AnchorPosition[] = ['top', 'right', 'bottom', 'left'];
+
+function fail(msg: string): never {
+  throw new Error(`invalid diagram JSON: ${msg}`);
+}
+
+function isObj(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function reqStr(v: unknown, what: string): string {
+  if (typeof v !== 'string') fail(`${what} must be a string`);
+  return v;
+}
+
+function reqNum(v: unknown, what: string): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) fail(`${what} must be a finite number`);
+  return v;
+}
+
+function reqBool(v: unknown, what: string): boolean {
+  if (typeof v !== 'boolean') fail(`${what} must be a boolean`);
+  return v;
+}
+
+function parseNode(key: string, raw: unknown): ShapeNode {
+  if (!isObj(raw)) fail(`node ${key} must be an object`);
+  const type = reqStr(raw.type, `node ${key}.type`);
+  if (!SHAPE_TYPES.includes(type as ShapeType)) fail(`node ${key}.type invalid: ${type}`);
+  const groupId = raw.groupId;
+  if (groupId !== null && typeof groupId !== 'string') fail(`node ${key}.groupId must be string|null`);
+  return {
+    id: reqStr(raw.id, `node ${key}.id`),
+    type: type as ShapeType,
+    x: reqNum(raw.x, `node ${key}.x`),
+    y: reqNum(raw.y, `node ${key}.y`),
+    width: reqNum(raw.width, `node ${key}.width`),
+    height: reqNum(raw.height, `node ${key}.height`),
+    fill: reqStr(raw.fill, `node ${key}.fill`),
+    stroke: reqStr(raw.stroke, `node ${key}.stroke`),
+    strokeWidth: reqNum(raw.strokeWidth, `node ${key}.strokeWidth`),
+    text: reqStr(raw.text, `node ${key}.text`),
+    fontSize: reqNum(raw.fontSize, `node ${key}.fontSize`),
+    groupId,
+  };
+}
+
+function parseEndpoint(raw: unknown, what: string): EdgeEndpoint {
+  if (!isObj(raw)) fail(`${what} must be an object`);
+  const anchor = reqStr(raw.anchor, `${what}.anchor`);
+  if (!ANCHORS.includes(anchor as AnchorPosition)) fail(`${what}.anchor invalid: ${anchor}`);
+  return { nodeId: reqStr(raw.nodeId, `${what}.nodeId`), anchor: anchor as AnchorPosition };
+}
+
+function parseEdge(key: string, raw: unknown): Edge {
+  if (!isObj(raw)) fail(`edge ${key} must be an object`);
+  return {
+    id: reqStr(raw.id, `edge ${key}.id`),
+    source: parseEndpoint(raw.source, `edge ${key}.source`),
+    target: parseEndpoint(raw.target, `edge ${key}.target`),
+    stroke: reqStr(raw.stroke, `edge ${key}.stroke`),
+    strokeWidth: reqNum(raw.strokeWidth, `edge ${key}.strokeWidth`),
+    arrowEnd: reqBool(raw.arrowEnd, `edge ${key}.arrowEnd`),
+    label: reqStr(raw.label, `edge ${key}.label`),
+  };
+}
+
+/** z 序数组：去悬空/重复引用，补齐遗漏的实体 id（宽松修复而非拒绝） */
+function normalizeOrder(raw: unknown, ids: string[], what: string): string[] {
+  if (!Array.isArray(raw)) fail(`${what} must be an array`);
+  const out: string[] = [];
+  for (const v of raw) {
+    if (typeof v !== 'string') fail(`${what} entries must be strings`);
+    if (ids.includes(v) && !out.includes(v)) out.push(v);
+  }
+  for (const id of ids) if (!out.includes(id)) out.push(id);
+  return out;
+}
+
+function parsePage(raw: unknown, index: number): Page {
+  if (!isObj(raw)) fail(`page ${index} must be an object`);
+  const id = reqStr(raw.id, `page ${index}.id`);
+  const name = reqStr(raw.name, `page ${index}.name`);
+  if (!isObj(raw.nodes)) fail(`page ${id}.nodes must be an object`);
+  if (!isObj(raw.edges)) fail(`page ${id}.edges must be an object`);
+  const nodes: Record<string, ShapeNode> = {};
+  for (const [key, val] of Object.entries(raw.nodes)) {
+    const n = parseNode(key, val);
+    nodes[n.id] = n;
+  }
+  const edges: Record<string, Edge> = {};
+  for (const [key, val] of Object.entries(raw.edges)) {
+    const e = parseEdge(key, val);
+    edges[e.id] = e;
+  }
+  for (const e of Object.values(edges)) {
+    if (!nodes[e.source.nodeId] || !nodes[e.target.nodeId]) {
+      fail(`edge ${e.id} references a missing node`);
+    }
+  }
+  return {
+    id,
+    name,
+    nodes,
+    edges,
+    nodeOrder: normalizeOrder(raw.nodeOrder, Object.keys(nodes), `page ${id}.nodeOrder`),
+    edgeOrder: normalizeOrder(raw.edgeOrder, Object.keys(edges), `page ${id}.edgeOrder`),
+  };
+}
+
+/** 解析并校验文档 JSON；结构不合法抛 Error。返回全新对象（不信任输入引用）。 */
+export function importJSON(json: string): DiagramDoc {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    fail('not valid JSON');
+  }
+  if (!isObj(raw)) fail('root must be an object');
+  if (!Array.isArray(raw.pages) || raw.pages.length === 0) fail('pages missing or empty');
+  return { pages: raw.pages.map(parsePage) };
+}
+
+// ---------- SVG 导出（纯字符串，镜像 NodeView/EdgeView 的几何计算） ----------
+
+const PAD = 40;
+const BG = '#ffffff';
+const TEXT_COLOR = '#1e1e1e';
+
+function esc(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function num(n: number): string {
+  return String(Math.round(n * 100) / 100);
+}
+
+function nodeSVG(n: ShapeNode): string {
+  const cx = n.x + n.width / 2;
+  const cy = n.y + n.height / 2;
+  const common = ` fill="${esc(n.fill)}" stroke="${esc(n.stroke)}" stroke-width="${num(n.strokeWidth)}"`;
+  let shape = '';
+  if (n.type === 'rect') {
+    shape = `<rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.width)}" height="${num(n.height)}" rx="4"${common}/>`;
+  } else if (n.type === 'ellipse') {
+    shape = `<ellipse cx="${num(cx)}" cy="${num(cy)}" rx="${num(n.width / 2)}" ry="${num(n.height / 2)}"${common}/>`;
+  } else if (n.type === 'diamond') {
+    shape = `<polygon points="${num(cx)},${num(n.y)} ${num(n.x + n.width)},${num(cy)} ${num(cx)},${num(n.y + n.height)} ${num(n.x)},${num(cy)}"${common}/>`;
+  }
+  let text = '';
+  if (n.text) {
+    const lines = n.text
+      .split('\n')
+      .map((line, i) => `<tspan x="${num(cx)}" dy="${i === 0 ? 0 : num(n.fontSize * 1.2)}">${esc(line)}</tspan>`)
+      .join('');
+    text = `<text x="${num(cx)}" y="${num(cy)}" text-anchor="middle" dominant-baseline="central" font-size="${num(n.fontSize)}" font-family="sans-serif" fill="${TEXT_COLOR}">${lines}</text>`;
+  }
+  return shape + text;
+}
+
+function edgeSVG(page: Page, e: Edge): string {
+  const source = page.nodes[e.source.nodeId];
+  const target = page.nodes[e.target.nodeId];
+  if (!source || !target) return '';
+  const pts = routeEdge(
+    { bbox: nodeBBox(source), anchor: e.source.anchor },
+    { bbox: nodeBBox(target), anchor: e.target.anchor },
+  );
+  const marker = e.arrowEnd ? ' marker-end="url(#arrow)"' : '';
+  return `<path d="${pointsToPath(pts)}" fill="none" stroke="${esc(e.stroke)}" stroke-width="${num(e.strokeWidth)}"${marker}/>`;
+}
+
+export function renderPageSVG(page: Page): string {
+  const nodes = page.nodeOrder
+    .map((id) => page.nodes[id])
+    .filter((n): n is ShapeNode => n !== undefined);
+  const bb = nodes.length > 0 ? unionBBox(nodes.map(nodeBBox)) : { x: 0, y: 0, width: 800, height: 600 };
+  const x = bb.x - PAD;
+  const y = bb.y - PAD;
+  const w = bb.width + PAD * 2;
+  const h = bb.height + PAD * 2;
+  const edges = page.edgeOrder
+    .map((id) => page.edges[id])
+    .filter((e): e is Edge => e !== undefined)
+    .map((e) => edgeSVG(page, e))
+    .join('');
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${num(w)}" height="${num(h)}" viewBox="${num(x)} ${num(y)} ${num(w)} ${num(h)}">` +
+    `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker></defs>` +
+    `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${BG}"/>` +
+    edges +
+    nodes.map(nodeSVG).join('') +
+    `</svg>`
+  );
+}
+
+// ---------- PNG 导出（SVG → Image → canvas → toBlob；浏览器环境） ----------
+
+export async function renderPagePNG(page: Page, scale = 2): Promise<Blob> {
+  const svg = renderPageSVG(page);
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error('SVG rasterize failed'));
+      i.src = url;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('2d context unavailable');
+    ctx.fillStyle = BG;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas.toBlob failed'))), 'image/png');
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}

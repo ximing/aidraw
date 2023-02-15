@@ -1,0 +1,121 @@
+import { describe, it, expect } from 'vitest';
+import { exportJSON, importJSON, renderPageSVG } from './export';
+import { createDoc, createEdge, createNode, createPage } from '../core/model/factories';
+import type { DiagramDoc, Page } from '../core/model/types';
+
+function samplePage(): Page {
+  const page = createPage('P1', 'p1');
+  const a = createNode('rect', 10, 20, 'a');
+  a.text = 'Hello <&>"';
+  const b = createNode('ellipse', 200, 100, 'b');
+  const c = createNode('diamond', 400, 40, 'c');
+  const t = createNode('text', 300, 300, 't');
+  t.text = 'line1\nline2';
+  page.nodes = { a, b, c, t };
+  page.nodeOrder = ['a', 'b', 'c', 't'];
+  const e = createEdge({ nodeId: 'a', anchor: 'right' }, { nodeId: 'b', anchor: 'left' }, 'e1');
+  page.edges = { e1: e };
+  page.edgeOrder = ['e1'];
+  return page;
+}
+
+function sampleDoc(): DiagramDoc {
+  return { pages: [samplePage()] };
+}
+
+describe('exportJSON / importJSON', () => {
+  it('round-trip 深相等', () => {
+    const doc = sampleDoc();
+    expect(importJSON(exportJSON(doc))).toEqual(doc);
+  });
+
+  it('exportJSON 输出可被 JSON.parse 还原', () => {
+    const doc = sampleDoc();
+    expect(JSON.parse(exportJSON(doc))).toEqual(doc);
+  });
+
+  it('空文档（默认工厂）也能 round-trip', () => {
+    const doc = createDoc();
+    expect(importJSON(exportJSON(doc))).toEqual(doc);
+  });
+
+  it('拒绝非法 JSON 文本', () => {
+    expect(() => importJSON('not json {')).toThrow();
+  });
+
+  it('拒绝缺 pages 的结构', () => {
+    expect(() => importJSON('{}')).toThrow(/pages/);
+  });
+
+  it('拒绝空 pages 数组', () => {
+    expect(() => importJSON('{"pages":[]}')).toThrow(/pages/);
+  });
+
+  it('拒绝缺 nodes 的 page', () => {
+    expect(() => importJSON('{"pages":[{"id":"p","name":"x"}]}')).toThrow();
+  });
+
+  it('拒绝非法节点 type', () => {
+    const doc = sampleDoc() as unknown as { pages: { nodes: Record<string, { type: string }> }[] };
+    doc.pages[0].nodes['a'].type = 'circle';
+    expect(() => importJSON(JSON.stringify(doc))).toThrow(/type/);
+  });
+
+  it('拒绝字段类型错误（text 非字符串）', () => {
+    const doc = sampleDoc() as unknown as { pages: { nodes: Record<string, { text: unknown }> }[] };
+    doc.pages[0].nodes['a'].text = 42;
+    expect(() => importJSON(JSON.stringify(doc))).toThrow();
+  });
+
+  it('拒绝引用缺失节点的边', () => {
+    const doc = sampleDoc();
+    doc.pages[0].edges['e1'].source.nodeId = 'ghost';
+    expect(() => importJSON(JSON.stringify(doc))).toThrow();
+  });
+
+  it('nodeOrder 去悬空引用并补齐缺失节点', () => {
+    const doc = sampleDoc();
+    doc.pages[0].nodeOrder = ['a', 'ghost'];
+    const restored = importJSON(JSON.stringify(doc));
+    expect(restored.pages[0].nodeOrder.sort()).toEqual(['a', 'b', 'c', 't']);
+  });
+});
+
+describe('renderPageSVG', () => {
+  it('以 <svg 开头且含背景/图形/路径/箭头 marker', () => {
+    const svg = renderPageSVG(samplePage());
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
+    expect(svg).toContain('<rect'); // 背景 + rect 节点
+    expect(svg).toContain('<ellipse');
+    expect(svg).toContain('<polygon'); // diamond
+    expect(svg).toContain('<path'); // 边
+    expect(svg).toContain('marker-end="url(#arrow)"');
+  });
+
+  it('文本被 XML 转义且多行拆 tspan', () => {
+    const svg = renderPageSVG(samplePage());
+    expect(svg).toContain('Hello &lt;&amp;&gt;&quot;');
+    expect(svg).not.toContain('Hello <&>');
+    expect(svg).toContain('<tspan');
+    expect(svg).toContain('line2');
+  });
+
+  it('viewBox 包住全部内容（含 padding）', () => {
+    const svg = renderPageSVG(samplePage());
+    const m = svg.match(/viewBox="(-?\d+) (-?\d+) (\d+) (\d+)"/);
+    expect(m).not.toBeNull();
+    const [, vx, vy, vw, vh] = m!.map(Number);
+    // 内容范围 x:10..520, y:20..332（text 节点 300,300 120x32），padding 40
+    expect(vx).toBeLessThanOrEqual(10);
+    expect(vy).toBeLessThanOrEqual(20);
+    expect(vx + vw).toBeGreaterThanOrEqual(520);
+    expect(vy + vh).toBeGreaterThanOrEqual(332);
+  });
+
+  it('空页面输出合法空画布 svg', () => {
+    const svg = renderPageSVG(createPage('Empty', 'p'));
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg).toContain('</svg>');
+  });
+});

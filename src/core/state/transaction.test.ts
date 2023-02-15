@@ -52,4 +52,24 @@ describe('applyTransaction', () => {
     const { state: s3 } = applyTransaction(s2, { steps: [{ kind: 'deletePage', pageId: 'p2' }] });
     expect(s3.doc.pages).toHaveLength(1);
   });
+
+  it('loadDoc 替换整个文档并重置当前页与 selection，且可撤销还原', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const { state: s1 } = applyTransaction(s0, { steps: [
+      { kind: 'insertNode', pageId: pid, node: n },
+      { kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } },
+    ]});
+    const doc = { pages: [createPage('Imported', 'imp1')] };
+    const { state: s2, inversePatches } = applyTransaction(s1, { steps: [{ kind: 'loadDoc', doc }] });
+    expect(s2.doc).toEqual(doc);
+    expect(s2.meta.currentPageId).toBe('imp1');
+    expect(s2.selection).toEqual({ nodeIds: [], edgeIds: [] });
+    expect(applyPatches(s2, inversePatches)).toEqual(s1); // 导入进历史，可撤销
+  });
+
+  it('loadDoc 拒绝空 pages', () => {
+    const { state, patches } = applyTransaction(s0, { steps: [{ kind: 'loadDoc', doc: { pages: [] } }] });
+    expect(state).toEqual(s0);
+    expect(patches).toHaveLength(0);
+  });
 });
