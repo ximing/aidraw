@@ -1,5 +1,6 @@
 import { Canvas } from './canvas/Canvas';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+import { PageTabs } from './ui/PageTabs';
 import { PropertiesPanel } from './ui/PropertiesPanel';
 import { Ruler, RULER_SIZE } from './ui/Ruler';
 import { ShapeLibrary } from './ui/ShapeLibrary';
@@ -41,6 +42,7 @@ function App() {
               <TextEditOverlay />
             </div>
           </div>
+          <PageTabs />
         </div>
         <PropertiesPanel />
       </ErrorBoundary>

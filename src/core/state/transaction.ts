@@ -12,7 +12,7 @@ export type Step =
   | { kind: 'deleteEdges'; pageId: string; ids: string[] }
   | { kind: 'setSelection'; selection: Selection }
   | { kind: 'addPage'; page: Page }
-  | { kind: 'deletePage'; pageId: string }                        // 禁止删最后一页
+  | { kind: 'deletePage'; pageId: string }                        // 禁止删最后一页；删当前页时切首页+清 selection
   | { kind: 'renamePage'; pageId: string; name: string }
   | { kind: 'setCurrentPage'; pageId: string }
   | { kind: 'reorderNodes'; pageId: string; ids: string[]; to: 'front' | 'back' | 'forward' | 'backward' }
@@ -77,7 +77,11 @@ function applyStep(draft: EditorState, step: Step): void {
     case 'deletePage': {
       if (draft.doc.pages.length <= 1) break;
       draft.doc.pages = draft.doc.pages.filter((p) => p.id !== step.pageId);
-      if (draft.meta.currentPageId === step.pageId) draft.meta.currentPageId = draft.doc.pages[0].id;
+      // 删除当前页：切到首页并清 selection（避免悬挂引用已删页的节点）
+      if (draft.meta.currentPageId === step.pageId) {
+        draft.meta.currentPageId = draft.doc.pages[0].id;
+        draft.selection = { nodeIds: [], edgeIds: [] };
+      }
       break;
     }
     case 'renamePage': { pageOf(draft, step.pageId).name = step.name; break; }

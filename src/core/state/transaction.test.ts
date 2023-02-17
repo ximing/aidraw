@@ -53,6 +53,31 @@ describe('applyTransaction', () => {
     expect(s3.doc.pages).toHaveLength(1);
   });
 
+  it('deletePage 删除当前页时切到首页并清空 selection', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const { state: s1 } = applyTransaction(s0, { steps: [
+      { kind: 'addPage', page: createPage('P2', 'p2') },
+      { kind: 'insertNode', pageId: pid, node: n },
+      { kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } },
+    ]});
+    const { state: s2 } = applyTransaction(s1, { steps: [{ kind: 'deletePage', pageId: pid }] });
+    expect(s2.doc.pages).toHaveLength(1);
+    expect(s2.meta.currentPageId).toBe('p2');
+    expect(s2.selection).toEqual({ nodeIds: [], edgeIds: [] });
+  });
+
+  it('deletePage 删除非当前页时保留 selection', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const { state: s1 } = applyTransaction(s0, { steps: [
+      { kind: 'addPage', page: createPage('P2', 'p2') },
+      { kind: 'insertNode', pageId: pid, node: n },
+      { kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } },
+    ]});
+    const { state: s2 } = applyTransaction(s1, { steps: [{ kind: 'deletePage', pageId: 'p2' }] });
+    expect(s2.meta.currentPageId).toBe(pid);
+    expect(s2.selection).toEqual({ nodeIds: ['n1'], edgeIds: [] });
+  });
+
   it('loadDoc 替换整个文档并重置当前页与 selection，且可撤销还原', () => {
     const n = createNode('rect', 0, 0, 'n1');
     const { state: s1 } = applyTransaction(s0, { steps: [
