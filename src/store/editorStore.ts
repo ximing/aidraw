@@ -107,14 +107,18 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   },
 
   undo: () => {
-    const { state, past, future } = get();
+    const { state, past, future, transient } = get();
+    // 手势（拖动/缩放/属性编辑）未提交时禁止撤销：否则会把正在被更新的节点从历史中抹掉，
+    // 后续 updateNode 落到不存在的 id 上直接抛错
+    if (transient) return;
     const entry = past[past.length - 1];
     if (!entry) return;
     set({ state: applyPatches(state, entry.inversePatches), past: past.slice(0, -1), future: [...future, entry] });
   },
 
   redo: () => {
-    const { state, past, future } = get();
+    const { state, past, future, transient } = get();
+    if (transient) return;
     const entry = future[future.length - 1];
     if (!entry) return;
     set({ state: applyPatches(state, entry.patches), past: [...past, entry], future: future.slice(0, -1) });

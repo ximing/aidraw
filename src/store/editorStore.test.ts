@@ -65,6 +65,33 @@ describe('editorStore', () => {
     expect(useEditorStore.getState().future).toHaveLength(0);
   });
 
+  it('transient 期间 undo/redo 为空操作，endTransient 后恢复', () => {
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'insertNode', pageId: pid(), node: createNode('rect', 0, 0, 'n1') }] });
+    s.dispatch({ steps: [{ kind: 'insertNode', pageId: pid(), node: createNode('rect', 5, 5, 'n2') }] });
+    s.undo(); // past=[插入n1]，future=[插入n2]
+    s.beginTransient('拖动');
+    // 拖动中 Ctrl+Z：不得撤销 n1 的插入（否则后续 updateNode 落到不存在的 id 上抛错）
+    s.undo();
+    let st = useEditorStore.getState();
+    expect(st.state.doc.pages[0].nodes['n1']).toBeDefined();
+    expect(st.past).toHaveLength(1);
+    expect(st.future).toHaveLength(1);
+    // redo 同样 no-op
+    s.redo();
+    st = useEditorStore.getState();
+    expect(st.state.doc.pages[0].nodes['n2']).toBeUndefined();
+    expect(st.past).toHaveLength(1);
+    expect(st.future).toHaveLength(1);
+    // 手势结束后恢复可用
+    s.endTransient();
+    s.undo();
+    st = useEditorStore.getState();
+    expect(st.state.doc.pages[0].nodes['n1']).toBeUndefined();
+    expect(st.past).toHaveLength(0);
+    expect(st.future).toHaveLength(2);
+  });
+
   it('snapToGrid 默认开启，setSnapToGrid 切换', () => {
     expect(useEditorStore.getState().snapToGrid).toBe(true);
     useEditorStore.getState().setSnapToGrid(false);

@@ -33,7 +33,8 @@ function NumberInput({ value, onValue }: { value: number; onValue: (n: number) =
   const parse = (s: string): number | null => {
     if (s.trim() === '') return null;
     const n = Number(s);
-    return Number.isNaN(n) ? null : n;
+    // 拒绝 NaN 与 ±Infinity（如 'Infinity'/'1e999'）：非有限值入档后 importJSON 会拒绝整个文档
+    return Number.isFinite(n) ? n : null;
   };
 
   const commit = () => {
