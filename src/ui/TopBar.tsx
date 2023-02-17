@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { exportJSON, importJSON, renderPagePNG, renderPageSVG } from '../persistence/export';
+import { toggleTheme, type Theme } from './theme';
 
 function download(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
@@ -12,11 +13,15 @@ function download(name: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const btnStyle = {
-  background: 'transparent',
-  color: 'var(--text)',
-  border: '1px solid var(--panel-border)',
-} as const;
+const btnClass = 'rounded-lg border border-[var(--panel-border)] bg-transparent px-2 py-1 text-xs text-[var(--text)] hover:bg-[var(--hover-bg)]';
+
+/** 开关型按钮：active 态用 --accent 底色，否则透明 + hover */
+const toggleClass = (active: boolean) =>
+  `rounded-lg border px-2 py-1 text-xs ${
+    active
+      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-text)]'
+      : 'border-[var(--panel-border)] bg-transparent text-[var(--text)] hover:bg-[var(--hover-bg)]'
+  }`;
 
 /** 顶部工具栏：文件菜单（导入/导出）+ 撤销/重做 + 画布级开关（M5：网格吸附） */
 export function TopBar() {
@@ -28,6 +33,9 @@ export function TopBar() {
   const redo = useEditorStore((s) => s.redo);
   const dispatch = useEditorStore((s) => s.dispatch);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(() =>
+    document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+  );
   const fileRef = useRef<HTMLInputElement>(null);
 
   const handleExportJSON = () => {
@@ -65,10 +73,7 @@ export function TopBar() {
         setMenuOpen(false);
         onClick();
       }}
-      className="block w-full px-3 py-1.5 text-left text-xs"
-      style={{ background: 'transparent', color: 'var(--text)' }}
-      onPointerEnter={(e) => (e.currentTarget.style.background = 'var(--canvas-bg)')}
-      onPointerLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+      className="block w-full bg-transparent px-3 py-1.5 text-left text-xs text-[var(--text)] hover:bg-[var(--hover-bg)]"
     >
       {label}
     </button>
@@ -77,7 +82,7 @@ export function TopBar() {
   return (
     <div
       data-testid="top-bar"
-      className="flex h-9 items-center gap-2 px-3"
+      className="flex h-10 items-center gap-2 px-3"
       style={{
         background: 'var(--panel-bg)',
         borderBottom: '1px solid var(--panel-border)',
@@ -91,12 +96,7 @@ export function TopBar() {
           aria-expanded={menuOpen}
           title="文件"
           onClick={() => setMenuOpen((v) => !v)}
-          className="rounded px-2 py-1 text-xs"
-          style={{
-            background: menuOpen ? 'var(--accent)' : 'transparent',
-            color: menuOpen ? '#ffffff' : 'var(--text)',
-            border: '1px solid var(--panel-border)',
-          }}
+          className={toggleClass(menuOpen)}
         >
           文件
         </button>
@@ -106,7 +106,7 @@ export function TopBar() {
             <div className="fixed inset-0 z-10" data-testid="file-menu-backdrop" onPointerDown={() => setMenuOpen(false)} />
             <div
               data-testid="file-menu"
-              className="absolute left-0 top-full z-20 mt-1 w-36 rounded py-1"
+              className="absolute left-0 top-full z-20 mt-1 w-36 rounded-lg py-1"
               style={{
                 background: 'var(--panel-bg)',
                 border: '1px solid var(--panel-border)',
@@ -139,8 +139,8 @@ export function TopBar() {
         title="撤销 (Ctrl+Z)"
         disabled={!canUndo}
         onClick={undo}
-        className="rounded px-2 py-1 text-xs"
-        style={{ ...btnStyle, opacity: canUndo ? 1 : 0.4, cursor: canUndo ? 'pointer' : 'default' }}
+        className={btnClass}
+        style={{ opacity: canUndo ? 1 : 0.4, cursor: canUndo ? 'pointer' : 'default' }}
       >
         撤销
       </button>
@@ -150,8 +150,8 @@ export function TopBar() {
         title="重做 (Ctrl+Shift+Z)"
         disabled={!canRedo}
         onClick={redo}
-        className="rounded px-2 py-1 text-xs"
-        style={{ ...btnStyle, opacity: canRedo ? 1 : 0.4, cursor: canRedo ? 'pointer' : 'default' }}
+        className={btnClass}
+        style={{ opacity: canRedo ? 1 : 0.4, cursor: canRedo ? 'pointer' : 'default' }}
       >
         重做
       </button>
@@ -161,14 +161,20 @@ export function TopBar() {
         aria-pressed={snapToGrid}
         title="网格吸附"
         onClick={() => setSnapToGrid(!snapToGrid)}
-        className="rounded px-2 py-1 text-xs"
-        style={{
-          background: snapToGrid ? 'var(--accent)' : 'transparent',
-          color: snapToGrid ? '#ffffff' : 'var(--text)',
-          border: '1px solid var(--panel-border)',
-        }}
+        className={toggleClass(snapToGrid)}
       >
         网格吸附
+      </button>
+      <div className="min-w-0 flex-1" />
+      <button
+        type="button"
+        data-testid="theme-toggle"
+        aria-pressed={theme === 'dark'}
+        title={theme === 'dark' ? '切换为浅色主题' : '切换为暗色主题'}
+        onClick={() => setThemeState(toggleTheme())}
+        className={toggleClass(theme === 'dark')}
+      >
+        {theme === 'dark' ? '暗色' : '浅色'}
       </button>
     </div>
   );

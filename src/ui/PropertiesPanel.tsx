@@ -14,7 +14,7 @@ const transientProps = {
   onBlur: (_e: FocusEvent) => end(),
 };
 
-const inputClass = 'w-full min-w-0 rounded px-1 py-0.5 text-xs outline-none';
+const inputClass = 'w-full min-w-0 rounded-lg px-1 py-0.5 text-xs outline-none';
 const inputStyle = { background: 'transparent', color: 'var(--text)' };
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -103,7 +103,7 @@ const DISTRIBUTE_BUTTONS: { axis: 'h' | 'v'; label: string }[] = [
 ];
 
 const alignBtnClass =
-  'rounded px-2 py-1 text-xs border cursor-pointer hover:opacity-80 active:opacity-60';
+  'rounded-lg px-2 py-1 text-xs border cursor-pointer hover:bg-[var(--hover-bg)] active:opacity-60';
 const alignBtnStyle = { borderColor: 'var(--panel-border)', color: 'var(--text)' };
 
 function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string }) {

@@ -19,6 +19,11 @@ export function installBridge() {
     undo: () => useEditorStore.getState().undo(),
     redo: () => useEditorStore.getState().redo(),
     getErrors: () => [...errors],
+    getHistory: () => ({
+      past: useEditorStore.getState().past.map((e) => e.label),
+      future: useEditorStore.getState().future.map((e) => e.label),
+      transient: useEditorStore.getState().transient !== null,
+    }),
     clearErrors: () => { errors.length = 0; },
     exportJSON: () => exportJSON(useEditorStore.getState().state.doc),
     renderPageSVG: () => renderPageSVG(currentPage(useEditorStore.getState().state)),

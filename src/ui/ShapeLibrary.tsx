@@ -39,7 +39,7 @@ export function ShapeLibrary() {
             e.dataTransfer.setData('application/x-aidraw-shape', type);
             e.dataTransfer.effectAllowed = 'copy';
           }}
-          className="flex cursor-grab items-center gap-2 rounded px-2 py-1.5 text-sm"
+          className="flex cursor-grab items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-[var(--hover-bg)]"
           style={{ border: '1px solid var(--panel-border)' }}
         >
           <ShapeThumb type={type} />

@@ -18,7 +18,7 @@ export function AlignmentGuides() {
             y1={-SPAN}
             x2={g.pos}
             y2={SPAN}
-            stroke="#ff4d4f"
+            stroke="var(--guide)"
             strokeWidth={1 / zoom}
           />
         ) : (
@@ -28,7 +28,7 @@ export function AlignmentGuides() {
             y1={g.pos}
             x2={SPAN}
             y2={g.pos}
-            stroke="#ff4d4f"
+            stroke="var(--guide)"
             strokeWidth={1 / zoom}
           />
         ),

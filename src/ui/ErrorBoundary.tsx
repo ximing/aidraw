@@ -43,10 +43,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             onClick={() => location.reload()}
             style={{
               padding: '8px 20px',
-              borderRadius: 6,
+              borderRadius: 8,
               border: '1px solid var(--panel-border)',
               background: 'var(--accent)',
-              color: '#ffffff',
+              color: 'var(--accent-text)',
               fontSize: 14,
               cursor: 'pointer',
             }}

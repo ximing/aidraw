@@ -25,7 +25,7 @@ export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showA
       {node.text && !editing && (
         <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={node.fontSize}
           data-node-id={node.id}
-          fill={node.type === 'text' ? 'var(--text)' : 'var(--text)'}
+          fill="var(--text)"
           pointerEvents={node.type === 'text' ? 'visiblePainted' : 'none'}>
           {node.text.split('\n').map((line, i) => (
             <tspan key={i} x={cx} dy={i === 0 ? 0 : node.fontSize * 1.2}>{line}</tspan>

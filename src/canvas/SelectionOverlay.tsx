@@ -55,7 +55,7 @@ export function SelectionOverlay() {
             y={c.y - hs / 2}
             width={hs}
             height={hs}
-            fill="#fff"
+            fill="var(--panel-bg)"
             stroke="var(--accent)"
             strokeWidth={sw}
             style={{ cursor }}

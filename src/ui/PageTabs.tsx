@@ -71,8 +71,7 @@ export function PageTabs() {
         data-testid="page-add"
         title="新建页面"
         onClick={addPage}
-        className="my-1 rounded px-2 text-sm"
-        style={{ background: 'transparent', color: 'var(--text)', border: '1px solid var(--panel-border)' }}
+        className="my-1 rounded-lg border border-[var(--panel-border)] bg-transparent px-2 text-sm text-[var(--text)] hover:bg-[var(--hover-bg)]"
       >
         +
       </button>
@@ -105,9 +104,10 @@ function PageTab({ page, active, canDelete, renaming, onSwitch, onStartRename, o
       title={page.name}
       onClick={onSwitch}
       onDoubleClick={onStartRename}
-      className="group relative my-1 flex cursor-pointer items-center gap-1 rounded px-3 text-xs select-none"
+      className={`group relative my-1 flex cursor-pointer items-center gap-1 rounded-lg px-3 text-xs select-none${
+        active ? ' bg-[var(--canvas-bg)]' : ' bg-transparent hover:bg-[var(--hover-bg)]'
+      }`}
       style={{
-        background: active ? 'var(--canvas-bg)' : 'transparent',
         color: 'var(--text)',
         border: '1px solid var(--panel-border)',
         borderColor: active ? 'var(--accent)' : 'var(--panel-border)',
@@ -126,7 +126,7 @@ function PageTab({ page, active, canDelete, renaming, onSwitch, onStartRename, o
             onDelete();
           }}
           onDoubleClick={(e) => e.stopPropagation()}
-          className="hidden rounded px-0.5 leading-none group-hover:block"
+          className="invisible rounded px-0.5 leading-none group-hover:visible"
           style={{ background: 'transparent', color: 'var(--text)' }}
         >
           ×
@@ -162,7 +162,7 @@ function RenameInput({ page, onCommit }: { page: Page; onCommit: (name: string) 
   }, []);
 
   return (
-    <div className="my-1 flex items-center rounded px-1" style={{ border: '1px solid var(--accent)' }}>
+    <div className="my-1 flex items-center rounded-lg px-1" style={{ border: '1px solid var(--accent)' }}>
       <input
         ref={ref}
         data-testid="page-rename-input"

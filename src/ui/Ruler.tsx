@@ -43,7 +43,13 @@ export function Ruler({ axis }: { axis: 'x' | 'y' }) {
     if (!el) return;
     const ro = new ResizeObserver(() => setResizeTick((v) => v + 1));
     ro.observe(el);
-    return () => ro.disconnect();
+    // 主题切换改的是 CSS 变量，canvas 需强制重绘才能读到新颜色
+    const mo = new MutationObserver(() => setResizeTick((v) => v + 1));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
   }, []);
 
   // viewport / pointerScreen / resizeTick 任一变化（即每次渲染）都重绘；
