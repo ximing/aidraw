@@ -5,6 +5,7 @@ import { loadDocument, startAutosave, validateDoc } from './autosave';
 import { useEditorStore } from '../store/editorStore';
 import { createInitialState } from '../core/state/initial';
 import { createDoc, createNode } from '../core/model/factories';
+import { DOC_VERSION } from '../core/model/migrate';
 import type { DiagramDoc } from '../core/model/types';
 
 function resetStore(): void {
@@ -48,7 +49,7 @@ describe('replaceDoc', () => {
   it('rejects an empty-pages doc without touching state or history', () => {
     insertTestNode('a');
     const before = useEditorStore.getState();
-    before.replaceDoc({ pages: [] });
+    before.replaceDoc({ version: DOC_VERSION, name: 'x', pages: [] });
     const after = useEditorStore.getState();
     expect(after.state).toBe(before.state);
     expect(after.past.length).toBe(before.past.length);

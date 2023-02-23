@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { PropertiesPanel } from './PropertiesPanel';
 import { useEditorStore } from '../store/editorStore';
 import { createNode, createPage } from '../core/model/factories';
+import { DOC_VERSION } from '../core/model/migrate';
 import type { EditorState } from '../core/model/types';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -16,7 +17,7 @@ function seedState(): EditorState {
   const n = createNode('rect', 100, 50, 'n1');
   page.nodes[n.id] = n;
   page.nodeOrder.push(n.id);
-  return { doc: { pages: [page] }, selection: { nodeIds: ['n1'], edgeIds: [] }, meta: { currentPageId: pid } };
+  return { doc: { version: DOC_VERSION, name: 'test', pages: [page] }, selection: { nodeIds: ['n1'], edgeIds: [] }, meta: { currentPageId: pid } };
 }
 
 let container: HTMLDivElement;

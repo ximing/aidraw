@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { exportJSON, importJSON, renderPageSVG } from './export';
 import { createDoc, createEdge, createNode, createPage } from '../core/model/factories';
+import { DOC_VERSION } from '../core/model/migrate';
 import type { DiagramDoc, Page } from '../core/model/types';
 
 function samplePage(): Page {
@@ -20,7 +21,7 @@ function samplePage(): Page {
 }
 
 function sampleDoc(): DiagramDoc {
-  return { pages: [samplePage()] };
+  return { version: DOC_VERSION, name: '示例', pages: [samplePage()] };
 }
 
 describe('exportJSON / importJSON', () => {

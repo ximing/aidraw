@@ -1,4 +1,5 @@
-import type { AnchorPosition, DiagramDoc, Edge, EdgeEndpoint, Page, ShapeNode, ShapeType } from '../core/model/types';
+import type { AnchorPosition, DiagramDoc, Edge, EdgeEndpoint, LineStyle, Page, Point, ShapeNode, ShapeType, TextRange } from '../core/model/types';
+import { migrateDoc } from '../core/model/migrate';
 import { nodeBBox, unionBBox } from '../core/geometry/bbox';
 import { pointsToPath, routeEdge } from '../core/geometry/orthogonal';
 
@@ -10,6 +11,8 @@ export function exportJSON(doc: DiagramDoc): string {
 
 const SHAPE_TYPES: readonly ShapeType[] = ['rect', 'ellipse', 'diamond', 'text'];
 const ANCHORS: readonly AnchorPosition[] = ['top', 'right', 'bottom', 'left'];
+const TEXT_ALIGNS = ['left', 'center', 'right'] as const;
+const LINE_STYLES: readonly LineStyle[] = ['orthogonal', 'straight', 'curved'];
 
 function fail(msg: string): never {
   throw new Error(`invalid diagram JSON: ${msg}`);
@@ -34,12 +37,70 @@ function reqBool(v: unknown, what: string): boolean {
   return v;
 }
 
+// v2 新增字段对旧数据宽容：缺省给默认值，存在则严格校验
+function optNum(v: unknown, dflt: number, what: string): number {
+  return v === undefined ? dflt : reqNum(v, what);
+}
+
+function optBool(v: unknown, dflt: boolean, what: string): boolean {
+  return v === undefined ? dflt : reqBool(v, what);
+}
+
+function parseTextAlign(v: unknown, what: string): ShapeNode['textAlign'] {
+  if (v === undefined) return 'center';
+  if (typeof v !== 'string' || !(TEXT_ALIGNS as readonly string[]).includes(v)) fail(`${what} invalid: ${String(v)}`);
+  return v as ShapeNode['textAlign'];
+}
+
+function parseLineStyle(v: unknown, what: string): LineStyle {
+  if (v === undefined) return 'orthogonal';
+  if (typeof v !== 'string' || !LINE_STYLES.includes(v as LineStyle)) fail(`${what} invalid: ${v}`);
+  return v as LineStyle;
+}
+
+function parseTextStyles(v: unknown, what: string): TextRange[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v)) fail(`${what} must be an array`);
+  return v.map((r, i) => {
+    if (!isObj(r)) fail(`${what}[${i}] must be an object`);
+    const range: TextRange = {
+      start: reqNum(r.start, `${what}[${i}].start`),
+      end: reqNum(r.end, `${what}[${i}].end`),
+    };
+    if (r.bold !== undefined) range.bold = reqBool(r.bold, `${what}[${i}].bold`);
+    if (r.italic !== undefined) range.italic = reqBool(r.italic, `${what}[${i}].italic`);
+    if (r.fontSize !== undefined) range.fontSize = reqNum(r.fontSize, `${what}[${i}].fontSize`);
+    if (r.color !== undefined) range.color = reqStr(r.color, `${what}[${i}].color`);
+    return range;
+  });
+}
+
+function parseImage(v: unknown, what: string): ShapeNode['image'] {
+  if (v === undefined) return undefined;
+  if (!isObj(v)) fail(`${what} must be an object`);
+  return {
+    dataUrl: reqStr(v.dataUrl, `${what}.dataUrl`),
+    naturalWidth: reqNum(v.naturalWidth, `${what}.naturalWidth`),
+    naturalHeight: reqNum(v.naturalHeight, `${what}.naturalHeight`),
+  };
+}
+
+function parseWaypoints(v: unknown, what: string): Point[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v)) fail(`${what} must be an array`);
+  return v.map((p, i) => {
+    if (!isObj(p)) fail(`${what}[${i}] must be an object`);
+    return { x: reqNum(p.x, `${what}[${i}].x`), y: reqNum(p.y, `${what}[${i}].y`) };
+  });
+}
+
 function parseNode(key: string, raw: unknown): ShapeNode {
   if (!isObj(raw)) fail(`node ${key} must be an object`);
   const type = reqStr(raw.type, `node ${key}.type`);
   if (!SHAPE_TYPES.includes(type as ShapeType)) fail(`node ${key}.type invalid: ${type}`);
   const groupId = raw.groupId;
   if (groupId !== null && typeof groupId !== 'string') fail(`node ${key}.groupId must be string|null`);
+  const image = parseImage(raw.image, `node ${key}.image`);
   return {
     id: reqStr(raw.id, `node ${key}.id`),
     type: type as ShapeType,
@@ -53,6 +114,10 @@ function parseNode(key: string, raw: unknown): ShapeNode {
     text: reqStr(raw.text, `node ${key}.text`),
     fontSize: reqNum(raw.fontSize, `node ${key}.fontSize`),
     groupId,
+    rotation: optNum(raw.rotation, 0, `node ${key}.rotation`),
+    textAlign: parseTextAlign(raw.textAlign, `node ${key}.textAlign`),
+    textStyles: parseTextStyles(raw.textStyles, `node ${key}.textStyles`),
+    ...(image !== undefined ? { image } : {}),
   };
 }
 
@@ -73,6 +138,10 @@ function parseEdge(key: string, raw: unknown): Edge {
     strokeWidth: reqNum(raw.strokeWidth, `edge ${key}.strokeWidth`),
     arrowEnd: reqBool(raw.arrowEnd, `edge ${key}.arrowEnd`),
     label: reqStr(raw.label, `edge ${key}.label`),
+    waypoints: parseWaypoints(raw.waypoints, `edge ${key}.waypoints`),
+    lineStyle: parseLineStyle(raw.lineStyle, `edge ${key}.lineStyle`),
+    dash: optBool(raw.dash, false, `edge ${key}.dash`),
+    arrowStart: optBool(raw.arrowStart, false, `edge ${key}.arrowStart`),
   };
 }
 
@@ -119,7 +188,7 @@ function parsePage(raw: unknown, index: number): Page {
   };
 }
 
-/** 解析并校验文档 JSON；结构不合法抛 Error。返回全新对象（不信任输入引用）。 */
+/** 解析并校验文档 JSON；结构不合法抛 Error。返回全新对象（不信任输入引用）。旧版本文档经 migrateDoc 补默认值。 */
 export function importJSON(json: string): DiagramDoc {
   let raw: unknown;
   try {
@@ -129,7 +198,13 @@ export function importJSON(json: string): DiagramDoc {
   }
   if (!isObj(raw)) fail('root must be an object');
   if (!Array.isArray(raw.pages) || raw.pages.length === 0) fail('pages missing or empty');
-  return { pages: raw.pages.map(parsePage) };
+  if (raw.version !== undefined) reqNum(raw.version, 'version');
+  const doc: DiagramDoc = {
+    version: raw.version === undefined ? 1 : (raw.version as number),
+    name: raw.name === undefined ? '未命名文档' : reqStr(raw.name, 'name'),
+    pages: raw.pages.map(parsePage),
+  };
+  return migrateDoc(doc);
 }
 
 // ---------- SVG 导出（纯字符串，镜像 NodeView/EdgeView 的几何计算） ----------

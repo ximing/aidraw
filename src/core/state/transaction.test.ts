@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { applyTransaction } from './transaction';
 import { createInitialState } from './initial';
 import { createNode, createEdge, createPage } from '../model/factories';
+import { DOC_VERSION } from '../model/migrate';
 import { applyPatches } from 'immer';
 
 const s0 = createInitialState();
@@ -84,7 +85,7 @@ describe('applyTransaction', () => {
       { kind: 'insertNode', pageId: pid, node: n },
       { kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } },
     ]});
-    const doc = { pages: [createPage('Imported', 'imp1')] };
+    const doc = { version: DOC_VERSION, name: '导入文档', pages: [createPage('Imported', 'imp1')] };
     const { state: s2, inversePatches } = applyTransaction(s1, { steps: [{ kind: 'loadDoc', doc }] });
     expect(s2.doc).toEqual(doc);
     expect(s2.meta.currentPageId).toBe('imp1');
@@ -93,7 +94,7 @@ describe('applyTransaction', () => {
   });
 
   it('loadDoc 拒绝空 pages', () => {
-    const { state, patches } = applyTransaction(s0, { steps: [{ kind: 'loadDoc', doc: { pages: [] } }] });
+    const { state, patches } = applyTransaction(s0, { steps: [{ kind: 'loadDoc', doc: { version: DOC_VERSION, name: 'x', pages: [] } }] });
     expect(state).toEqual(s0);
     expect(patches).toHaveLength(0);
   });

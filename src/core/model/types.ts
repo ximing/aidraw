@@ -1,6 +1,14 @@
-export type ShapeType = 'rect' | 'ellipse' | 'diamond' | 'text';
+/** 开放的形状类型（v2 起由形状注册表扩展，不再局限于内置 4 种） */
+export type ShapeType = string;
 export type AnchorPosition = 'top' | 'right' | 'bottom' | 'left';
+export type LineStyle = 'orthogonal' | 'straight' | 'curved';
 export interface Point { x: number; y: number }
+
+/** 文本局部样式区间（[start, end) 字符下标） */
+export interface TextRange {
+  start: number; end: number;
+  bold?: boolean; italic?: boolean; fontSize?: number; color?: string;
+}
 
 export interface ShapeNode {
   id: string; type: ShapeType;
@@ -8,11 +16,19 @@ export interface ShapeNode {
   fill: string; stroke: string; strokeWidth: number;
   text: string; fontSize: number;
   groupId: string | null;
+  rotation: number;                       // 0-360,绕中心
+  textAlign: 'left' | 'center' | 'right';
+  textStyles: TextRange[];
+  image?: { dataUrl: string; naturalWidth: number; naturalHeight: number };
 }
 export interface EdgeEndpoint { nodeId: string; anchor: AnchorPosition }
 export interface Edge {
   id: string; source: EdgeEndpoint; target: EdgeEndpoint;
   stroke: string; strokeWidth: number; arrowEnd: boolean; label: string;
+  waypoints: Point[];
+  lineStyle: LineStyle;
+  dash: boolean;
+  arrowStart: boolean;
 }
 export interface Page {
   id: string; name: string;
@@ -21,7 +37,7 @@ export interface Page {
   nodeOrder: string[];   // z 序，先绘制在前
   edgeOrder: string[];
 }
-export interface DiagramDoc { pages: Page[] }
+export interface DiagramDoc { version: number; name: string; pages: Page[] }
 export interface Selection { nodeIds: string[]; edgeIds: string[] }
 export interface EditorState {
   doc: DiagramDoc;

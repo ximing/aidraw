@@ -11,6 +11,7 @@ import {
   type ToolState,
 } from './machine';
 import { createNode, createPage } from '../core/model/factories';
+import { DOC_VERSION } from '../core/model/migrate';
 import type { EditorState, Selection, ShapeNode } from '../core/model/types';
 
 const pid = 'p1';
@@ -22,7 +23,7 @@ function makeState(nodes: ShapeNode[], selection: Selection = { nodeIds: [], edg
     page.nodes[n.id] = n;
     page.nodeOrder.push(n.id);
   }
-  return { doc: { pages: [page] }, selection, meta: { currentPageId: pid } };
+  return { doc: { version: DOC_VERSION, name: 'test', pages: [page] }, selection, meta: { currentPageId: pid } };
 }
 
 function ctxWith(state: EditorState, tool: ToolState = idle, snapToGrid?: boolean): MachineContext {
