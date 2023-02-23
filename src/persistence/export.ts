@@ -9,7 +9,6 @@ export function exportJSON(doc: DiagramDoc): string {
   return JSON.stringify(doc, null, 2);
 }
 
-const SHAPE_TYPES: readonly ShapeType[] = ['rect', 'ellipse', 'diamond', 'text'];
 const ANCHORS: readonly AnchorPosition[] = ['top', 'right', 'bottom', 'left'];
 const TEXT_ALIGNS = ['left', 'center', 'right'] as const;
 const LINE_STYLES: readonly LineStyle[] = ['orthogonal', 'straight', 'curved'];
@@ -37,11 +36,7 @@ function reqBool(v: unknown, what: string): boolean {
   return v;
 }
 
-// v2 新增字段对旧数据宽容：缺省给默认值，存在则严格校验
-function optNum(v: unknown, dflt: number, what: string): number {
-  return v === undefined ? dflt : reqNum(v, what);
-}
-
+// 旧版本字段缺省由 migrateDoc 补齐；此处仅对伪报 v2 的数据做兜底默认，存在则严格校验
 function optBool(v: unknown, dflt: boolean, what: string): boolean {
   return v === undefined ? dflt : reqBool(v, what);
 }
@@ -96,8 +91,9 @@ function parseWaypoints(v: unknown, what: string): Point[] {
 
 function parseNode(key: string, raw: unknown): ShapeNode {
   if (!isObj(raw)) fail(`node ${key} must be an object`);
+  // 未知 type 宽容放行（渲染由 shape 注册表兜底，Task 3）；仅要求非空字符串
   const type = reqStr(raw.type, `node ${key}.type`);
-  if (!SHAPE_TYPES.includes(type as ShapeType)) fail(`node ${key}.type invalid: ${type}`);
+  if (type === '') fail(`node ${key}.type must be a non-empty string`);
   const groupId = raw.groupId;
   if (groupId !== null && typeof groupId !== 'string') fail(`node ${key}.groupId must be string|null`);
   const image = parseImage(raw.image, `node ${key}.image`);
@@ -114,7 +110,7 @@ function parseNode(key: string, raw: unknown): ShapeNode {
     text: reqStr(raw.text, `node ${key}.text`),
     fontSize: reqNum(raw.fontSize, `node ${key}.fontSize`),
     groupId,
-    rotation: optNum(raw.rotation, 0, `node ${key}.rotation`),
+    rotation: reqNum(raw.rotation, `node ${key}.rotation`),
     textAlign: parseTextAlign(raw.textAlign, `node ${key}.textAlign`),
     textStyles: parseTextStyles(raw.textStyles, `node ${key}.textStyles`),
     ...(image !== undefined ? { image } : {}),
@@ -188,7 +184,10 @@ function parsePage(raw: unknown, index: number): Page {
   };
 }
 
-/** 解析并校验文档 JSON；结构不合法抛 Error。返回全新对象（不信任输入引用）。旧版本文档经 migrateDoc 补默认值。 */
+/**
+ * 解析并校验文档 JSON；结构不合法抛 Error。返回全新对象（不信任输入引用）。
+ * 单入口加载路径：JSON.parse → migrateDoc（旧版本补默认值）→ 逐字段校验。
+ */
 export function importJSON(json: string): DiagramDoc {
   let raw: unknown;
   try {
@@ -199,12 +198,8 @@ export function importJSON(json: string): DiagramDoc {
   if (!isObj(raw)) fail('root must be an object');
   if (!Array.isArray(raw.pages) || raw.pages.length === 0) fail('pages missing or empty');
   if (raw.version !== undefined) reqNum(raw.version, 'version');
-  const doc: DiagramDoc = {
-    version: raw.version === undefined ? 1 : (raw.version as number),
-    name: raw.name === undefined ? '未命名文档' : reqStr(raw.name, 'name'),
-    pages: raw.pages.map(parsePage),
-  };
-  return migrateDoc(doc);
+  const migrated = migrateDoc(raw as unknown as DiagramDoc);
+  return { version: migrated.version, name: migrated.name, pages: migrated.pages.map(parsePage) };
 }
 
 // ---------- SVG 导出（纯字符串，镜像 NodeView/EdgeView 的几何计算） ----------

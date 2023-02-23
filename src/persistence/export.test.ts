@@ -56,10 +56,28 @@ describe('exportJSON / importJSON', () => {
     expect(() => importJSON('{"pages":[{"id":"p","name":"x"}]}')).toThrow();
   });
 
-  it('拒绝非法节点 type', () => {
-    const doc = sampleDoc() as unknown as { pages: { nodes: Record<string, { type: string }> }[] };
-    doc.pages[0].nodes['a'].type = 'circle';
+  it('拒绝非字符串的节点 type', () => {
+    const doc = sampleDoc() as unknown as { pages: { nodes: Record<string, { type: unknown }> }[] };
+    doc.pages[0].nodes['a'].type = 42;
     expect(() => importJSON(JSON.stringify(doc))).toThrow(/type/);
+  });
+
+  it('拒绝空字符串的节点 type', () => {
+    const doc = sampleDoc();
+    doc.pages[0].nodes['a'].type = '' as never;
+    expect(() => importJSON(JSON.stringify(doc))).toThrow(/type/);
+  });
+
+  it('v1 JSON 导入自动迁移到 v2', () => {
+    const v1 = JSON.stringify({ pages: [{ id: 'p1', name: 'P1', nodes: { n1: { id: 'n1', type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#fff', stroke: '#000', strokeWidth: 1, text: '', fontSize: 14, groupId: null } }, edges: {}, nodeOrder: ['n1'], edgeOrder: [] }] });
+    const doc = importJSON(v1);
+    expect(doc.version).toBe(2);
+    expect(doc.pages[0].nodes.n1.rotation).toBe(0);
+  });
+
+  it('未知 shape type 不再拒绝(注册表接管渲染)', () => {
+    const j = JSON.stringify({ version: 2, name: 'd', pages: [{ id: 'p1', name: 'P1', nodes: { n1: { id: 'n1', type: 'future-shape', x: 0, y: 0, width: 10, height: 10, fill: '#fff', stroke: '#000', strokeWidth: 1, text: '', fontSize: 14, groupId: null, rotation: 0, textAlign: 'center', textStyles: [] } }, edges: {}, nodeOrder: ['n1'], edgeOrder: [] }] });
+    expect(() => importJSON(j)).not.toThrow();
   });
 
   it('拒绝字段类型错误（text 非字符串）', () => {

@@ -89,6 +89,13 @@ describe('loadDocument', () => {
     await loadDocument();
     expect(currentDoc()).toBe(before);
   });
+
+  it('恢复数据损坏时先备份再拒绝恢复', async () => {
+    await db.docs.put({ id: 'main', doc: { garbage: true } as never, updatedAt: 1 });
+    await loadDocument();
+    const backups = await db.docs.where('id').startsWith('main.corrupt.').toArray();
+    expect(backups.length).toBe(1);
+  });
 });
 
 describe('startAutosave', () => {
