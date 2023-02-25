@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import { GRID_SIZE, screenToWorld, zoomAtPoint } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
-import { createNode, SHAPE_DEFAULTS } from '../core/model/factories';
+import { createNode } from '../core/model/factories';
+import { getShape } from '../core/shapes/registry';
 import type { AnchorPosition, ShapeType } from '../core/model/types';
 import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
 import {
@@ -99,7 +100,8 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
     const { sx, sy } = localPoint(e);
     const w = screenToWorld(viewport, sx, sy);
     const snap = (v: number) => (snapToGrid ? Math.round(v / GRID_SIZE) * GRID_SIZE : v);
-    const node = createNode(type, snap(w.x - SHAPE_DEFAULTS[type].width / 2), snap(w.y - SHAPE_DEFAULTS[type].height / 2));
+    const d = getShape(type).defaults;
+    const node = createNode(type, snap(w.x - d.width / 2), snap(w.y - d.height / 2));
     dispatch({ steps: [
       { kind: 'insertNode', pageId: state.meta.currentPageId, node },
       { kind: 'setSelection', selection: { nodeIds: [node.id], edgeIds: [] } },

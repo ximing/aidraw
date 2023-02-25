@@ -1,6 +1,8 @@
 import type { AnchorPosition, ShapeNode } from '../core/model/types';
 import { useEditorStore } from '../store/editorStore';
 import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
+import { getShape } from '../core/shapes/registry';
+import { ShapeGlyph } from './ShapeGlyph';
 
 const ANCHORS: AnchorPosition[] = ['top', 'right', 'bottom', 'left'];
 
@@ -14,14 +16,12 @@ export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showA
     stroke: node.stroke,
     strokeWidth: node.strokeWidth,
   } as const;
+  // 未注册 type 在此抛错，由上层 ErrorBoundary 兜底
+  const spec = getShape(node.type).render(node);
   const cx = node.x + node.width / 2, cy = node.y + node.height / 2;
   return (
     <g>
-      {node.type === 'rect' && <rect x={node.x} y={node.y} width={node.width} height={node.height} rx={4} {...shapeProps} />}
-      {node.type === 'ellipse' && <ellipse cx={cx} cy={cy} rx={node.width / 2} ry={node.height / 2} {...shapeProps} />}
-      {node.type === 'diamond' && (
-        <polygon points={`${cx},${node.y} ${node.x + node.width},${cy} ${cx},${node.y + node.height} ${node.x},${cy}`} {...shapeProps} />
-      )}
+      <ShapeGlyph spec={spec} {...shapeProps} />
       {node.text && !editing && (
         <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={node.fontSize}
           data-node-id={node.id}

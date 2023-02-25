@@ -2,6 +2,9 @@ import type { AnchorPosition, DiagramDoc, Edge, EdgeEndpoint, LineStyle, Page, P
 import { migrateDoc } from '../core/model/migrate';
 import { nodeBBox, unionBBox } from '../core/geometry/bbox';
 import { pointsToPath, routeEdge } from '../core/geometry/orthogonal';
+import { getShape, hasShape } from '../core/shapes/registry';
+import type { ShapeRenderSpec } from '../core/shapes/types';
+import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
 
 // ---------- JSON 导出/导入 ----------
 
@@ -220,18 +223,32 @@ function num(n: number): string {
   return String(Math.round(n * 100) / 100);
 }
 
+/** ShapeRenderSpec → SVG 元素字符串；几何与 ShapeGlyph 渲染一致 */
+export function renderSpec(s: ShapeRenderSpec, extra: Record<string, unknown>): string {
+  const attrs = Object.entries(extra)
+    .map(([k, v]) => ` ${k}="${esc(String(v))}"`)
+    .join('');
+  switch (s.kind) {
+    case 'rect':
+      return `<rect x="${num(s.x)}" y="${num(s.y)}" width="${num(s.width)}" height="${num(s.height)}"${s.rx !== undefined ? ` rx="${num(s.rx)}"` : ''}${attrs}/>`;
+    case 'ellipse':
+      return `<ellipse cx="${num(s.cx)}" cy="${num(s.cy)}" rx="${num(s.rx)}" ry="${num(s.ry)}"${attrs}/>`;
+    case 'polygon':
+      return `<polygon points="${s.points}"${attrs}/>`;
+    case 'path':
+      return `<path d="${esc(s.d)}"${attrs}/>`;
+    case 'image':
+      return ''; // N2 Task 7 实现 image 导出
+  }
+}
+
 function nodeSVG(n: ShapeNode): string {
   const cx = n.x + n.width / 2;
   const cy = n.y + n.height / 2;
-  const common = ` fill="${esc(n.fill)}" stroke="${esc(n.stroke)}" stroke-width="${num(n.strokeWidth)}"`;
-  let shape = '';
-  if (n.type === 'rect') {
-    shape = `<rect x="${num(n.x)}" y="${num(n.y)}" width="${num(n.width)}" height="${num(n.height)}" rx="4"${common}/>`;
-  } else if (n.type === 'ellipse') {
-    shape = `<ellipse cx="${num(cx)}" cy="${num(cy)}" rx="${num(n.width / 2)}" ry="${num(n.height / 2)}"${common}/>`;
-  } else if (n.type === 'diamond') {
-    shape = `<polygon points="${num(cx)},${num(n.y)} ${num(n.x + n.width)},${num(cy)} ${num(cx)},${num(n.y + n.height)} ${num(n.x)},${num(cy)}"${common}/>`;
-  }
+  // 未注册 type 跳过形状（同 v0.1 宽容行为），仅输出文字
+  const shape = hasShape(n.type)
+    ? renderSpec(getShape(n.type).render(n), { fill: n.fill, stroke: n.stroke, 'stroke-width': num(n.strokeWidth) })
+    : '';
   let text = '';
   if (n.text) {
     const lines = n.text
