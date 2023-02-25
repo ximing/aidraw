@@ -1,6 +1,7 @@
 /** 开放的形状类型（v2 起由形状注册表扩展，不再局限于内置 4 种） */
 export type ShapeType = string;
 export type AnchorPosition = 'top' | 'right' | 'bottom' | 'left';
+export type HandlePosition = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 export type LineStyle = 'orthogonal' | 'straight' | 'curved';
 export interface Point { x: number; y: number }
 

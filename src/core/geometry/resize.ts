@@ -1,5 +1,5 @@
 import type { BBox } from './bbox';
-import type { HandlePosition } from '../../interactions/machine';
+import type { HandlePosition } from '../model/types';
 
 /**
  * 按 handle 的 n/s/e/w 分量调整组框对应边。
