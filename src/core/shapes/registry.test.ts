@@ -20,7 +20,13 @@ describe('shape registry', () => {
     expect(createNode('text', 0, 0, 'n1').fill).toBe('none');
   });
   it('listShapes 按注册序返回；registerShape 可追加新形状', () => {
-    expect(listShapes().map((d) => d.type)).toEqual(['rect', 'ellipse', 'diamond', 'text']);
+    expect(listShapes().map((d) => d.type)).toEqual([
+      'rect', 'ellipse', 'diamond', 'text',
+      // flow.ts 内置流程图形状（经 factories 副作用导入注册）
+      'triangle', 'hexagon', 'pentagon', 'parallelogram', 'trapezoid', 'star',
+      'arrow-right', 'arrow-left', 'plus', 'cross',
+      'cylinder', 'cloud', 'note', 'callout', 'brace', 'document',
+    ]);
     registerShape({
       type: 'stub',
       label: 'Stub',

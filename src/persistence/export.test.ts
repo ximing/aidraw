@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { exportJSON, importJSON, renderPageSVG } from './export';
+import { exportJSON, importJSON, renderPageSVG, renderSpec } from './export';
 import { createDoc, createEdge, createNode, createPage } from '../core/model/factories';
 import { DOC_VERSION } from '../core/model/migrate';
+import { getShape } from '../core/shapes/registry';
 import type { DiagramDoc, Page } from '../core/model/types';
 
 function samplePage(): Page {
@@ -136,5 +137,22 @@ describe('renderPageSVG', () => {
     const svg = renderPageSVG(createPage('Empty', 'p'));
     expect(svg.startsWith('<svg')).toBe(true);
     expect(svg).toContain('</svg>');
+  });
+});
+
+describe('renderSpec', () => {
+  it('path 分支输出 <path d="...">，d 被 XML 转义，extra 属性原样拼接', () => {
+    const s = renderSpec(
+      { kind: 'path', d: 'M0,0 L10,10 "q"<' },
+      { fill: '#fff', stroke: '#000', 'stroke-width': 2 },
+    );
+    expect(s).toBe('<path d="M0,0 L10,10 &quot;q&quot;&lt;" fill="#fff" stroke="#000" stroke-width="2"/>');
+  });
+
+  it('flow path 形状（cylinder）可经 renderSpec 导出为 <path>', () => {
+    const n = createNode('cylinder', 10, 20, 'c1');
+    const s = renderSpec(getShape(n.type).render(n), { fill: n.fill });
+    expect(s.startsWith('<path d="M 10,32 ')).toBe(true);
+    expect(s).toContain(' fill="#ffffff"');
   });
 });

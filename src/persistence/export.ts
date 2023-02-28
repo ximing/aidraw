@@ -5,6 +5,7 @@ import { pointsToPath, routeEdge } from '../core/geometry/orthogonal';
 import { getShape, hasShape } from '../core/shapes/registry';
 import type { ShapeRenderSpec } from '../core/shapes/types';
 import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
+import '../core/shapes/flow';
 
 // ---------- JSON 导出/导入 ----------
 

@@ -2,6 +2,7 @@ import type { DiagramDoc, Edge, EdgeEndpoint, Page, ShapeNode, ShapeType } from 
 import { DOC_VERSION } from './migrate';
 import { getShape } from '../shapes/registry';
 import '../shapes/basic'; // 副作用导入：保证内置形状先于 createNode 注册
+import '../shapes/flow';
 
 export function createId(): string { return crypto.randomUUID(); }
 

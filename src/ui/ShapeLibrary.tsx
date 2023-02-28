@@ -1,6 +1,7 @@
 import type { ShapeDef } from '../core/shapes/types';
 import { listShapes } from '../core/shapes/registry';
 import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
+import '../core/shapes/flow';
 import { ShapeGlyph } from '../canvas/ShapeGlyph';
 
 function ShapeThumb({ def }: { def: ShapeDef }) {
