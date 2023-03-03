@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import { GRID_SIZE, screenToWorld, zoomAtPoint } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
@@ -6,6 +6,7 @@ import { createNode } from '../core/model/factories';
 import { getShape } from '../core/shapes/registry';
 import type { AnchorPosition, ShapeType } from '../core/model/types';
 import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
+import { insertImageFile } from './insertImage';
 import {
   handleDoubleClick,
   handlePointerDown,
@@ -41,6 +42,24 @@ function resolveHit(e: { target: EventTarget | null }): HitTarget {
   return { kind: 'canvas' };
 }
 
+function isEditableTarget(t: EventTarget | null): boolean {
+  return (
+    t instanceof HTMLElement &&
+    (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+  );
+}
+
+/** 剪贴板中取第一个图片文件；无图片返回 null（文本/内部节点粘贴由 useKeyboard 处理） */
+function clipboardImageFile(data: DataTransfer | null): File | null {
+  for (const item of Array.from(data?.items ?? [])) {
+    if (item.kind === 'file' && item.type.startsWith('image/')) {
+      const f = item.getAsFile();
+      if (f) return f;
+    }
+  }
+  return null;
+}
+
 export function Canvas({ children }: { children?: React.ReactNode }) {
   const state = useEditorStore((s) => s.state);
   const tool = useEditorStore((s) => s.tool);
@@ -52,6 +71,20 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   const dispatch = useEditorStore((s) => s.dispatch);
   const ref = useRef<SVGSVGElement>(null);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
+
+  // 粘贴图片：window 级监听（真实 Ctrl+V 的 paste 事件落在 body 上，不经过 svg；
+  // 内部节点粘贴已在 useKeyboard keydown 阶段 preventDefault，不会到达这里）
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (isEditableTarget(e.target)) return;
+      const file = clipboardImageFile(e.clipboardData);
+      if (!file) return;
+      e.preventDefault();
+      void insertImageFile(file);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
 
   const localPoint = (e: { clientX: number; clientY: number }) => {
     const r = ref.current!.getBoundingClientRect();
@@ -94,11 +127,18 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   };
 
   const onDrop = (e: React.DragEvent) => {
+    const { sx, sy } = localPoint(e);
+    const w = screenToWorld(viewport, sx, sy);
+    // 图片文件拖入优先于形状拖放
+    const imageFile = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+    if (imageFile) {
+      e.preventDefault();
+      void insertImageFile(imageFile, w, true);
+      return;
+    }
     const type = e.dataTransfer.getData('application/x-aidraw-shape') as ShapeType;
     if (!type) return;
     e.preventDefault();
-    const { sx, sy } = localPoint(e);
-    const w = screenToWorld(viewport, sx, sy);
     const snap = (v: number) => (snapToGrid ? Math.round(v / GRID_SIZE) * GRID_SIZE : v);
     const d = getShape(type).defaults;
     const node = createNode(type, snap(w.x - d.width / 2), snap(w.y - d.height / 2));

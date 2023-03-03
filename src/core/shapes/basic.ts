@@ -56,3 +56,13 @@ registerShape({
   render: rectRender,
   icon: () => ({ kind: 'path', d: 'M10 6 h12 M16 6 v14' }), // 32×24 内描边画 "T"
 });
+
+// image 节点只经 文件选择/粘贴/拖入 创建（带 dataUrl）；ShapeLibrary 过滤掉它，避免拖出无图空白节点
+registerShape({
+  type: 'image',
+  label: '图片',
+  group: '基础',
+  defaults: { width: 300, height: 300, fill: 'none', stroke: 'none', strokeWidth: 0 },
+  render: (n) => ({ kind: 'image', x: n.x, y: n.y, width: n.width, height: n.height }),
+  icon: () => ({ kind: 'path', d: 'M4 20 L12 6 L18 13 L22 8 L28 20 Z' }), // 山形
+});

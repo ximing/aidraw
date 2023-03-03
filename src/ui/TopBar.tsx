@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { exportJSON, importJSON, renderPagePNG, renderPageSVG } from '../persistence/export';
+import { insertImageFile } from '../canvas/insertImage';
 import { toggleTheme, type Theme } from './theme';
 
 function download(name: string, blob: Blob) {
@@ -37,6 +38,7 @@ export function TopBar() {
     document.documentElement.classList.contains('dark') ? 'dark' : 'light',
   );
   const fileRef = useRef<HTMLInputElement>(null);
+  const imageRef = useRef<HTMLInputElement>(null);
 
   const handleExportJSON = () => {
     const { state } = useEditorStore.getState();
@@ -117,6 +119,7 @@ export function TopBar() {
               {menuItem('export-svg', '导出 SVG', handleExportSVG)}
               {menuItem('export-png', '导出 PNG', handleExportPNG)}
               {menuItem('import-json', '导入 JSON', () => fileRef.current?.click())}
+              {menuItem('insert-image', '插入图片', () => imageRef.current?.click())}
             </div>
           </>
         )}
@@ -130,6 +133,18 @@ export function TopBar() {
             const file = e.target.files?.[0];
             e.target.value = '';
             if (file) void handleImportFile(file);
+          }}
+        />
+        <input
+          ref={imageRef}
+          type="file"
+          accept="image/*"
+          data-testid="insert-image-input"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void insertImageFile(file);
           }}
         />
       </div>

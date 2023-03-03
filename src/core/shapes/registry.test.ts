@@ -21,7 +21,7 @@ describe('shape registry', () => {
   });
   it('listShapes 按注册序返回；registerShape 可追加新形状', () => {
     expect(listShapes().map((d) => d.type)).toEqual([
-      'rect', 'ellipse', 'diamond', 'text',
+      'rect', 'ellipse', 'diamond', 'text', 'image',
       // flow.ts 内置流程图形状（经 factories 副作用导入注册）
       'triangle', 'hexagon', 'pentagon', 'parallelogram', 'trapezoid', 'star',
       'arrow-right', 'arrow-left', 'plus', 'cross',

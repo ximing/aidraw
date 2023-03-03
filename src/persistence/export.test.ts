@@ -140,6 +140,37 @@ describe('renderPageSVG', () => {
   });
 });
 
+describe('image 节点', () => {
+  const withImage = (page: Page, dataUrl = 'data:image/png;base64,AAA') => {
+    const n = createNode('image', 5, 6, 'img1');
+    n.image = { dataUrl, naturalWidth: 10, naturalHeight: 20 };
+    page.nodes['img1'] = n;
+    page.nodeOrder.push('img1');
+    return n;
+  };
+
+  it('含 image 的节点 importJSON 往返保留 image 字段', () => {
+    const doc = sampleDoc();
+    withImage(doc.pages[0]);
+    expect(importJSON(exportJSON(doc))).toEqual(doc);
+  });
+
+  it('拒绝非 data:image/ 前缀的 dataUrl', () => {
+    const doc = sampleDoc();
+    withImage(doc.pages[0], 'https://evil.example/x.png');
+    expect(() => importJSON(JSON.stringify(doc))).toThrow(/data:image\//);
+  });
+
+  it('renderPageSVG 为图片节点输出 <image href>', () => {
+    const page = samplePage();
+    withImage(page);
+    const svg = renderPageSVG(page);
+    expect(svg).toContain('<image');
+    expect(svg).toContain('href="data:image/png;base64,AAA"');
+    expect(svg).toContain('preserveAspectRatio="none"');
+  });
+});
+
 describe('renderSpec', () => {
   it('path 分支输出 <path d="...">，d 被 XML 转义，extra 属性原样拼接', () => {
     const s = renderSpec(
@@ -154,5 +185,13 @@ describe('renderSpec', () => {
     const s = renderSpec(getShape(n.type).render(n), { fill: n.fill });
     expect(s.startsWith('<path d="M 10,32 ')).toBe(true);
     expect(s).toContain(' fill="#ffffff"');
+  });
+
+  it('image 分支输出 <image> 元素，extra 属性（href 等）原样拼接（台账遗留补测）', () => {
+    const s = renderSpec(
+      { kind: 'image', x: 1, y: 2, width: 30, height: 40 },
+      { href: 'data:image/png;base64,AAA', preserveAspectRatio: 'none' },
+    );
+    expect(s).toBe('<image x="1" y="2" width="30" height="40" href="data:image/png;base64,AAA" preserveAspectRatio="none"/>');
   });
 });

@@ -77,8 +77,10 @@ function parseTextStyles(v: unknown, what: string): TextRange[] {
 function parseImage(v: unknown, what: string): ShapeNode['image'] {
   if (v === undefined) return undefined;
   if (!isObj(v)) fail(`${what} must be an object`);
+  const dataUrl = reqStr(v.dataUrl, `${what}.dataUrl`);
+  if (!dataUrl.startsWith('data:image/')) fail(`${what}.dataUrl must start with data:image/`);
   return {
-    dataUrl: reqStr(v.dataUrl, `${what}.dataUrl`),
+    dataUrl,
     naturalWidth: reqNum(v.naturalWidth, `${what}.naturalWidth`),
     naturalHeight: reqNum(v.naturalHeight, `${what}.naturalHeight`),
   };
@@ -239,7 +241,7 @@ export function renderSpec(s: ShapeRenderSpec, extra: Record<string, unknown>): 
     case 'path':
       return `<path d="${esc(s.d)}"${attrs}/>`;
     case 'image':
-      return ''; // N2 Task 7 实现 image 导出
+      return `<image x="${num(s.x)}" y="${num(s.y)}" width="${num(s.width)}" height="${num(s.height)}"${attrs}/>`;
   }
 }
 
@@ -247,9 +249,11 @@ function nodeSVG(n: ShapeNode): string {
   const cx = n.x + n.width / 2;
   const cy = n.y + n.height / 2;
   // 未注册 type 跳过形状（同 v0.1 宽容行为），仅输出文字
-  const shape = hasShape(n.type)
-    ? renderSpec(getShape(n.type).render(n), { fill: n.fill, stroke: n.stroke, 'stroke-width': num(n.strokeWidth) })
-    : '';
+  // image 无 fill/stroke：href 取节点 dataUrl，preserveAspectRatio 与 ShapeGlyph 一致
+  const extra: Record<string, unknown> = n.image
+    ? { href: n.image.dataUrl, preserveAspectRatio: 'none' }
+    : { fill: n.fill, stroke: n.stroke, 'stroke-width': num(n.strokeWidth) };
+  const shape = hasShape(n.type) ? renderSpec(getShape(n.type).render(n), extra) : '';
   let text = '';
   if (n.text) {
     const lines = n.text

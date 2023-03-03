@@ -21,7 +21,7 @@ export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showA
   const cx = node.x + node.width / 2, cy = node.y + node.height / 2;
   return (
     <g>
-      <ShapeGlyph spec={spec} {...shapeProps} />
+      <ShapeGlyph spec={spec} node={node} {...shapeProps} />
       {node.text && !editing && (
         <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={node.fontSize}
           data-node-id={node.id}

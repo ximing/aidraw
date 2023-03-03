@@ -53,6 +53,8 @@ function IconItem({ def }: { def: ShapeDef }) {
 export function ShapeLibrary() {
   const groups = new Map<string, ShapeDef[]>();
   for (const def of listShapes()) {
+    // image 仅经 文件选择/粘贴/拖入 创建（带 dataUrl）；不出现在形状库，避免拖出无图空白节点
+    if (def.type === 'image') continue;
     const defs = groups.get(def.group) ?? [];
     defs.push(def);
     groups.set(def.group, defs);
