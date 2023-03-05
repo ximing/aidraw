@@ -23,10 +23,12 @@ export interface RouteEndpoint {
 /**
  * 正交路由：从 s 锚点引出 GAP 段，再按相对位置经 mid-x/mid-y 或 L 形连接到 t。
  * 返回的路径首末点精确等于两锚点，每段均为水平或垂直，且无重复/共线冗余点。
+ * waypoints 非空时走分段路由：锚点 → 各 waypoint → 目标锚点逐段 L 形连接。
  */
-export function routeEdge(s: RouteEndpoint, t: RouteEndpoint): Point[] {
+export function routeEdge(s: RouteEndpoint, t: RouteEndpoint, waypoints: Point[] = []): Point[] {
   const a = anchorPoint(s.bbox, s.anchor);
   const b = anchorPoint(t.bbox, t.anchor);
+  if (waypoints.length > 0) return segmentedRoute(s, t, a, b, waypoints);
   const aOut = offsetOut(a, s.anchor);
   const bOut = offsetOut(b, t.anchor);
   const horizontal =
@@ -46,6 +48,36 @@ export function routeEdge(s: RouteEndpoint, t: RouteEndpoint): Point[] {
   }
   // fallback L 形，再合并共线点
   return mergeCollinear(dedupePoints([a, aOut, { x: bOut.x, y: aOut.y }, bOut, b]));
+}
+
+/** p1 → p2 的 L 形（先水平后垂直），去除连续重复点 */
+function lShape(p1: Point, p2: Point): Point[] {
+  return dedupePoints([p1, { x: p2.x, y: p1.y }, p2]);
+}
+
+/**
+ * 分段路由：chain = [anchorA, ...waypoints, anchorB]。
+ * 首段从 anchorA 经 aOut(GAP 引出) 到 waypoints[0]，末段同理到 anchorB；
+ * 中间相邻 waypoint 间直接 L 形。waypoint 本身始终保留为路径点（即使与邻点共线）。
+ */
+function segmentedRoute(
+  s: RouteEndpoint,
+  t: RouteEndpoint,
+  a: Point,
+  b: Point,
+  waypoints: Point[],
+): Point[] {
+  const aOut = offsetOut(a, s.anchor);
+  const bOut = offsetOut(b, t.anchor);
+  const pts: Point[] = [a, aOut];
+  pts.push(...lShape(aOut, waypoints[0]).slice(1));
+  for (let i = 0; i + 1 < waypoints.length; i++) {
+    pts.push(...lShape(waypoints[i], waypoints[i + 1]).slice(1));
+  }
+  const last = waypoints[waypoints.length - 1];
+  pts.push(...lShape(last, bOut).slice(1));
+  pts.push(b);
+  return dedupePoints(pts);
 }
 
 /** 折线点列转 SVG path d（M 起手，后续 L） */
