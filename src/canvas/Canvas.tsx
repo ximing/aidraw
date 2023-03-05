@@ -23,8 +23,7 @@ import { SelectionOverlay } from './SelectionOverlay';
 import { EdgeWaypointOverlay } from './EdgeWaypointOverlay';
 import { AlignmentGuides } from './AlignmentGuides';
 
-function resolveHit(e: { target: EventTarget | null }): HitTarget {
-  const el = e.target instanceof Element ? e.target : null;
+function resolveHitAt(el: Element | null): HitTarget {
   if (!el) return { kind: 'canvas' };
   const handle = el.closest('[data-handle]');
   if (handle) return { kind: 'handle', handle: handle.getAttribute('data-handle') as HandlePosition };
@@ -58,6 +57,10 @@ function resolveHit(e: { target: EventTarget | null }): HitTarget {
   const edge = el.closest('[data-edge-id]');
   if (edge) return { kind: 'edge', id: edge.getAttribute('data-edge-id') ?? '' };
   return { kind: 'canvas' };
+}
+
+function resolveHit(e: { target: EventTarget | null }): HitTarget {
+  return resolveHitAt(e.target instanceof Element ? e.target : null);
 }
 
 function isEditableTarget(t: EventTarget | null): boolean {
@@ -141,7 +144,15 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
-    applyMachineResult(handleDoubleClick({ state, tool, snapToGrid }, toPointerEvt(e)));
+    // pointerdown 的 setPointerCapture 会把 click/dblclick 重定向到 svg 根元素，
+    // 这里按坐标重新命中，保证双击节点/waypoint 能解析出正确的 HitTarget
+    const { sx, sy } = localPoint(e);
+    const evt: PointerEvt = {
+      world: screenToWorld(viewport, sx, sy),
+      shiftKey: e.shiftKey,
+      target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
+    };
+    applyMachineResult(handleDoubleClick({ state, tool, snapToGrid }, evt));
   };
 
   const onDrop = (e: React.DragEvent) => {
