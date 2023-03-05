@@ -20,6 +20,7 @@ import { GridBackground } from './GridBackground';
 import { NodeView } from './NodeView';
 import { EdgeView } from './EdgeView';
 import { SelectionOverlay } from './SelectionOverlay';
+import { EdgeWaypointOverlay } from './EdgeWaypointOverlay';
 import { AlignmentGuides } from './AlignmentGuides';
 
 function resolveHit(e: { target: EventTarget | null }): HitTarget {
@@ -33,6 +34,23 @@ function resolveHit(e: { target: EventTarget | null }): HitTarget {
       kind: 'anchor',
       nodeId: anchor.getAttribute('data-anchor-node') ?? '',
       anchor: anchor.getAttribute('data-anchor') as AnchorPosition,
+    };
+  }
+  // waypoint 菱形与段中点小圆叠在边命中层之上，先于 data-edge-id 判定
+  const waypoint = el.closest('[data-waypoint-edge]');
+  if (waypoint) {
+    return {
+      kind: 'waypoint',
+      edgeId: waypoint.getAttribute('data-waypoint-edge') ?? '',
+      index: Number(waypoint.getAttribute('data-waypoint-index') ?? 0),
+    };
+  }
+  const edgeMid = el.closest('[data-edge-mid]');
+  if (edgeMid) {
+    return {
+      kind: 'edgeMid',
+      edgeId: edgeMid.getAttribute('data-edge-mid') ?? '',
+      index: Number(edgeMid.getAttribute('data-seg-index') ?? 0),
     };
   }
   const node = el.closest('[data-node-id]');
@@ -196,6 +214,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
           <NodeView key={id} node={page.nodes[id]} showAnchors={connecting !== null || hoverNodeId === id} />
         ))}
         <SelectionOverlay />
+        <EdgeWaypointOverlay />
         <AlignmentGuides />
         {connecting && connectingStart && (
           <line

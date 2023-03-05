@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { routeWithWaypoints, edgePath, insertWaypoint, pathMidpoint } from './waypoints';
+import { routeWithWaypoints, edgePath, insertWaypoint, pathMidpoint, segmentMidpoints } from './waypoints';
 import { routeEdge } from './orthogonal';
 
 const A = { bbox: { x: 0, y: 0, width: 100, height: 100 }, anchor: 'right' as const };
@@ -30,6 +30,34 @@ describe('insertWaypoint/pathMidpoint', () => {
   });
   it('pathMidpoint 取折线总长中点', () => {
     expect(pathMidpoint([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }])).toEqual({ x: 100, y: 0 });
+  });
+});
+
+describe('segmentMidpoints', () => {
+  it('空 waypoints：返回全路径中点一个', () => {
+    const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
+    expect(segmentMidpoints(pts, [])).toEqual([{ x: 100, y: 0 }]);
+  });
+  it('单 waypoint：返回两段各自的路径中点（落在可见路径上）', () => {
+    const w = [{ x: 250, y: 50 }];
+    const pts = routeWithWaypoints(A, B, w);
+    expect(segmentMidpoints(pts, w)).toEqual([{ x: 175, y: 50 }, { x: 380, y: 145 }]);
+  });
+  it('两个 waypoint：返回三段各自的路径中点', () => {
+    const w = [{ x: 250, y: 50 }, { x: 300, y: 200 }];
+    const pts = routeWithWaypoints(A, B, w);
+    expect(segmentMidpoints(pts, w)).toEqual([
+      { x: 175, y: 50 },
+      { x: 300, y: 100 },
+      { x: 380, y: 245 },
+    ]);
+  });
+  it('waypoint 不在路径上（异常输入）：退化为全路径中点', () => {
+    const pts = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+    expect(segmentMidpoints(pts, [{ x: 999, y: 999 }])).toEqual([{ x: 50, y: 0 }]);
+  });
+  it('空路径：返回空数组', () => {
+    expect(segmentMidpoints([], [])).toEqual([]);
   });
 });
 

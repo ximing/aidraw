@@ -50,6 +50,37 @@ export function pathMidpoint(pts: Point[]): Point {
   return pts[pts.length - 1];
 }
 
+/**
+ * 每个逻辑段（锚点 → w0 → … → 锚点，共 waypoints.length + 1 段）的路径中点，
+ * 段中点 handle 定位用。waypoint 按序在 pts 中定位切片；定位失败（异常输入）退化为全路径中点。
+ */
+export function segmentMidpoints(pts: Point[], waypoints: Point[]): Point[] {
+  if (pts.length === 0) return [];
+  if (waypoints.length === 0) return [pathMidpoint(pts)];
+  const cuts: number[] = [];
+  let from = 0;
+  for (const w of waypoints) {
+    let found = -1;
+    for (let i = from; i < pts.length; i++) {
+      if (pts[i].x === w.x && pts[i].y === w.y) {
+        found = i;
+        break;
+      }
+    }
+    if (found === -1) return [pathMidpoint(pts)];
+    cuts.push(found);
+    from = found + 1;
+  }
+  const out: Point[] = [];
+  let prev = 0;
+  for (const c of cuts) {
+    out.push(pathMidpoint(pts.slice(prev, c + 1)));
+    prev = c;
+  }
+  out.push(pathMidpoint(pts.slice(prev)));
+  return out;
+}
+
 function dist(p1: Point, p2: Point): number {
   return Math.hypot(p2.x - p1.x, p2.y - p1.y);
 }

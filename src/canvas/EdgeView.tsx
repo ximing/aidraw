@@ -2,7 +2,7 @@ import type { Edge } from '../core/model/types';
 import { useEditorStore } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { nodeBBox } from '../core/geometry/bbox';
-import { pointsToPath, routeEdge } from '../core/geometry/orthogonal';
+import { edgePath, routeWithWaypoints } from '../core/geometry/waypoints';
 
 export function EdgeView({ edge }: { edge: Edge }) {
   const nodes = useEditorStore((s) => currentPage(s.state).nodes);
@@ -11,11 +11,12 @@ export function EdgeView({ edge }: { edge: Edge }) {
   const target = nodes[edge.target.nodeId];
   // 端点节点被删（或瞬时不存在）时不渲染；级联删除会随后清掉这条边
   if (!source || !target) return null;
-  const pts = routeEdge(
+  const pts = routeWithWaypoints(
     { bbox: nodeBBox(source), anchor: edge.source.anchor },
     { bbox: nodeBBox(target), anchor: edge.target.anchor },
+    edge.waypoints,
   );
-  const d = pointsToPath(pts);
+  const d = edgePath(pts, edge.lineStyle);
   return (
     <g>
       <path

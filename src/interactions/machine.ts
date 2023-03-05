@@ -7,6 +7,13 @@ import { connectOnDown, connectOnMove, connectOnUp } from './states/connect';
 import { marqueeOnDown, marqueeOnMove, marqueeOnUp } from './states/marquee';
 import { maybeMoveOnMove, maybeMoveOnUp, moveOnDown, moveOnMove, moveOnUp } from './states/move';
 import { resizeOnDown, resizeOnMove, resizeOnUp } from './states/resize';
+import {
+  edgeMidOnDown,
+  waypointDragOnMove,
+  waypointDragOnUp,
+  waypointOnDoubleClick,
+  waypointOnDown,
+} from './states/waypoint';
 
 export type { HandlePosition } from '../core/model/types';
 export type HitTarget =
@@ -14,7 +21,9 @@ export type HitTarget =
   | { kind: 'node'; id: string }
   | { kind: 'handle'; handle: HandlePosition }
   | { kind: 'anchor'; nodeId: string; anchor: AnchorPosition }
-  | { kind: 'edge'; id: string };
+  | { kind: 'edge'; id: string }
+  | { kind: 'waypoint'; edgeId: string; index: number }
+  | { kind: 'edgeMid'; edgeId: string; index: number };
 export interface PointerEvt {
   world: Point;
   shiftKey: boolean;
@@ -26,7 +35,8 @@ export type ToolState =
   | { name: 'moving'; startWorld: Point; originals: Record<string, Point> }
   | { name: 'resizing'; handle: HandlePosition; originals: Record<string, ShapeNode>; groupBBox: BBox }
   | { name: 'marquee'; startWorld: Point; currentWorld: Point }
-  | { name: 'connecting'; sourceNodeId: string; sourceAnchor: AnchorPosition; currentWorld: Point };
+  | { name: 'connecting'; sourceNodeId: string; sourceAnchor: AnchorPosition; currentWorld: Point }
+  | { name: 'dragWaypoint'; edgeId: string; index: number; originals: Point[] };
 export interface MachineResult {
   tool?: ToolState;
   transactions?: Transaction[];
@@ -81,6 +91,10 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
       return marqueeOnDown(evt);
     case 'anchor':
       return connectOnDown(target.nodeId, target.anchor, evt);
+    case 'waypoint':
+      return waypointOnDown(ctx, target.edgeId, target.index);
+    case 'edgeMid':
+      return edgeMidOnDown(ctx, target.edgeId, target.index, evt);
     case 'edge': {
       const cur = state.selection;
       if (evt.shiftKey) {
@@ -107,6 +121,8 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
       return marqueeOnMove(tool, evt);
     case 'connecting':
       return connectOnMove(tool, evt);
+    case 'dragWaypoint':
+      return waypointDragOnMove(ctx, tool, evt);
     case 'idle':
       return {};
   }
@@ -125,12 +141,15 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
       return marqueeOnUp(ctx, tool, evt);
     case 'connecting':
       return connectOnUp(ctx, tool, evt);
+    case 'dragWaypoint':
+      return waypointDragOnUp();
     case 'idle':
       return {};
   }
 }
 
-export function handleDoubleClick(_ctx: MachineContext, evt: PointerEvt): MachineResult {
+export function handleDoubleClick(ctx: MachineContext, evt: PointerEvt): MachineResult {
   if (evt.target.kind === 'node') return { setEditing: evt.target.id };
+  if (evt.target.kind === 'waypoint') return waypointOnDoubleClick(ctx, evt.target.edgeId, evt.target.index);
   return {};
 }
