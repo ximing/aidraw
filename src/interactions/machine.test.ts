@@ -344,6 +344,29 @@ describe('连线 connecting', () => {
     expect(up.tool).toEqual(idle);
     expect(up.transactions).toBeUndefined();
   });
+
+  it('up 落目标节点本体 → target 存 fx/fy(相对 0-1),anchor 取最近边', () => {
+    const state = setup(); // n2 = rect (300,0,120,80)
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(120, 40, { kind: 'anchor', nodeId: 'n1', anchor: 'right' }));
+    // 落点 (300,40)：fx=0/120=0 → left 边，fy=40/80=0.5
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(300, 40, { kind: 'node', id: 'n2' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toHaveLength(2);
+    const step = up.transactions![0].steps[0];
+    if (step.kind !== 'insertEdge') throw new Error('expected insertEdge');
+    expect(step.edge.target).toEqual({ nodeId: 'n2', anchor: 'left', fx: 0, fy: 0.5 });
+    expect(up.transactions![0].label).toBe('连线');
+  });
+
+  it('up 在源节点本体 → 取消，不产事务', () => {
+    const state = setup();
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(120, 40, { kind: 'anchor', nodeId: 'n1', anchor: 'right' }));
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(60, 40, { kind: 'node', id: 'n1' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toBeUndefined();
+  });
 });
 
 describe('边选中与文本编辑', () => {

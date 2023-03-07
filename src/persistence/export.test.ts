@@ -99,6 +99,28 @@ describe('exportJSON / importJSON', () => {
     const restored = importJSON(JSON.stringify(doc));
     expect(restored.pages[0].nodeOrder.sort()).toEqual(['a', 'b', 'c', 't']);
   });
+
+  it('endpoint 带 fx/fy（[0,1]）可 round-trip', () => {
+    const doc = sampleDoc();
+    doc.pages[0].edges['e1'].target = { nodeId: 'b', anchor: 'left', fx: 0, fy: 0.25 };
+    const restored = importJSON(JSON.stringify(doc));
+    expect(restored.pages[0].edges['e1'].target).toEqual({ nodeId: 'b', anchor: 'left', fx: 0, fy: 0.25 });
+  });
+
+  it('endpoint 无 fx/fy 的旧文档行为不变（字段缺省）', () => {
+    const doc = sampleDoc();
+    const restored = importJSON(JSON.stringify(doc));
+    expect(restored.pages[0].edges['e1'].target).toEqual({ nodeId: 'b', anchor: 'left' });
+  });
+
+  it('拒绝越界/非有限的 fx', () => {
+    const doc = sampleDoc();
+    doc.pages[0].edges['e1'].source = { nodeId: 'a', anchor: 'right', fx: 1.5 };
+    expect(() => importJSON(JSON.stringify(doc))).toThrow(/fx/);
+    const doc2 = sampleDoc();
+    doc2.pages[0].edges['e1'].source = { nodeId: 'a', anchor: 'right', fy: Number.NaN };
+    expect(() => importJSON(JSON.stringify(doc2))).toThrow(/fy/);
+  });
 });
 
 describe('renderPageSVG', () => {

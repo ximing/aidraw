@@ -6,6 +6,7 @@ import type { Guide } from '../core/geometry/guides';
 import { connectOnDown, connectOnMove, connectOnUp } from './states/connect';
 import { marqueeOnDown, marqueeOnMove, marqueeOnUp } from './states/marquee';
 import { maybeMoveOnMove, maybeMoveOnUp, moveOnDown, moveOnMove, moveOnUp } from './states/move';
+import { reconnectOnDown, reconnectOnMove, reconnectOnUp } from './states/reconnect';
 import { resizeOnDown, resizeOnMove, resizeOnUp } from './states/resize';
 import {
   edgeMidOnDown,
@@ -23,7 +24,8 @@ export type HitTarget =
   | { kind: 'anchor'; nodeId: string; anchor: AnchorPosition }
   | { kind: 'edge'; id: string }
   | { kind: 'waypoint'; edgeId: string; index: number }
-  | { kind: 'edgeMid'; edgeId: string; index: number };
+  | { kind: 'edgeMid'; edgeId: string; index: number }
+  | { kind: 'edgeEndpoint'; edgeId: string; end: 'source' | 'target' };
 export interface PointerEvt {
   world: Point;
   shiftKey: boolean;
@@ -36,7 +38,8 @@ export type ToolState =
   | { name: 'resizing'; handle: HandlePosition; originals: Record<string, ShapeNode>; groupBBox: BBox }
   | { name: 'marquee'; startWorld: Point; currentWorld: Point }
   | { name: 'connecting'; sourceNodeId: string; sourceAnchor: AnchorPosition; currentWorld: Point }
-  | { name: 'dragWaypoint'; edgeId: string; index: number; originals: Point[] };
+  | { name: 'dragWaypoint'; edgeId: string; index: number; originals: Point[] }
+  | { name: 'reconnecting'; edgeId: string; end: 'source' | 'target'; currentWorld: Point };
 export interface MachineResult {
   tool?: ToolState;
   transactions?: Transaction[];
@@ -95,6 +98,8 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
       return waypointOnDown(ctx, target.edgeId, target.index);
     case 'edgeMid':
       return edgeMidOnDown(ctx, target.edgeId, target.index, evt);
+    case 'edgeEndpoint':
+      return reconnectOnDown(ctx, target.edgeId, target.end, evt);
     case 'edge': {
       const cur = state.selection;
       if (evt.shiftKey) {
@@ -123,6 +128,8 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
       return connectOnMove(tool, evt);
     case 'dragWaypoint':
       return waypointDragOnMove(ctx, tool, evt);
+    case 'reconnecting':
+      return reconnectOnMove(tool, evt);
     case 'idle':
       return {};
   }
@@ -143,6 +150,8 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
       return connectOnUp(ctx, tool, evt);
     case 'dragWaypoint':
       return waypointDragOnUp();
+    case 'reconnecting':
+      return reconnectOnUp(ctx, tool, evt);
     case 'idle':
       return {};
   }

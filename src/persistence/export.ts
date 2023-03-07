@@ -1,6 +1,6 @@
 import type { AnchorPosition, DiagramDoc, Edge, EdgeEndpoint, LineStyle, Page, Point, ShapeNode, ShapeType, TextRange } from '../core/model/types';
 import { migrateDoc } from '../core/model/migrate';
-import { nodeBBox, unionBBox } from '../core/geometry/bbox';
+import { endpointFloat, nodeBBox, unionBBox } from '../core/geometry/bbox';
 import { pointsToPath, routeEdge } from '../core/geometry/orthogonal';
 import { getShape, hasShape } from '../core/shapes/registry';
 import type { ShapeRenderSpec } from '../core/shapes/types';
@@ -123,11 +123,27 @@ function parseNode(key: string, raw: unknown): ShapeNode {
   };
 }
 
+// fx/fy 浮动锚点：可选，存在时必须是 [0,1] 有限数
+function optUnit(v: unknown, what: string): number | undefined {
+  if (v === undefined) return undefined;
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) {
+    fail(`${what} must be a finite number in [0,1]`);
+  }
+  return v;
+}
+
 function parseEndpoint(raw: unknown, what: string): EdgeEndpoint {
   if (!isObj(raw)) fail(`${what} must be an object`);
   const anchor = reqStr(raw.anchor, `${what}.anchor`);
   if (!ANCHORS.includes(anchor as AnchorPosition)) fail(`${what}.anchor invalid: ${anchor}`);
-  return { nodeId: reqStr(raw.nodeId, `${what}.nodeId`), anchor: anchor as AnchorPosition };
+  const fx = optUnit(raw.fx, `${what}.fx`);
+  const fy = optUnit(raw.fy, `${what}.fy`);
+  return {
+    nodeId: reqStr(raw.nodeId, `${what}.nodeId`),
+    anchor: anchor as AnchorPosition,
+    ...(fx !== undefined ? { fx } : {}),
+    ...(fy !== undefined ? { fy } : {}),
+  };
 }
 
 function parseEdge(key: string, raw: unknown): Edge {
@@ -270,8 +286,8 @@ function edgeSVG(page: Page, e: Edge): string {
   const target = page.nodes[e.target.nodeId];
   if (!source || !target) return '';
   const pts = routeEdge(
-    { bbox: nodeBBox(source), anchor: e.source.anchor },
-    { bbox: nodeBBox(target), anchor: e.target.anchor },
+    { bbox: nodeBBox(source), anchor: e.source.anchor, float: endpointFloat(e.source) },
+    { bbox: nodeBBox(target), anchor: e.target.anchor, float: endpointFloat(e.target) },
   );
   const marker = e.arrowEnd ? ' marker-end="url(#arrow)"' : '';
   return `<path d="${pointsToPath(pts)}" fill="none" stroke="${esc(e.stroke)}" stroke-width="${num(e.strokeWidth)}"${marker}/>`;

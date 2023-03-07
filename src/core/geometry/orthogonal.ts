@@ -1,5 +1,5 @@
 import type { AnchorPosition, Point } from '../model/types';
-import { anchorPoint, type BBox } from './bbox';
+import { anchorPoint, type BBox, type FloatAnchor } from './bbox';
 
 /** 锚点引出段长度 */
 const GAP = 20;
@@ -18,6 +18,8 @@ function offsetOut(p: Point, anchor: AnchorPosition): Point {
 export interface RouteEndpoint {
   bbox: BBox;
   anchor: AnchorPosition;
+  /** 浮动锚点：存在时端点坐标取 (fx,fy) 投影到边框的点，anchor 仍决定引出方向 */
+  float?: FloatAnchor;
 }
 
 /**
@@ -26,8 +28,8 @@ export interface RouteEndpoint {
  * waypoints 非空时走分段路由：锚点 → 各 waypoint → 目标锚点逐段 L 形连接。
  */
 export function routeEdge(s: RouteEndpoint, t: RouteEndpoint, waypoints: Point[] = []): Point[] {
-  const a = anchorPoint(s.bbox, s.anchor);
-  const b = anchorPoint(t.bbox, t.anchor);
+  const a = anchorPoint(s.bbox, s.anchor, s.float);
+  const b = anchorPoint(t.bbox, t.anchor, t.float);
   if (waypoints.length > 0) return segmentedRoute(s, t, a, b, waypoints);
   const aOut = offsetOut(a, s.anchor);
   const bOut = offsetOut(b, t.anchor);

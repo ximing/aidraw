@@ -5,7 +5,7 @@ import { currentPage } from '../core/state/initial';
 import { createNode } from '../core/model/factories';
 import { getShape } from '../core/shapes/registry';
 import type { AnchorPosition, ShapeType } from '../core/model/types';
-import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
+import { anchorPoint, endpointFloat, nodeBBox } from '../core/geometry/bbox';
 import { insertImageFile } from './insertImage';
 import {
   handleDoubleClick,
@@ -50,6 +50,15 @@ function resolveHitAt(el: Element | null): HitTarget {
       kind: 'edgeMid',
       edgeId: edgeMid.getAttribute('data-edge-mid') ?? '',
       index: Number(edgeMid.getAttribute('data-seg-index') ?? 0),
+    };
+  }
+  // 边端点重连 handle 同样在边命中层之上，先于 data-edge-id 判定
+  const edgeEndpoint = el.closest('[data-edge-endpoint]');
+  if (edgeEndpoint) {
+    return {
+      kind: 'edgeEndpoint',
+      edgeId: edgeEndpoint.getAttribute('data-edge-endpoint') ?? '',
+      end: (edgeEndpoint.getAttribute('data-end') ?? 'target') as 'source' | 'target',
     };
   }
   const node = el.closest('[data-node-id]');
@@ -140,7 +149,15 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
-    applyMachineResult(handlePointerUp({ state, tool, snapToGrid }, toPointerEvt(e)));
+    // 与 onDoubleClick 同理：pointerdown 的 setPointerCapture 会把 pointerup 重定向到 svg 根元素，
+    // 这里按坐标重新命中，保证 connect/reconnect 的 up 能解析出 anchor/node 落点
+    const { sx, sy } = localPoint(e);
+    const evt: PointerEvt = {
+      world: screenToWorld(viewport, sx, sy),
+      shiftKey: e.shiftKey,
+      target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
+    };
+    applyMachineResult(handlePointerUp({ state, tool, snapToGrid }, evt));
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
@@ -183,6 +200,15 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
   const connectingStart = connectingFrom
     ? anchorPoint(nodeBBox(connectingFrom), connecting!.sourceAnchor)
     : null;
+  // 重连预览：固定端（被拖端的另一端）锚点 → currentWorld，复用 connecting 虚线渲染
+  const reconnecting = tool.name === 'reconnecting' ? tool : null;
+  const recEdge = reconnecting ? page.edges[reconnecting.edgeId] : undefined;
+  const recFixed = recEdge ? (reconnecting!.end === 'source' ? recEdge.target : recEdge.source) : undefined;
+  const recFixedNode = recFixed ? page.nodes[recFixed.nodeId] : undefined;
+  const reconnectStart =
+    recFixed && recFixedNode
+      ? anchorPoint(nodeBBox(recFixedNode), recFixed.anchor, endpointFloat(recFixed))
+      : null;
 
   return (
     <svg
@@ -222,7 +248,11 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
           <EdgeView key={id} edge={page.edges[id]} />
         ))}
         {page.nodeOrder.map((id) => (
-          <NodeView key={id} node={page.nodes[id]} showAnchors={connecting !== null || hoverNodeId === id} />
+          <NodeView
+            key={id}
+            node={page.nodes[id]}
+            showAnchors={connecting !== null || reconnecting !== null || hoverNodeId === id}
+          />
         ))}
         <SelectionOverlay />
         <EdgeWaypointOverlay />
@@ -233,6 +263,18 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
             y1={connectingStart.y}
             x2={connecting.currentWorld.x}
             y2={connecting.currentWorld.y}
+            stroke="var(--accent)"
+            strokeWidth={1 / viewport.zoom}
+            strokeDasharray={`${4 / viewport.zoom} ${4 / viewport.zoom}`}
+            pointerEvents="none"
+          />
+        )}
+        {reconnecting && reconnectStart && (
+          <line
+            x1={reconnectStart.x}
+            y1={reconnectStart.y}
+            x2={reconnecting.currentWorld.x}
+            y2={reconnecting.currentWorld.y}
             stroke="var(--accent)"
             strokeWidth={1 / viewport.zoom}
             strokeDasharray={`${4 / viewport.zoom} ${4 / viewport.zoom}`}

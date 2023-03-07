@@ -129,3 +129,117 @@ describe('waypoint 拖拽', () => {
     expect(handlePointerMove({ state: empty, tool }, evt(5, 5, { kind: 'canvas' }))).toEqual({});
   });
 });
+
+describe('边端点重连', () => {
+  it('拖 target 端点到 C 的 left 锚点 → updateEdge target 更新', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 400, 300, 'n2');
+    const nc = createNode('rect', 400, 0, 'c');
+    const e1 = createEdge({ nodeId: 'n1', anchor: 'right' }, { nodeId: 'n2', anchor: 'left' }, 'e1');
+    const state = makeState([n1, n2, nc], [e1]);
+    // down { kind:'edgeEndpoint', edgeId:'e1', end:'target' } → tool.reconnecting
+    const down = handlePointerDown(ctxWith(state), evt(400, 340, { kind: 'edgeEndpoint', edgeId: 'e1', end: 'target' }));
+    expect(down.tool).toEqual({
+      name: 'reconnecting',
+      edgeId: 'e1',
+      end: 'target',
+      currentWorld: { x: 400, y: 340 },
+    });
+    expect(down.setEditing).toBeNull();
+    expect(down.transactions).toBeUndefined();
+    // move 只更新 currentWorld，不产事务
+    const move = handlePointerMove({ state, tool: down.tool! }, evt(410, 40, { kind: 'canvas' }));
+    expect(move.tool).toEqual({
+      name: 'reconnecting',
+      edgeId: 'e1',
+      end: 'target',
+      currentWorld: { x: 410, y: 40 },
+    });
+    expect(move.transactions).toBeUndefined();
+    // up 落在 { kind:'anchor', nodeId:'c', anchor:'left' } → updateEdge target, label '重连'
+    const up = handlePointerUp({ state, tool: move.tool! }, evt(400, 40, { kind: 'anchor', nodeId: 'c', anchor: 'left' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toEqual([
+      {
+        steps: [{ kind: 'updateEdge', pageId: pid, id: 'e1', attrs: { target: { nodeId: 'c', anchor: 'left' } } }],
+        label: '重连',
+      },
+    ]);
+  });
+
+  it('up 未落锚点 → 端点不变', () => {
+    const state = twoNodeEdge();
+    const down = handlePointerDown(ctxWith(state), evt(400, 340, { kind: 'edgeEndpoint', edgeId: 'e1', end: 'target' }));
+    // up target { kind:'canvas' } → 无 transactions
+    const up = handlePointerUp({ state, tool: down.tool! }, evt(250, 100, { kind: 'canvas' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toBeUndefined();
+  });
+
+  it('重连到 source 自身节点也允许(不同锚点)', () => {
+    // 合法,只校验落点是 anchor
+    const state = twoNodeEdge();
+    const down = handlePointerDown(ctxWith(state), evt(400, 340, { kind: 'edgeEndpoint', edgeId: 'e1', end: 'target' }));
+    const up = handlePointerUp({ state, tool: down.tool! }, evt(60, 0, { kind: 'anchor', nodeId: 'n1', anchor: 'top' }));
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toEqual([
+      {
+        steps: [{ kind: 'updateEdge', pageId: pid, id: 'e1', attrs: { target: { nodeId: 'n1', anchor: 'top' } } }],
+        label: '重连',
+      },
+    ]);
+  });
+
+  it('重连 source 端：updateEdge source 更新', () => {
+    const state = twoNodeEdge();
+    const down = handlePointerDown(ctxWith(state), evt(120, 40, { kind: 'edgeEndpoint', edgeId: 'e1', end: 'source' }));
+    expect(down.tool).toMatchObject({ name: 'reconnecting', edgeId: 'e1', end: 'source' });
+    const up = handlePointerUp({ state, tool: down.tool! }, evt(0, 40, { kind: 'anchor', nodeId: 'n1', anchor: 'left' }));
+    expect(up.transactions).toEqual([
+      {
+        steps: [{ kind: 'updateEdge', pageId: pid, id: 'e1', attrs: { source: { nodeId: 'n1', anchor: 'left' } } }],
+        label: '重连',
+      },
+    ]);
+  });
+
+  it('up 落节点本体 → 端点存 fx/fy(相对 0-1),anchor 取最近边', () => {
+    // 节点 C (400,300,100,100);up target { kind:'node', id:'c' } world (450,300)
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 600, 500, 'n2');
+    const nc: ShapeNode = { ...createNode('rect', 400, 300, 'c'), width: 100, height: 100 };
+    const e1 = createEdge({ nodeId: 'n1', anchor: 'right' }, { nodeId: 'n2', anchor: 'left' }, 'e1');
+    const state = makeState([n1, n2, nc], [e1]);
+    const down = handlePointerDown(ctxWith(state), evt(600, 540, { kind: 'edgeEndpoint', edgeId: 'e1', end: 'target' }));
+    const up = handlePointerUp({ state, tool: down.tool! }, evt(450, 300, { kind: 'node', id: 'c' }));
+    // → updateEdge target: { nodeId:'c', anchor:'top', fx:0.5, fy:0 }
+    expect(up.tool).toEqual(idle);
+    expect(up.transactions).toEqual([
+      {
+        steps: [
+          {
+            kind: 'updateEdge',
+            pageId: pid,
+            id: 'e1',
+            attrs: { target: { nodeId: 'c', anchor: 'top', fx: 0.5, fy: 0 } },
+          },
+        ],
+        label: '重连',
+      },
+    ]);
+  });
+
+  it('up 落缺失节点引用的 node target → 无事务回 idle', () => {
+    const state = twoNodeEdge();
+    const down = handlePointerDown(ctxWith(state), evt(400, 340, { kind: 'edgeEndpoint', edgeId: 'e1', end: 'target' }));
+    const up = handlePointerUp({ state, tool: down.tool! }, evt(0, 0, { kind: 'node', id: 'ghost' }));
+    expect(up).toEqual({ tool: idle });
+  });
+
+  it('down 缺失边的 endpoint handle → 不崩溃，仅结束编辑态', () => {
+    const empty = makeState([createNode('rect', 0, 0, 'n1')]);
+    expect(
+      handlePointerDown(ctxWith(empty), evt(0, 0, { kind: 'edgeEndpoint', edgeId: 'nope', end: 'source' })),
+    ).toEqual({ setEditing: null });
+  });
+});

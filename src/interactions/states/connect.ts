@@ -1,5 +1,7 @@
-import type { AnchorPosition } from '../../core/model/types';
+import type { AnchorPosition, EdgeEndpoint } from '../../core/model/types';
 import { createEdge } from '../../core/model/factories';
+import { nodeBBox, snapToBorder } from '../../core/geometry/bbox';
+import { currentPage } from '../../core/state/initial';
 import {
   selectionTr,
   type MachineContext,
@@ -23,21 +25,27 @@ export function connectOnMove(tool: ConnectingTool, evt: PointerEvt): MachineRes
   return { tool: { ...tool, currentWorld: evt.world } };
 }
 
+/**
+ * up：落另一节点 anchor → 固定锚点端点；落另一节点本体 → snapToBorder 生成 fx/fy 浮动端点；
+ * 源节点自身（anchor 或本体）与其余落点均取消。
+ */
 export function connectOnUp(ctx: MachineContext, tool: ConnectingTool, evt: PointerEvt): MachineResult {
   const { state } = ctx;
   const target = evt.target;
+  let endpoint: EdgeEndpoint | null = null;
   if (target.kind === 'anchor' && target.nodeId !== tool.sourceNodeId) {
-    const edge = createEdge(
-      { nodeId: tool.sourceNodeId, anchor: tool.sourceAnchor },
-      { nodeId: target.nodeId, anchor: target.anchor },
-    );
-    return {
-      tool: { name: 'idle' },
-      transactions: [
-        { steps: [{ kind: 'insertEdge', pageId: state.meta.currentPageId, edge }], label: '连线' },
-        selectionTr({ nodeIds: [], edgeIds: [edge.id] }),
-      ],
-    };
+    endpoint = { nodeId: target.nodeId, anchor: target.anchor };
+  } else if (target.kind === 'node' && target.id !== tool.sourceNodeId) {
+    const n = currentPage(state).nodes[target.id];
+    if (n) endpoint = { nodeId: n.id, ...snapToBorder(nodeBBox(n), evt.world) };
   }
-  return { tool: { name: 'idle' } };
+  if (!endpoint) return { tool: { name: 'idle' } };
+  const edge = createEdge({ nodeId: tool.sourceNodeId, anchor: tool.sourceAnchor }, endpoint);
+  return {
+    tool: { name: 'idle' },
+    transactions: [
+      { steps: [{ kind: 'insertEdge', pageId: state.meta.currentPageId, edge }], label: '连线' },
+      selectionTr({ nodeIds: [], edgeIds: [edge.id] }),
+    ],
+  };
 }

@@ -22,7 +22,8 @@ export interface ShapeNode {
   textStyles: TextRange[];
   image?: { dataUrl: string; naturalWidth: number; naturalHeight: number };
 }
-export interface EdgeEndpoint { nodeId: string; anchor: AnchorPosition }
+/** fx/fy：可选浮动锚点，0-1 相对节点 bbox 宽高；与 anchor 共存，anchor 记录最近边供路由方向 */
+export interface EdgeEndpoint { nodeId: string; anchor: AnchorPosition; fx?: number; fy?: number }
 export interface Edge {
   id: string; source: EdgeEndpoint; target: EdgeEndpoint;
   stroke: string; strokeWidth: number; arrowEnd: boolean; label: string;

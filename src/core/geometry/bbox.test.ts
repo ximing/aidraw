@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nodeBBox, unionBBox, bboxIntersects, bboxContains, anchorPoint, type BBox } from './bbox';
+import { nodeBBox, unionBBox, bboxIntersects, bboxContains, anchorPoint, snapToBorder, type BBox } from './bbox';
 import { createNode } from '../model/factories';
 
 describe('nodeBBox', () => {
@@ -91,5 +91,42 @@ describe('anchorPoint', () => {
     expect(anchorPoint(b, 'right')).toEqual({ x: 110, y: 50 });
     expect(anchorPoint(b, 'bottom')).toEqual({ x: 60, y: 80 });
     expect(anchorPoint(b, 'left')).toEqual({ x: 10, y: 50 });
+  });
+
+  it('anchorPoint 优先使用 fx/fy 浮动坐标', () => {
+    const n = createNode('rect', 100, 100, 'n1'); // 100,100,120,80
+    expect(anchorPoint(nodeBBox(n), 'right', { fx: 1, fy: 0.25 })).toEqual({ x: 220, y: 120 });
+  });
+
+  it('float 投影到最近边：fx=0 → 左边；fy=1 → 下边', () => {
+    const unit: BBox = { x: 0, y: 0, width: 100, height: 100 };
+    expect(anchorPoint(unit, 'top', { fx: 0, fy: 0.4 })).toEqual({ x: 0, y: 40 });
+    expect(anchorPoint(unit, 'top', { fx: 0.3, fy: 1 })).toEqual({ x: 30, y: 100 });
+  });
+
+  it('float 角点（两坐标同为边界）按 left/right 优先平局', () => {
+    const unit: BBox = { x: 0, y: 0, width: 100, height: 100 };
+    expect(anchorPoint(unit, 'top', { fx: 0, fy: 0 })).toEqual({ x: 0, y: 0 });
+    expect(anchorPoint(unit, 'top', { fx: 1, fy: 1 })).toEqual({ x: 100, y: 100 });
+  });
+});
+
+describe('snapToBorder', () => {
+  const b: BBox = { x: 400, y: 300, width: 100, height: 100 };
+
+  it('上边中点 → top，fy 贴 0', () => {
+    expect(snapToBorder(b, { x: 450, y: 300 })).toEqual({ anchor: 'top', fx: 0.5, fy: 0 });
+  });
+
+  it('左边 → left，fx 贴 0；盒外坐标 clamp 到 [0,1]', () => {
+    expect(snapToBorder(b, { x: 380, y: 330 })).toEqual({ anchor: 'left', fx: 0, fy: 0.3 });
+  });
+
+  it('右下区域取更近边（bottom），fx 保留相对值', () => {
+    expect(snapToBorder(b, { x: 499, y: 490 })).toEqual({ anchor: 'bottom', fx: 0.99, fy: 1 });
+  });
+
+  it('右边 → right，fx 贴 1', () => {
+    expect(snapToBorder(b, { x: 520, y: 350 })).toEqual({ anchor: 'right', fx: 1, fy: 0.5 });
   });
 });
