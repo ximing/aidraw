@@ -1,9 +1,10 @@
 import { useState, type ChangeEvent, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { useEditorStore } from '../store/editorStore';
-import type { ShapeNode } from '../core/model/types';
+import type { Edge, LineStyle, ShapeNode } from '../core/model/types';
 import { alignNodes, distributeNodes, type AlignMode, type NodeUpdate } from '../core/geometry/align';
 
 type NodeAttrs = Partial<Omit<ShapeNode, 'id'>>;
+type EdgeAttrs = Partial<Omit<Edge, 'id'>>;
 
 const begin = () => useEditorStore.getState().beginTransient('修改属性');
 const end = () => useEditorStore.getState().endTransient();
@@ -148,6 +149,74 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
   );
 }
 
+const LINE_STYLE_OPTIONS: { value: LineStyle; label: string }[] = [
+  { value: 'orthogonal', label: '正交' },
+  { value: 'straight', label: '直线' },
+  { value: 'curved', label: '曲线' },
+];
+
+function SingleEdgeEditor({ edge, pageId }: { edge: Edge; pageId: string }) {
+  const dispatch = useEditorStore((s) => s.dispatch);
+  const update = (attrs: EdgeAttrs) =>
+    dispatch({ steps: [{ kind: 'updateEdge', pageId, id: edge.id, attrs }], label: '修改边样式' });
+
+  return (
+    <>
+      <div className="px-3 pt-2 pb-1 text-xs font-medium opacity-70">边样式</div>
+      <Row label="线型">
+        <select
+          value={edge.lineStyle}
+          {...transientProps}
+          onChange={(e: ChangeEvent<HTMLSelectElement>) => update({ lineStyle: e.target.value as LineStyle })}
+          className={inputClass}
+          style={inputStyle}
+        >
+          {LINE_STYLE_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+      </Row>
+      <Row label="虚线">
+        <input
+          type="checkbox"
+          data-edge-attr="dash"
+          checked={edge.dash}
+          {...transientProps}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => update({ dash: e.target.checked })}
+        />
+      </Row>
+      <Row label="箭头">
+        <label className="flex items-center gap-1 text-xs">
+          <input
+            type="checkbox"
+            data-edge-attr="arrowStart"
+            checked={edge.arrowStart}
+            {...transientProps}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => update({ arrowStart: e.target.checked })}
+          />
+          起点
+        </label>
+        <label className="flex items-center gap-1 text-xs">
+          <input
+            type="checkbox"
+            data-edge-attr="arrowEnd"
+            checked={edge.arrowEnd}
+            {...transientProps}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => update({ arrowEnd: e.target.checked })}
+          />
+          终点
+        </label>
+      </Row>
+      <Row label="颜色">
+        <ColorInput value={edge.stroke} onValue={(v) => update({ stroke: v })} />
+      </Row>
+      <Row label="粗细">
+        <NumberInput value={edge.strokeWidth} onValue={(n) => update({ strokeWidth: n })} />
+      </Row>
+    </>
+  );
+}
+
 function MultiSelection({ nodes, pageId }: { nodes: ShapeNode[]; pageId: string }) {
   const dispatch = useEditorStore((s) => s.dispatch);
 
@@ -191,6 +260,8 @@ export function PropertiesPanel() {
 
   const singleNode =
     nodeIds.length === 1 && edgeIds.length === 0 ? page?.nodes[nodeIds[0]] : undefined;
+  const singleEdge =
+    edgeIds.length === 1 && nodeIds.length === 0 ? page?.edges[edgeIds[0]] : undefined;
 
   const selectedNodes = page
     ? nodeIds.map((id) => page.nodes[id]).filter((n): n is ShapeNode => n !== undefined)
@@ -203,6 +274,8 @@ export function PropertiesPanel() {
     >
       {singleNode ? (
         <SingleNodeEditor node={singleNode} pageId={pageId} />
+      ) : singleEdge ? (
+        <SingleEdgeEditor edge={singleEdge} pageId={pageId} />
       ) : selectedNodes.length > 1 ? (
         <MultiSelection nodes={selectedNodes} pageId={pageId} />
       ) : (

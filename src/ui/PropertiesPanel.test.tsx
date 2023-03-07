@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { PropertiesPanel } from './PropertiesPanel';
 import { useEditorStore } from '../store/editorStore';
-import { createNode, createPage } from '../core/model/factories';
+import { createEdge, createNode, createPage } from '../core/model/factories';
 import { DOC_VERSION } from '../core/model/migrate';
 import type { EditorState } from '../core/model/types';
 
@@ -64,5 +64,76 @@ describe('PropertiesPanel NumberInput', () => {
     typeAndBlur(xInput(), '-12.5');
     expect(nodeX()).toBe(-12.5);
     expect(useEditorStore.getState().past).toHaveLength(1);
+  });
+});
+
+describe('PropertiesPanel 边模式', () => {
+  function seedEdgeSelection(): EditorState {
+    const page = createPage('P1', pid);
+    const a = createNode('rect', 0, 0, 'a');
+    const b = createNode('rect', 300, 0, 'b');
+    page.nodes = { a, b };
+    page.nodeOrder = ['a', 'b'];
+    const e = createEdge({ nodeId: 'a', anchor: 'right' }, { nodeId: 'b', anchor: 'left' }, 'e1');
+    page.edges = { e1: e };
+    page.edgeOrder = ['e1'];
+    return { doc: { version: DOC_VERSION, name: 'test', pages: [page] }, selection: { nodeIds: [], edgeIds: ['e1'] }, meta: { currentPageId: pid } };
+  }
+
+  const edge = () => useEditorStore.getState().state.doc.pages[0].edges['e1'];
+
+  beforeEach(() => {
+    act(() => {
+      useEditorStore.setState({ state: seedEdgeSelection(), past: [], future: [], transient: null });
+    });
+  });
+
+  it('选中单条边 → 渲染边样式控件（无节点控件）', () => {
+    expect(container.querySelector('select')).not.toBeNull();
+    expect(container.querySelector('input[data-edge-attr="dash"]')).not.toBeNull();
+    expect(container.querySelector('input[data-edge-attr="arrowStart"]')).not.toBeNull();
+    expect(container.querySelector('input[data-edge-attr="arrowEnd"]')).not.toBeNull();
+    expect(container.textContent).toContain('边样式');
+    expect(container.textContent).not.toContain('字号');
+  });
+
+  it('切线型为 curved → updateEdge 入历史，undo 还原', () => {
+    const select = container.querySelector<HTMLSelectElement>('select')!;
+    expect(select.value).toBe('orthogonal');
+    const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!;
+    act(() => {
+      select.focus();
+      setter.call(select, 'curved');
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      select.blur();
+    });
+    expect(edge().lineStyle).toBe('curved');
+    expect(useEditorStore.getState().past).toHaveLength(1);
+    act(() => useEditorStore.getState().undo());
+    expect(edge().lineStyle).toBe('orthogonal');
+  });
+
+  it('虚线/起点箭头 checkbox → updateEdge', () => {
+    const dash = container.querySelector<HTMLInputElement>('input[data-edge-attr="dash"]')!;
+    act(() => dash.click());
+    expect(edge().dash).toBe(true);
+    const arrowStart = container.querySelector<HTMLInputElement>('input[data-edge-attr="arrowStart"]')!;
+    act(() => arrowStart.click());
+    expect(edge().arrowStart).toBe(true);
+  });
+
+  it('颜色/粗细 → updateEdge', () => {
+    const color = container.querySelector<HTMLInputElement>('input[type="color"]')!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      color.focus();
+      setter.call(color, '#ff0000');
+      color.dispatchEvent(new Event('input', { bubbles: true }));
+      color.blur();
+    });
+    expect(edge().stroke).toBe('#ff0000');
+    const width = container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+    typeAndBlur(width, '4');
+    expect(edge().strokeWidth).toBe(4);
   });
 });

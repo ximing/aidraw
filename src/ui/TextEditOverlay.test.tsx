@@ -4,7 +4,7 @@ import { StrictMode, act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { TextEditOverlay } from './TextEditOverlay';
 import { useEditorStore } from '../store/editorStore';
-import { createNode, createPage } from '../core/model/factories';
+import { createEdge, createNode, createPage } from '../core/model/factories';
 import { DOC_VERSION } from '../core/model/migrate';
 import type { EditorState } from '../core/model/types';
 
@@ -27,6 +27,31 @@ function enterEditing(text: string) {
     future: [],
     transient: null,
     editingNodeId: 'n1',
+    editingEdgeId: null,
+  });
+}
+
+function seedEdgeState(label: string): EditorState {
+  const page = createPage('P1', pid);
+  const a = createNode('rect', 0, 0, 'a');
+  const b = createNode('rect', 300, 0, 'b');
+  page.nodes = { a, b };
+  page.nodeOrder = ['a', 'b'];
+  const e = createEdge({ nodeId: 'a', anchor: 'right' }, { nodeId: 'b', anchor: 'left' }, 'e1');
+  e.label = label;
+  page.edges = { e1: e };
+  page.edgeOrder = ['e1'];
+  return { doc: { version: DOC_VERSION, name: 'test', pages: [page] }, selection: { nodeIds: [], edgeIds: ['e1'] }, meta: { currentPageId: pid } };
+}
+
+function enterEdgeEditing(label: string) {
+  useEditorStore.setState({
+    state: seedEdgeState(label),
+    past: [],
+    future: [],
+    transient: null,
+    editingNodeId: null,
+    editingEdgeId: 'e1',
   });
 }
 
@@ -161,6 +186,57 @@ describe('TextEditOverlay（StrictMode）', () => {
     const s = useEditorStore.getState();
     expect(s.editingNodeId).toBe('n1');
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('原文');
+    expect(s.past).toHaveLength(0);
+  });
+});
+
+describe('TextEditOverlay 边标签（StrictMode）', () => {
+  it('进入边编辑态：浮层打开，草稿为当前标签', () => {
+    enterEdgeEditing('旧标签');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    expect(ta).not.toBeNull();
+    expect(ta.value).toBe('旧标签');
+    expect(useEditorStore.getState().editingEdgeId).toBe('e1');
+    expect(useEditorStore.getState().past).toHaveLength(0);
+  });
+
+  it('Enter 提交 → dispatch updateEdge，历史标签「编辑标签」', () => {
+    enterEdgeEditing('');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    typeText(ta, '新标签');
+    act(() => {
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    const s = useEditorStore.getState();
+    expect(s.editingEdgeId).toBeNull();
+    expect(s.state.doc.pages[0].edges['e1'].label).toBe('新标签');
+    expect(s.past).toHaveLength(1);
+    expect(s.past[0].label).toBe('编辑标签');
+  });
+
+  it('Escape 取消 → 标签不变、无历史', () => {
+    enterEdgeEditing('原样');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    typeText(ta, '改动');
+    act(() => {
+      ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    const s = useEditorStore.getState();
+    expect(s.editingEdgeId).toBeNull();
+    expect(s.state.doc.pages[0].edges['e1'].label).toBe('原样');
+    expect(s.past).toHaveLength(0);
+  });
+
+  it('未修改点击外部 → 只关闭浮层，不 dispatch（无空历史）', () => {
+    enterEdgeEditing('已有');
+    renderStrict();
+    pointerDownOutside();
+    const s = useEditorStore.getState();
+    expect(s.editingEdgeId).toBeNull();
+    expect(s.state.doc.pages[0].edges['e1'].label).toBe('已有');
     expect(s.past).toHaveLength(0);
   });
 });

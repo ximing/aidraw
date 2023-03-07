@@ -161,7 +161,7 @@ export function handleKeyDown(e: KeyboardEvent): void {
           addToHistory: false,
         });
       }
-      if (store.editingNodeId !== null) store.setEditing(null);
+      if (store.editingNodeId !== null || store.editingEdgeId !== null) store.setEditing(null);
       return;
     }
     case 'nudge': {

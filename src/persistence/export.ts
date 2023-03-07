@@ -1,7 +1,7 @@
 import type { AnchorPosition, DiagramDoc, Edge, EdgeEndpoint, LineStyle, Page, Point, ShapeNode, ShapeType, TextRange } from '../core/model/types';
 import { migrateDoc } from '../core/model/migrate';
 import { endpointFloat, nodeBBox, unionBBox } from '../core/geometry/bbox';
-import { pointsToPath, routeEdge } from '../core/geometry/orthogonal';
+import { edgePath, pathMidpoint, routeWithWaypoints } from '../core/geometry/waypoints';
 import { getShape, hasShape } from '../core/shapes/registry';
 import type { ShapeRenderSpec } from '../core/shapes/types';
 import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
@@ -285,12 +285,25 @@ function edgeSVG(page: Page, e: Edge): string {
   const source = page.nodes[e.source.nodeId];
   const target = page.nodes[e.target.nodeId];
   if (!source || !target) return '';
-  const pts = routeEdge(
+  const pts = routeWithWaypoints(
     { bbox: nodeBBox(source), anchor: e.source.anchor, float: endpointFloat(e.source) },
     { bbox: nodeBBox(target), anchor: e.target.anchor, float: endpointFloat(e.target) },
+    e.waypoints,
   );
-  const marker = e.arrowEnd ? ' marker-end="url(#arrow)"' : '';
-  return `<path d="${pointsToPath(pts)}" fill="none" stroke="${esc(e.stroke)}" stroke-width="${num(e.strokeWidth)}"${marker}/>`;
+  const dash = e.dash ? ' stroke-dasharray="8 4"' : '';
+  const markerStart = e.arrowStart ? ' marker-start="url(#arrow)"' : '';
+  const markerEnd = e.arrowEnd ? ' marker-end="url(#arrow)"' : '';
+  let label = '';
+  if (e.label) {
+    // 与 EdgeView 一致：路径中点、font-size 12、白色描边衬底保证压线可读
+    const mid = pathMidpoint(pts);
+    const lines = e.label
+      .split('\n')
+      .map((line, i) => `<tspan x="${num(mid.x)}" dy="${i === 0 ? 0 : num(12 * 1.2)}">${esc(line)}</tspan>`)
+      .join('');
+    label = `<text x="${num(mid.x)}" y="${num(mid.y)}" text-anchor="middle" dominant-baseline="central" font-size="12" font-family="sans-serif" fill="${TEXT_COLOR}" stroke="#ffffff" stroke-width="3" paint-order="stroke">${lines}</text>`;
+  }
+  return `<path d="${edgePath(pts, e.lineStyle)}" fill="none" stroke="${esc(e.stroke)}" stroke-width="${num(e.strokeWidth)}"${dash}${markerStart}${markerEnd}/>` + label;
 }
 
 export function renderPageSVG(page: Page): string {

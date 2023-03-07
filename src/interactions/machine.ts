@@ -46,6 +46,7 @@ export interface MachineResult {
   beginTransient?: string;
   endTransient?: boolean;
   setEditing?: string | null;
+  setEditingEdge?: string | null;
   setGuides?: Guide[];
 }
 export interface MachineContext {
@@ -158,7 +159,9 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
 }
 
 export function handleDoubleClick(ctx: MachineContext, evt: PointerEvt): MachineResult {
-  if (evt.target.kind === 'node') return { setEditing: evt.target.id };
+  // 节点/边编辑互斥：进入一方即清另一方
+  if (evt.target.kind === 'node') return { setEditing: evt.target.id, setEditingEdge: null };
+  if (evt.target.kind === 'edge') return { setEditing: null, setEditingEdge: evt.target.id };
   if (evt.target.kind === 'waypoint') return waypointOnDoubleClick(ctx, evt.target.edgeId, evt.target.index);
   return {};
 }

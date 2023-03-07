@@ -1,26 +1,48 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import { worldToScreen, type Viewport } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
-import type { ShapeNode } from '../core/model/types';
+import { endpointFloat, nodeBBox } from '../core/geometry/bbox';
+import { pathMidpoint, routeWithWaypoints } from '../core/geometry/waypoints';
+import type { Edge, Point, ShapeNode } from '../core/model/types';
 
-/** 双击节点后的文本编辑浮层：绝对定位于画布容器之上，跟随 worldToScreen 坐标 */
+/** 双击节点/边后的文本编辑浮层：绝对定位于画布容器之上，跟随 worldToScreen 坐标 */
 export function TextEditOverlay() {
   const editingNodeId = useEditorStore((s) => s.editingNodeId);
+  const editingEdgeId = useEditorStore((s) => s.editingEdgeId);
   const state = useEditorStore((s) => s.state);
   const viewport = useEditorStore((s) => s.viewport);
-  if (!editingNodeId) return null;
-  const node = currentPage(state).nodes[editingNodeId];
-  if (!node) return null;
-  // key=node.id：每次进入编辑重挂载，draft 重置为节点当前文本
-  return <OverlayEditor key={node.id} node={node} viewport={viewport} />;
+  const page = currentPage(state);
+  if (editingNodeId) {
+    const node = page.nodes[editingNodeId];
+    if (!node) return null;
+    // key=node.id：每次进入编辑重挂载，draft 重置为节点当前文本
+    return <NodeTextEditor key={node.id} node={node} viewport={viewport} />;
+  }
+  if (editingEdgeId) {
+    const edge = page.edges[editingEdgeId];
+    if (!edge) return null;
+    const source = page.nodes[edge.source.nodeId];
+    const target = page.nodes[edge.target.nodeId];
+    if (!source || !target) return null;
+    const mid = pathMidpoint(
+      routeWithWaypoints(
+        { bbox: nodeBBox(source), anchor: edge.source.anchor, float: endpointFloat(edge.source) },
+        { bbox: nodeBBox(target), anchor: edge.target.anchor, float: endpointFloat(edge.target) },
+        edge.waypoints,
+      ),
+    );
+    return <EdgeLabelEditor key={edge.id} edge={edge} mid={mid} viewport={viewport} />;
+  }
+  return null;
 }
 
-function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport }) {
-  const dispatch = useEditorStore((s) => s.dispatch);
-  const setEditing = useEditorStore((s) => s.setEditing);
-  const pageId = useEditorStore((s) => s.state.meta.currentPageId);
-  const [draft, setDraft] = useState(node.text);
+/**
+ * 浮层编辑共享逻辑：draft 状态、挂载聚焦全选、外部 pointerdown 捕获提交、
+ * Enter/Escape（跳过 IME 组合）处理。布局排版由调用方负责。
+ */
+function useTextOverlay(initial: string, onCommit: (draft: string) => void, onClose: () => void) {
+  const [draft, setDraft] = useState(initial);
   const ref = useRef<HTMLTextAreaElement>(null);
   // done：已提交或已取消，防止 Enter/Escape、外部 pointerdown、blur 多路径重复触发
   const doneRef = useRef(false);
@@ -28,19 +50,14 @@ function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport
   const commit = () => {
     if (doneRef.current) return;
     doneRef.current = true;
-    // 未修改时不 dispatch，避免产生空的"编辑文本"历史
-    if (draft !== node.text) {
-      dispatch({
-        steps: [{ kind: 'updateNode', pageId, id: node.id, attrs: { text: draft } }],
-        label: '编辑文本',
-      });
-    }
-    setEditing(null);
+    // 未修改时不 dispatch，避免产生空的编辑历史
+    if (draft !== initial) onCommit(draft);
+    onClose();
   };
   const cancel = () => {
     if (doneRef.current) return;
     doneRef.current = true;
-    setEditing(null);
+    onClose();
   };
 
   // commit 每渲染更新，供只注册一次的监听器拿到最新 draft
@@ -56,7 +73,7 @@ function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport
       el.select();
     }
     // 捕获阶段监听外部 pointerdown：先于画布 React onPointerDown（其会同步清除
-    // editingNodeId 使本组件在 blur 前卸载）执行，显式提交，保证点击画布不丢文本。
+    // 编辑态使本组件在 blur 前卸载）执行，显式提交，保证点击画布不丢文本。
     // cleanup 只做移除监听，无任何 store 副作用 → StrictMode 双调用安全。
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return; // 仅左键提交，右键留待上下文菜单
@@ -67,6 +84,51 @@ function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport
     window.addEventListener('pointerdown', onPointerDown, true);
     return () => window.removeEventListener('pointerdown', onPointerDown, true);
   }, []);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    e.stopPropagation(); // 避免触发全局快捷键（M6）
+    // CJK IME 组合中 Enter/Escape 归属于输入法，不得提交/取消
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      commit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancel();
+    }
+  };
+
+  return { draft, setDraft, ref, commit, onKeyDown };
+}
+
+const baseStyle: CSSProperties = {
+  position: 'absolute',
+  lineHeight: 1.2,
+  textAlign: 'center',
+  boxSizing: 'border-box',
+  background: 'transparent',
+  color: 'var(--text)',
+  border: '1px solid var(--accent)',
+  outline: 'none',
+  resize: 'none',
+  overflow: 'hidden',
+  fontFamily: 'sans-serif',
+  zIndex: 10,
+};
+
+function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport }) {
+  const dispatch = useEditorStore((s) => s.dispatch);
+  const setEditing = useEditorStore((s) => s.setEditing);
+  const pageId = useEditorStore((s) => s.state.meta.currentPageId);
+  const { draft, setDraft, ref, commit, onKeyDown } = useTextOverlay(
+    node.text,
+    (text) =>
+      dispatch({
+        steps: [{ kind: 'updateNode', pageId, id: node.id, attrs: { text } }],
+        label: '编辑文本',
+      }),
+    () => setEditing(null),
+  );
 
   const zoom = viewport.zoom;
   const pos = worldToScreen(viewport, node.x, node.y);
@@ -84,41 +146,62 @@ function OverlayEditor({ node, viewport }: { node: ShapeNode; viewport: Viewport
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => {
-        e.stopPropagation(); // 避免触发全局快捷键（M6）
-        // CJK IME 组合中 Enter/Escape 归属于输入法，不得提交/取消
-        if (e.nativeEvent.isComposing) return;
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          commit();
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          cancel();
-        }
-      }}
+      onKeyDown={onKeyDown}
       onPointerDown={(e) => e.stopPropagation()}
       style={{
-        position: 'absolute',
+        ...baseStyle,
         left: pos.x,
         top: pos.y,
         width,
         height,
         fontSize,
-        lineHeight: 1.2,
-        textAlign: 'center',
         paddingTop,
         paddingRight: 2,
         paddingBottom: 0,
         paddingLeft: 2,
-        boxSizing: 'border-box',
-        background: 'transparent',
-        color: 'var(--text)',
-        border: '1px solid var(--accent)',
-        outline: 'none',
-        resize: 'none',
-        overflow: 'hidden',
-        fontFamily: 'sans-serif',
-        zIndex: 10,
+      }}
+    />
+  );
+}
+
+function EdgeLabelEditor({ edge, mid, viewport }: { edge: Edge; mid: Point; viewport: Viewport }) {
+  const dispatch = useEditorStore((s) => s.dispatch);
+  const setEditingEdge = useEditorStore((s) => s.setEditingEdge);
+  const pageId = useEditorStore((s) => s.state.meta.currentPageId);
+  const { draft, setDraft, ref, commit, onKeyDown } = useTextOverlay(
+    edge.label,
+    (text) =>
+      dispatch({
+        steps: [{ kind: 'updateEdge', pageId, id: edge.id, attrs: { label: text } }],
+        label: '编辑标签',
+      }),
+    () => setEditingEdge(null),
+  );
+
+  // 浮层居中于边路径中点，固定宽 160（屏幕像素）；白底保证压线可读
+  const pos = worldToScreen(viewport, mid.x, mid.y);
+  const fontSize = 12;
+  const lineCount = draft.split('\n').length;
+
+  return (
+    <textarea
+      ref={ref}
+      data-testid="text-edit-overlay"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={onKeyDown}
+      onPointerDown={(e) => e.stopPropagation()}
+      style={{
+        ...baseStyle,
+        left: pos.x,
+        top: pos.y,
+        width: 160,
+        height: lineCount * fontSize * 1.2 + 8,
+        fontSize,
+        padding: 4,
+        transform: 'translate(-50%, -50%)',
+        background: 'var(--panel-bg)',
       }}
     />
   );

@@ -19,6 +19,7 @@ export interface EditorStore {
   transient: HistoryEntry | null;
   tool: ToolState;
   editingNodeId: string | null;
+  editingEdgeId: string | null;
   /** 指针在画布元素内的屏幕坐标（标尺指示线用；轻量字段，不入历史） */
   pointerScreen: Point | null;
   /** 网格吸附开关（默认开） */
@@ -35,6 +36,7 @@ export interface EditorStore {
   setViewport: (vp: Viewport) => void;
   setTool: (t: ToolState) => void;
   setEditing: (id: string | null) => void;
+  setEditingEdge: (id: string | null) => void;
   setPointerScreen: (p: Point | null) => void;
   setSnapToGrid: (v: boolean) => void;
   setGuides: (g: Guide[]) => void;
@@ -49,6 +51,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   transient: null,
   tool: { name: 'idle' },
   editingNodeId: null,
+  editingEdgeId: null,
   pointerScreen: null,
   snapToGrid: true,
   guides: [],
@@ -87,7 +90,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
       addToHistory: false,
     });
     if (r.patches.length === 0) return;
-    set({ state: r.state, past: [], future: [], transient: null, tool: { name: 'idle' }, editingNodeId: null, guides: [] });
+    set({ state: r.state, past: [], future: [], transient: null, tool: { name: 'idle' }, editingNodeId: null, editingEdgeId: null, guides: [] });
   },
 
   beginTransient: (label) => {
@@ -126,7 +129,10 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
 
   setViewport: (vp) => set({ viewport: vp }),
   setTool: (t) => set({ tool: t }),
-  setEditing: (id) => set({ editingNodeId: id }),
+  // 节点/边文本编辑互斥。setEditing 是「结束编辑」的统一通道（所有 pointerdown 都经它清除），
+  // 因此任何赋值都连带清边编辑；setEditingEdge(null) 只清边自身（边浮层提交后不影响其他状态）。
+  setEditing: (id) => set({ editingNodeId: id, editingEdgeId: null }),
+  setEditingEdge: (id) => set(id !== null ? { editingEdgeId: id, editingNodeId: null } : { editingEdgeId: null }),
   setPointerScreen: (p) => set({ pointerScreen: p }),
   setSnapToGrid: (v) => set({ snapToGrid: v }),
   setGuides: (g) => set({ guides: g }),
@@ -137,6 +143,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     if (r.endTransient) get().endTransient();
     if (r.tool !== undefined) get().setTool(r.tool);
     if (r.setEditing !== undefined) get().setEditing(r.setEditing);
+    if (r.setEditingEdge !== undefined) get().setEditingEdge(r.setEditingEdge);
     if (r.setGuides !== undefined) get().setGuides(r.setGuides);
   },
 }));

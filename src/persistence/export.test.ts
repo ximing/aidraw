@@ -160,6 +160,26 @@ describe('renderPageSVG', () => {
     expect(svg.startsWith('<svg')).toBe(true);
     expect(svg).toContain('</svg>');
   });
+
+  it('边 dash/arrowStart/label 与画布渲染同步导出', () => {
+    const page = samplePage();
+    const e = page.edges['e1'];
+    e.dash = true;
+    e.arrowStart = true;
+    e.label = '关联<&';
+    const svg = renderPageSVG(page);
+    expect(svg).toContain('stroke-dasharray="8 4"');
+    expect(svg).toContain('marker-start="url(#arrow)"');
+    expect(svg).toContain('marker-end="url(#arrow)"'); // arrowEnd 默认 true
+    expect(svg).toContain('关联&lt;&amp;');
+    expect(svg).toContain('paint-order="stroke"');
+  });
+
+  it('边默认无虚线/无起点箭头/无标签', () => {
+    const svg = renderPageSVG(samplePage());
+    expect(svg).not.toContain('stroke-dasharray');
+    expect(svg).not.toContain('marker-start');
+  });
 });
 
 describe('image 节点', () => {

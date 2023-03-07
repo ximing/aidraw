@@ -377,16 +377,23 @@ describe('边选中与文本编辑', () => {
     expect(r.tool).toBeUndefined();
   });
 
-  it('双击节点 → setEditing: id', () => {
+  it('双击节点 → setEditing: id，同时清边编辑', () => {
     const state = makeState([createNode('rect', 0, 0, 'n1')]);
     const r = handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
     expect(r.setEditing).toBe('n1');
+    expect(r.setEditingEdge).toBeNull();
   });
 
-  it('双击画布/边 → 不产出 setEditing', () => {
+  it('双击边 → setEditingEdge: id，同时清节点编辑', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const r = handleDoubleClick(ctxWith(state), evt(50, 50, { kind: 'edge', id: 'e1' }));
+    expect(r.setEditingEdge).toBe('e1');
+    expect(r.setEditing).toBeNull();
+  });
+
+  it('双击画布 → 不产出编辑态', () => {
     const state = makeState([createNode('rect', 0, 0, 'n1')]);
     expect(handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'canvas' }))).toEqual({});
-    expect(handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'edge', id: 'e1' })).setEditing).toBeUndefined();
   });
 
   it('pointerdown 在节点上 → 清除编辑态（setEditing: null）', () => {
