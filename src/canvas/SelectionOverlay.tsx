@@ -60,7 +60,7 @@ export function SelectionOverlay() {
             data-rotate-handle
             cx={box.x + box.width / 2}
             cy={box.y - 24 / zoom}
-            r={6 / zoom}
+            r={5 / zoom}
             fill="var(--panel-bg)"
             stroke="var(--accent)"
             strokeWidth={sw}

@@ -278,7 +278,9 @@ function nodeSVG(n: ShapeNode): string {
       .join('');
     text = `<text x="${num(cx)}" y="${num(cy)}" text-anchor="middle" dominant-baseline="central" font-size="${num(n.fontSize)}" font-family="sans-serif" fill="${TEXT_COLOR}">${lines}</text>`;
   }
-  return shape + text;
+  const inner = shape + text;
+  // 与 NodeView 一致：rotation 绕节点中心旋转，0 时省略 transform
+  return n.rotation ? `<g transform="rotate(${num(n.rotation)} ${num(cx)} ${num(cy)})">${inner}</g>` : inner;
 }
 
 function edgeSVG(page: Page, e: Edge): string {

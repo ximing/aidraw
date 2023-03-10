@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FocusEvent, type PointerEvent, type Re
 import { useEditorStore } from '../store/editorStore';
 import type { Edge, LineStyle, ShapeNode } from '../core/model/types';
 import { alignNodes, distributeNodes, type AlignMode, type NodeUpdate } from '../core/geometry/align';
+import { normalizeAngle } from '../core/model/factories';
 
 type NodeAttrs = Partial<Omit<ShapeNode, 'id'>>;
 type EdgeAttrs = Partial<Omit<Edge, 'id'>>;
@@ -123,6 +124,10 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
       <Row label="尺寸">
         <NumberInput value={node.width} onValue={(n) => update({ width: n })} />
         <NumberInput value={node.height} onValue={(n) => update({ height: n })} />
+      </Row>
+      <Row label="角度">
+        {/* 任意有限数均归一到 [0,360)；NaN/Infinity 由 NumberInput 拒绝 */}
+        <NumberInput value={node.rotation} onValue={(n) => update({ rotation: normalizeAngle(n) })} />
       </Row>
       <Row label="填充">
         <ColorInput value={node.fill} onValue={(v) => update({ fill: v })} />

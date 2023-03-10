@@ -20,7 +20,8 @@ export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showA
   const spec = getShape(node.type).render(node);
   const cx = node.x + node.width / 2, cy = node.y + node.height / 2;
   return (
-    <g>
+    // rotation 绕节点中心：text/锚点随形状一起转（旋转 0 时省略 transform，导出 SVG 同规）
+    <g transform={node.rotation ? `rotate(${node.rotation} ${cx} ${cy})` : undefined}>
       <ShapeGlyph spec={spec} node={node} {...shapeProps} />
       {node.text && !editing && (
         <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={node.fontSize}
