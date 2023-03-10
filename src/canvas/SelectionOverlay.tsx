@@ -45,6 +45,29 @@ export function SelectionOverlay() {
         strokeDasharray={`${4 / zoom} ${4 / zoom}`}
         pointerEvents="none"
       />
+      {selected.length === 1 && (
+        <g>
+          <line
+            x1={box.x + box.width / 2}
+            y1={box.y}
+            x2={box.x + box.width / 2}
+            y2={box.y - 24 / zoom}
+            stroke="var(--accent)"
+            strokeWidth={sw}
+            pointerEvents="none"
+          />
+          <circle
+            data-rotate-handle
+            cx={box.x + box.width / 2}
+            cy={box.y - 24 / zoom}
+            r={6 / zoom}
+            fill="var(--panel-bg)"
+            stroke="var(--accent)"
+            strokeWidth={sw}
+            style={{ cursor: 'grab' }}
+          />
+        </g>
+      )}
       {HANDLES.map(({ pos, cursor }) => {
         const c = handleCenter(box, pos);
         return (

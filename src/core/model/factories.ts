@@ -6,6 +6,11 @@ import '../shapes/flow';
 
 export function createId(): string { return crypto.randomUUID(); }
 
+/** 角度归一到 [0,360) */
+export function normalizeAngle(deg: number): number {
+  return ((deg % 360) + 360) % 360;
+}
+
 /** defaults 取自形状注册表；未注册 type 由 getShape 显式抛错 */
 export function createNode(type: ShapeType, x: number, y: number, id = createId()): ShapeNode {
   const d = getShape(type).defaults;

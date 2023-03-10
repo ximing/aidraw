@@ -25,6 +25,8 @@ import { AlignmentGuides } from './AlignmentGuides';
 
 function resolveHitAt(el: Element | null): HitTarget {
   if (!el) return { kind: 'canvas' };
+  const rotateHandle = el.closest('[data-rotate-handle]');
+  if (rotateHandle) return { kind: 'rotateHandle' };
   const handle = el.closest('[data-handle]');
   if (handle) return { kind: 'handle', handle: handle.getAttribute('data-handle') as HandlePosition };
   const anchor = el.closest('[data-anchor]');

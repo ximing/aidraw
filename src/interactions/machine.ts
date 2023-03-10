@@ -8,6 +8,7 @@ import { marqueeOnDown, marqueeOnMove, marqueeOnUp } from './states/marquee';
 import { maybeMoveOnMove, maybeMoveOnUp, moveOnDown, moveOnMove, moveOnUp } from './states/move';
 import { reconnectOnDown, reconnectOnMove, reconnectOnUp } from './states/reconnect';
 import { resizeOnDown, resizeOnMove, resizeOnUp } from './states/resize';
+import { rotateOnDown, rotateOnMove, rotateOnUp } from './states/rotate';
 import {
   edgeMidOnDown,
   waypointDragOnMove,
@@ -25,7 +26,8 @@ export type HitTarget =
   | { kind: 'edge'; id: string }
   | { kind: 'waypoint'; edgeId: string; index: number }
   | { kind: 'edgeMid'; edgeId: string; index: number }
-  | { kind: 'edgeEndpoint'; edgeId: string; end: 'source' | 'target' };
+  | { kind: 'edgeEndpoint'; edgeId: string; end: 'source' | 'target' }
+  | { kind: 'rotateHandle' };
 export interface PointerEvt {
   world: Point;
   shiftKey: boolean;
@@ -39,7 +41,8 @@ export type ToolState =
   | { name: 'marquee'; startWorld: Point; currentWorld: Point }
   | { name: 'connecting'; sourceNodeId: string; sourceAnchor: AnchorPosition; currentWorld: Point }
   | { name: 'dragWaypoint'; edgeId: string; index: number; originals: Point[] }
-  | { name: 'reconnecting'; edgeId: string; end: 'source' | 'target'; currentWorld: Point };
+  | { name: 'reconnecting'; edgeId: string; end: 'source' | 'target'; currentWorld: Point }
+  | { name: 'rotating'; center: Point; startAngle: number; originals: Record<string, number> };
 export interface MachineResult {
   tool?: ToolState;
   transactions?: Transaction[];
@@ -91,6 +94,8 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
       return moveOnDown(ctx, target.id, evt);
     case 'handle':
       return resizeOnDown(ctx, target.handle);
+    case 'rotateHandle':
+      return rotateOnDown(ctx, evt);
     case 'canvas':
       return marqueeOnDown(evt);
     case 'anchor':
@@ -131,6 +136,8 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
       return waypointDragOnMove(ctx, tool, evt);
     case 'reconnecting':
       return reconnectOnMove(tool, evt);
+    case 'rotating':
+      return rotateOnMove(ctx, tool, evt);
     case 'idle':
       return {};
   }
@@ -153,6 +160,8 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
       return waypointDragOnUp();
     case 'reconnecting':
       return reconnectOnUp(ctx, tool, evt);
+    case 'rotating':
+      return rotateOnUp();
     case 'idle':
       return {};
   }
