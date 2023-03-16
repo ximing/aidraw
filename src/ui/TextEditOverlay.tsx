@@ -188,6 +188,8 @@ function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewpor
     <>
       {sel && (
         <StyleToolbar
+          // 选区变化即重挂载：字号草稿与已提交值守卫随选区重置（A 选区设 20 后，B 选区再设 20 仍生效）
+          key={`${sel.s}:${sel.e}`}
           left={pos.x}
           top={pos.y}
           uniform={uniform}

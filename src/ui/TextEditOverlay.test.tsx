@@ -400,6 +400,93 @@ describe('StyleToolbar（StrictMode）', () => {
     expect(s.past).toHaveLength(0);
   });
 
+  function fontSizeInput(): HTMLInputElement {
+    const input = toolbar()?.querySelector('[data-testid="style-fontsize"]');
+    if (!input) throw new Error('fontsize input not found');
+    return input as HTMLInputElement;
+  }
+
+  function typeFontSize(v: string) {
+    const input = fontSizeInput();
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    act(() => {
+      setter.call(input, v);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  function blurFontSize() {
+    act(() => {
+      fontSizeInput().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+  }
+
+  function enterFontSize() {
+    act(() => {
+      fontSizeInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+  }
+
+  it('字号：输入合法值后 input blur → 恒等提交被跳过，只有 1 条历史', () => {
+    enterEditing('hello world');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    selectRange(ta, 0, 5);
+    typeFontSize('20'); // onChange 乐观 dispatch #1
+    expect(useEditorStore.getState().past).toHaveLength(1);
+    blurFontSize(); // 修复前：commitFontSize 无条件再 dispatch 一条恒等垃圾条目
+    const s = useEditorStore.getState();
+    expect(s.past).toHaveLength(1);
+    expect(s.past[0].label).toBe('文字样式');
+    expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([
+      { start: 0, end: 5, fontSize: 20 },
+    ]);
+  });
+
+  it('字号：输入后 Enter（含紧随 blur）→ 只有 1 条历史', () => {
+    enterEditing('hello world');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    selectRange(ta, 0, 5);
+    typeFontSize('20');
+    enterFontSize(); // 修复前：commitFontSize dispatch #2 + blur() 触发 onBlur 再 dispatch #3
+    blurFontSize(); // happy-dom 不保证 blur() 触发 focusout，显式补一次（应为 no-op）
+    const s = useEditorStore.getState();
+    expect(s.past).toHaveLength(1);
+    expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([
+      { start: 0, end: 5, fontSize: 20 },
+    ]);
+  });
+
+  it('字号：输入值与当前字号相同 → blur 后零历史', () => {
+    enterEditing('hello'); // createNode 默认 fontSize 14
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    selectRange(ta, 0, 5);
+    typeFontSize('14'); // 与当前值恒等：onChange 即应跳过
+    blurFontSize();
+    const s = useEditorStore.getState();
+    expect(s.past).toHaveLength(0);
+    expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
+  });
+
+  it('字号：选区 A 设 20 后，选区 B 再设 20 仍生效（已提交值守卫随选区重置）', () => {
+    enterEditing('hello world');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    selectRange(ta, 0, 5);
+    typeFontSize('20');
+    expect(useEditorStore.getState().past).toHaveLength(1);
+    selectRange(ta, 6, 11); // 工具条按选区 key 重挂载，committedFs 重置
+    typeFontSize('20');
+    const s = useEditorStore.getState();
+    expect(s.past).toHaveLength(2);
+    expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([
+      { start: 0, end: 5, fontSize: 20 },
+      { start: 6, end: 11, fontSize: 20 },
+    ]);
+  });
+
   it('样式变更新可 undo（单条历史还原 textStyles）', () => {
     enterEditing('hello world');
     renderStrict();

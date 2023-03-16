@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type MouseEvent } from 'react';
+import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { TextStylePatch } from '../core/model/textstyle';
 
 export const FONT_SIZE_MIN = 12;
@@ -72,12 +72,24 @@ export function StyleToolbar({
   const [fsDraft, setFsDraft] = useState<string | null>(null);
   const shownFontSize =
     fsDraft ?? (uniform === null ? '' : String(uniform.fontSize ?? fallbackFontSize));
+  // 恒等跳过基准：uniform 为 null（混合选区）时无基准，任何合法值都是真实变更
+  const currentFontSize = uniform === null ? null : (uniform.fontSize ?? fallbackFontSize);
+  // 本次挂载内已提交值：Enter 的 blur() 在 React 重渲染前同步触发 onBlur，
+  // 闭包内 currentFontSize 仍是旧值，须以 ref 挡住同一窗口内的重复提交。
+  // （选区变化时父组件以 key 重挂载本组件，ref 随之重置）
+  const committedFs = useRef<number | null>(null);
+
+  // 恒等提交必须跳过：applyTextStyle 恒返新数组，等值 patch 也会留下垃圾历史条目
+  const tryApplyFontSize = (raw: string) => {
+    const n = Number(raw);
+    if (raw.trim() === '' || !Number.isInteger(n) || n < FONT_SIZE_MIN || n > FONT_SIZE_MAX) return;
+    if (n === currentFontSize || n === committedFs.current) return;
+    committedFs.current = n;
+    onPatch({ fontSize: n });
+  };
 
   const commitFontSize = (raw: string) => {
-    const n = Number(raw);
-    if (raw.trim() !== '' && Number.isInteger(n) && n >= FONT_SIZE_MIN && n <= FONT_SIZE_MAX) {
-      onPatch({ fontSize: n });
-    }
+    tryApplyFontSize(raw);
     setFsDraft(null);
   };
 
@@ -127,11 +139,7 @@ export function StyleToolbar({
         onChange={(e) => {
           const v = e.target.value;
           setFsDraft(v);
-          // 合法值即时生效（乐观 dispatch），回显始终用草稿
-          const n = Number(v);
-          if (v.trim() !== '' && Number.isInteger(n) && n >= FONT_SIZE_MIN && n <= FONT_SIZE_MAX) {
-            onPatch({ fontSize: n });
-          }
+          tryApplyFontSize(v); // 合法且非恒等值即时生效（乐观 dispatch），回显始终用草稿
         }}
         onBlur={(e) => commitFontSize(e.target.value)}
         onKeyDown={(e) => {
