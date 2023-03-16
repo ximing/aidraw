@@ -4,6 +4,8 @@ import { worldToScreen, type Viewport } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
 import { endpointFloat, nodeBBox } from '../core/geometry/bbox';
 import { pathMidpoint, routeWithWaypoints } from '../core/geometry/waypoints';
+import { applyTextStyle, shiftTextStyles, styleOfRange, type TextStylePatch } from '../core/model/textstyle';
+import { StyleToolbar } from './StyleToolbar';
 import type { Edge, Point, ShapeNode } from '../core/model/types';
 
 /** 双击节点/边后的文本编辑浮层：绝对定位于画布容器之上，跟随 worldToScreen 坐标 */
@@ -77,8 +79,9 @@ function useTextOverlay(initial: string, onCommit: (draft: string) => void, onCl
     // cleanup 只做移除监听，无任何 store 副作用 → StrictMode 双调用安全。
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0) return; // 仅左键提交，右键留待上下文菜单
-      const el = ref.current;
-      if (el && e.target instanceof Node && el.contains(e.target)) return;
+      if (e.target instanceof Node && ref.current?.contains(e.target)) return;
+      // 点击样式工具条（B/I/字号/对齐）不提交，保持编辑态
+      if (e.target instanceof HTMLElement && e.target.closest('[data-style-toolbar]')) return;
       commitRef.current();
     };
     window.addEventListener('pointerdown', onPointerDown, true);
@@ -122,13 +125,55 @@ function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewpor
   const pageId = useEditorStore((s) => s.state.meta.currentPageId);
   const { draft, setDraft, ref, commit, onKeyDown } = useTextOverlay(
     node.text,
+    // 文本提交时同步修正 textStyles 偏移（插入/删除/替换的区间平移收缩）
     (text) =>
       dispatch({
-        steps: [{ kind: 'updateNode', pageId, id: node.id, attrs: { text } }],
+        steps: [
+          {
+            kind: 'updateNode',
+            pageId,
+            id: node.id,
+            attrs: { text, textStyles: shiftTextStyles(node.text, text, node.textStyles) },
+          },
+        ],
         label: '编辑文本',
       }),
     () => setEditing(null),
   );
+
+  // 选区（draft 字符下标）；有选区时弹出 StyleToolbar
+  const [sel, setSel] = useState<{ s: number; e: number } | null>(null);
+  // select 为主（浏览器原生），keyup/mouseup 兜底键盘/鼠标选区变化
+  const updateSel = (t: HTMLTextAreaElement) => {
+    const next = t.selectionStart < t.selectionEnd ? { s: t.selectionStart, e: t.selectionEnd } : null;
+    setSel((prev) => (prev?.s === next?.s && prev?.e === next?.e ? prev : next));
+  };
+
+  // textStyles 以已提交文本为坐标系；draft 未提交时先平移到 draft 坐标再应用样式
+  const baseRanges =
+    draft === node.text ? node.textStyles : shiftTextStyles(node.text, draft, node.textStyles);
+  const uniform = sel ? styleOfRange(baseRanges, sel.s, sel.e) : null;
+
+  const applyPatch = (patch: TextStylePatch) => {
+    if (!sel) return;
+    const attrs: Partial<Omit<ShapeNode, 'id'>> = {
+      textStyles: applyTextStyle(baseRanges, sel.s, sel.e, patch),
+    };
+    // draft 未提交时随同事务提交文本，保证样式区间落在新文本坐标系
+    if (draft !== node.text) attrs.text = draft;
+    dispatch({
+      steps: [{ kind: 'updateNode', pageId, id: node.id, attrs }],
+      label: '文字样式',
+    });
+  };
+
+  const applyAlign = (textAlign: ShapeNode['textAlign']) => {
+    if (textAlign === node.textAlign) return;
+    dispatch({
+      steps: [{ kind: 'updateNode', pageId, id: node.id, attrs: { textAlign } }],
+      label: '文字样式',
+    });
+  };
 
   const zoom = viewport.zoom;
   const pos = worldToScreen(viewport, node.x, node.y);
@@ -140,27 +185,48 @@ function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewpor
   const paddingTop = Math.max(0, (height - lineCount * fontSize * 1.2) / 2);
 
   return (
-    <textarea
-      ref={ref}
-      data-testid="text-edit-overlay"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={onKeyDown}
-      onPointerDown={(e) => e.stopPropagation()}
-      style={{
-        ...baseStyle,
-        left: pos.x,
-        top: pos.y,
-        width,
-        height,
-        fontSize,
-        paddingTop,
-        paddingRight: 2,
-        paddingBottom: 0,
-        paddingLeft: 2,
-      }}
-    />
+    <>
+      {sel && (
+        <StyleToolbar
+          left={pos.x}
+          top={pos.y}
+          uniform={uniform}
+          fallbackFontSize={node.fontSize}
+          textAlign={node.textAlign}
+          onPatch={applyPatch}
+          onAlign={applyAlign}
+        />
+      )}
+      <textarea
+        ref={ref}
+        data-testid="text-edit-overlay"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onSelect={(e) => updateSel(e.currentTarget)}
+        onKeyUp={(e) => updateSel(e.currentTarget)}
+        onMouseUp={(e) => updateSel(e.currentTarget)}
+        onBlur={(e) => {
+          // 焦点移入工具条（字号输入框）不提交
+          const t = e.relatedTarget;
+          if (t instanceof HTMLElement && t.closest('[data-style-toolbar]')) return;
+          commit();
+        }}
+        onKeyDown={onKeyDown}
+        onPointerDown={(e) => e.stopPropagation()}
+        style={{
+          ...baseStyle,
+          left: pos.x,
+          top: pos.y,
+          width,
+          height,
+          fontSize,
+          paddingTop,
+          paddingRight: 2,
+          paddingBottom: 0,
+          paddingLeft: 2,
+        }}
+      />
+    </>
   );
 }
 

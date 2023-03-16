@@ -101,6 +101,74 @@ export function applyTextStyle(
 }
 
 /**
+ * 查询 [start, end) 区间上的统一样式：整段样式一致（含全无样式 → {}）时返回该样式，
+ * 段内样式不一致或空选区返回 null。供工具条决定 toggle 激活态与字号回显。
+ */
+export function styleOfRange(ranges: TextRange[], start: number, end: number): StyleProps | null {
+  if (end <= start) return null;
+  const bounds = boundariesOf(ranges, [start, end]);
+  let result: StyleProps | null = null;
+  for (let i = 0; i + 1 < bounds.length; i++) {
+    const s = bounds[i];
+    const e = bounds[i + 1];
+    if (s < start || e > end) continue;
+    const style = styleAt(ranges, s, e);
+    if (result === null) {
+      result = style;
+    } else if (!sameStyle(result, style)) {
+      return null;
+    }
+  }
+  return result ?? {};
+}
+
+/**
+ * 文本编辑提交时的 textStyles 偏移修正。
+ * 按「公共前缀 + 公共后缀」diff 出中间变更区 [p, oldMid) → [p, newMid)：
+ * - 变更区之前的 range 不动；之后的整体平移 delta；
+ * - 端点落入被替换区间的收缩到变更点 p（零宽 range 过滤）；
+ * - 因删除而相邻的同样式 range 合并。
+ * 无任何位移/增删时返回原数组引用（避免 immer 产出无意义 patch）。
+ */
+export function shiftTextStyles(oldText: string, newText: string, ranges: TextRange[]): TextRange[] {
+  if (oldText === newText) return ranges;
+  const oldLen = oldText.length;
+  const newLen = newText.length;
+  let p = 0;
+  const maxP = Math.min(oldLen, newLen);
+  while (p < maxP && oldText[p] === newText[p]) p++;
+  let s = 0;
+  while (s < oldLen - p && s < newLen - p && oldText[oldLen - 1 - s] === newText[newLen - 1 - s]) s++;
+  const oldMid = oldLen - s;
+  const delta = newLen - oldLen;
+  const mapPos = (pos: number): number => {
+    if (pos <= p) return pos;
+    if (pos >= oldMid) return pos + delta;
+    return p;
+  };
+  let changed = false;
+  const out: TextRange[] = [];
+  const sorted = ranges.slice().sort((a, b) => a.start - b.start);
+  for (const r of sorted) {
+    const start = mapPos(r.start);
+    const end = mapPos(r.end);
+    if (start !== r.start || end !== r.end) changed = true;
+    if (end <= start) {
+      changed = true;
+      continue;
+    }
+    const last = out[out.length - 1];
+    if (last && last.end === start && sameStyle(last, r)) {
+      last.end = end;
+      changed = true;
+    } else {
+      out.push({ ...r, start, end });
+    }
+  }
+  return changed ? out : ranges;
+}
+
+/**
  * 把 text + textStyles 切成覆盖全文的分段，供 tspan 渲染/导出消费。
  * range 越界部分按 [0, text.length) clamp；无样式段 style 为 {}。
  */
