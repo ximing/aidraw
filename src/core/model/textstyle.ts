@@ -1,0 +1,127 @@
+import type { TextRange } from './types';
+
+/** applyTextStyle 接受的样式补丁（不含区间字段）；值为 undefined 表示清除该样式键 */
+export type TextStylePatch = Partial<Omit<TextRange, 'start' | 'end'>>;
+
+type StyleProps = Omit<TextRange, 'start' | 'end'>;
+
+/** segmentText 输出的一段：覆盖全文，无样式段 style 为 {} */
+export interface TextSegment {
+  text: string;
+  start: number;
+  style: Partial<TextRange>;
+}
+
+function mergeStyle(base: StyleProps, patch: TextStylePatch): StyleProps {
+  const out: StyleProps = { ...base };
+  if ('bold' in patch) {
+    if (patch.bold === undefined) delete out.bold; else out.bold = patch.bold;
+  }
+  if ('italic' in patch) {
+    if (patch.italic === undefined) delete out.italic; else out.italic = patch.italic;
+  }
+  if ('fontSize' in patch) {
+    if (patch.fontSize === undefined) delete out.fontSize; else out.fontSize = patch.fontSize;
+  }
+  if ('color' in patch) {
+    if (patch.color === undefined) delete out.color; else out.color = patch.color;
+  }
+  return out;
+}
+
+function sameStyle(a: StyleProps, b: StyleProps): boolean {
+  return (
+    a.bold === b.bold &&
+    a.italic === b.italic &&
+    a.fontSize === b.fontSize &&
+    a.color === b.color
+  );
+}
+
+function hasAnyStyle(s: StyleProps): boolean {
+  return (
+    s.bold !== undefined ||
+    s.italic !== undefined ||
+    s.fontSize !== undefined ||
+    s.color !== undefined
+  );
+}
+
+/** 收集排序去重后的边界点 */
+function boundariesOf(ranges: TextRange[], extra: number[]): number[] {
+  const set = new Set<number>(extra);
+  for (const r of ranges) {
+    set.add(r.start);
+    set.add(r.end);
+  }
+  return [...set].sort((a, b) => a - b);
+}
+
+/** 段 [s,e) 上所有覆盖 range 的样式合成（后出现的 range 覆盖先出现的同名键） */
+function styleAt(ranges: TextRange[], s: number, e: number): StyleProps {
+  let style: StyleProps = {};
+  for (const r of ranges) {
+    if (r.start <= s && r.end >= e) {
+      style = mergeStyle(style, r);
+    }
+  }
+  return style;
+}
+
+/**
+ * 对 [start, end) 区间应用样式补丁。
+ * 与现有 range 重叠时切分；样式完全相同的相邻 range 合并；
+ * 应用后无任何样式键的区间不产生 range。返回按 start 升序。
+ */
+export function applyTextStyle(
+  ranges: TextRange[],
+  start: number,
+  end: number,
+  patch: TextStylePatch,
+): TextRange[] {
+  if (end <= start) return ranges.slice();
+  const bounds = boundariesOf(ranges, [start, end]);
+  const out: TextRange[] = [];
+  for (let i = 0; i + 1 < bounds.length; i++) {
+    const s = bounds[i];
+    const e = bounds[i + 1];
+    let style = styleAt(ranges, s, e);
+    if (s < end && e > start) {
+      style = mergeStyle(style, patch);
+    }
+    if (!hasAnyStyle(style)) continue;
+    const last = out[out.length - 1];
+    if (last && last.end === s && sameStyle(last, style)) {
+      last.end = e;
+    } else {
+      out.push({ start: s, end: e, ...style });
+    }
+  }
+  return out;
+}
+
+/**
+ * 把 text + textStyles 切成覆盖全文的分段，供 tspan 渲染/导出消费。
+ * range 越界部分按 [0, text.length) clamp；无样式段 style 为 {}。
+ */
+export function segmentText(text: string, ranges: TextRange[]): TextSegment[] {
+  const len = text.length;
+  if (len === 0) return [{ text: '', start: 0, style: {} }];
+  const clamped = ranges
+    .map((r) => ({ ...r, start: Math.max(0, r.start), end: Math.min(len, r.end) }))
+    .filter((r) => r.end > r.start);
+  const bounds = boundariesOf(clamped, [0, len]);
+  const out: TextSegment[] = [];
+  for (let i = 0; i + 1 < bounds.length; i++) {
+    const s = bounds[i];
+    const e = bounds[i + 1];
+    const style = styleAt(clamped, s, e);
+    const last = out[out.length - 1];
+    if (last && sameStyle(last.style, style)) {
+      last.text += text.slice(s, e);
+    } else {
+      out.push({ text: text.slice(s, e), start: s, style });
+    }
+  }
+  return out;
+}
