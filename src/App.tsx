@@ -1,4 +1,5 @@
 import { Canvas } from './canvas/Canvas';
+import { ContextMenu } from './ui/ContextMenu';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { PageTabs } from './ui/PageTabs';
 import { PropertiesPanel } from './ui/PropertiesPanel';
@@ -7,9 +8,11 @@ import { ShapeLibrary } from './ui/ShapeLibrary';
 import { TextEditOverlay } from './ui/TextEditOverlay';
 import { TopBar } from './ui/TopBar';
 import { useKeyboard } from './hooks/useKeyboard';
+import { useContextMenu } from './hooks/useContextMenu';
 
 function App() {
   useKeyboard();
+  const contextMenu = useContextMenu();
   return (
     <div className="flex h-screen w-screen overflow-hidden">
       <ErrorBoundary>
@@ -38,8 +41,9 @@ function App() {
               <Ruler axis="y" />
             </div>
             <div className="relative min-w-0 flex-1">
-              <Canvas />
+              <Canvas onContextMenu={contextMenu.open} />
               <TextEditOverlay />
+              <ContextMenu menu={contextMenu.menu} onClose={contextMenu.close} />
             </div>
           </div>
           <PageTabs />

@@ -1,0 +1,224 @@
+import { useEditorStore } from '../store/editorStore';
+import { currentPage } from '../core/state/initial';
+import { createId } from '../core/model/factories';
+import type { LineStyle, ShapeNode } from '../core/model/types';
+import type { Step } from '../core/state/transaction';
+import { alignNodes, distributeNodes, type AlignMode } from '../core/geometry/align';
+import {
+  serializeSelection,
+  instantiateClipboard,
+  writeClipboard,
+  readClipboard,
+  nextPasteOffset,
+} from '../store/clipboard';
+
+export interface MenuItem {
+  id: string;
+  label: string;
+  danger?: boolean;
+  disabled?: boolean;
+  children?: MenuItem[];
+  action?: () => void;
+}
+
+export interface MenuBuildContext {
+  kind: 'node' | 'edge' | 'canvas';
+  canPaste: boolean;
+  isGrouped: boolean;
+  multiCount: number;
+}
+
+// ---- 动作：全部复用 useKeyboard / PropertiesPanel 的既有 dispatch 组合 ----
+// 与 handleKeyDown 同理：调用时从 store.getState() 读最新状态，变更走 Transaction
+
+function doCopy(): void {
+  const { state } = useEditorStore.getState();
+  if (state.selection.nodeIds.length === 0) return;
+  const json = serializeSelection(state);
+  writeClipboard(json);
+  navigator.clipboard?.writeText(json).catch(() => {});
+}
+
+function doPaste(): void {
+  const store = useEditorStore.getState();
+  const json = readClipboard();
+  if (!json) return;
+  const steps = instantiateClipboard(json, nextPasteOffset(), store.state.meta.currentPageId);
+  if (steps.length > 0) store.dispatch({ steps, label: '粘贴' });
+}
+
+function doDelete(): void {
+  const store = useEditorStore.getState();
+  const { nodeIds, edgeIds } = store.state.selection;
+  if (nodeIds.length === 0 && edgeIds.length === 0) return;
+  const pageId = store.state.meta.currentPageId;
+  store.dispatch({
+    steps: [
+      { kind: 'deleteNodes', pageId, ids: nodeIds },
+      { kind: 'deleteEdges', pageId, ids: edgeIds },
+    ],
+    label: '删除',
+  });
+}
+
+function doSelectAll(): void {
+  const store = useEditorStore.getState();
+  const page = currentPage(store.state);
+  store.dispatch({
+    steps: [{ kind: 'setSelection', selection: { nodeIds: [...page.nodeOrder], edgeIds: [...page.edgeOrder] } }],
+    addToHistory: false,
+  });
+}
+
+function doGroup(): void {
+  const store = useEditorStore.getState();
+  const { nodeIds } = store.state.selection;
+  if (nodeIds.length < 2) return;
+  const pageId = store.state.meta.currentPageId;
+  const groupId = createId();
+  const steps: Step[] = nodeIds.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId } }));
+  store.dispatch({ steps, label: '组合' });
+}
+
+function doUngroup(): void {
+  const store = useEditorStore.getState();
+  const pageId = store.state.meta.currentPageId;
+  const page = currentPage(store.state);
+  const grouped = store.state.selection.nodeIds.filter((id) => page.nodes[id]?.groupId != null);
+  if (grouped.length === 0) return;
+  const steps: Step[] = grouped.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId: null } }));
+  store.dispatch({ steps, label: '取消组合' });
+}
+
+function doReorder(to: 'front' | 'back' | 'forward' | 'backward', label: string): void {
+  const store = useEditorStore.getState();
+  const { nodeIds } = store.state.selection;
+  if (nodeIds.length === 0) return;
+  store.dispatch({
+    steps: [{ kind: 'reorderNodes', pageId: store.state.meta.currentPageId, ids: nodeIds, to }],
+    label,
+  });
+}
+
+function selectedNodes(): { pageId: string; nodes: ShapeNode[] } {
+  const store = useEditorStore.getState();
+  const page = currentPage(store.state);
+  const nodes = store.state.selection.nodeIds
+    .map((id) => page.nodes[id])
+    .filter((n): n is ShapeNode => n !== undefined);
+  return { pageId: store.state.meta.currentPageId, nodes };
+}
+
+// 与 PropertiesPanel.applyUpdates 相同：对齐/分布均为单条 Transaction，一次撤销还原
+function doAlign(mode: AlignMode): void {
+  const { pageId, nodes } = selectedNodes();
+  const updates = alignNodes(nodes, mode);
+  if (updates.length === 0) return;
+  useEditorStore.getState().dispatch({
+    steps: updates.map((u) => ({ kind: 'updateNode' as const, pageId, id: u.id, attrs: u.attrs })),
+    label: '对齐',
+  });
+}
+
+function doDistribute(axis: 'h' | 'v'): void {
+  const { pageId, nodes } = selectedNodes();
+  const updates = distributeNodes(nodes, axis);
+  if (updates.length === 0) return;
+  useEditorStore.getState().dispatch({
+    steps: updates.map((u) => ({ kind: 'updateNode' as const, pageId, id: u.id, attrs: u.attrs })),
+    label: '分布',
+  });
+}
+
+function doSetLineStyle(lineStyle: LineStyle): void {
+  const store = useEditorStore.getState();
+  const pageId = store.state.meta.currentPageId;
+  const steps: Step[] = store.state.selection.edgeIds.map((id) => ({
+    kind: 'updateEdge',
+    pageId,
+    id,
+    attrs: { lineStyle },
+  }));
+  if (steps.length > 0) store.dispatch({ steps, label: '修改边样式' });
+}
+
+function doAddEdgeLabel(): void {
+  const store = useEditorStore.getState();
+  const edgeId = store.state.selection.edgeIds[0];
+  if (edgeId) store.setEditingEdge(edgeId);
+}
+
+const ZORDER_ITEMS: { to: 'front' | 'forward' | 'backward' | 'back'; label: string }[] = [
+  { to: 'front', label: '置顶' },
+  { to: 'forward', label: '上移一层' },
+  { to: 'backward', label: '下移一层' },
+  { to: 'back', label: '置底' },
+];
+
+const ALIGN_ITEMS: { mode: AlignMode; label: string }[] = [
+  { mode: 'left', label: '左对齐' },
+  { mode: 'centerX', label: '水平居中' },
+  { mode: 'right', label: '右对齐' },
+  { mode: 'top', label: '顶对齐' },
+  { mode: 'centerY', label: '垂直居中' },
+  { mode: 'bottom', label: '底对齐' },
+];
+
+const LINE_STYLE_ITEMS: { value: LineStyle; label: string }[] = [
+  { value: 'orthogonal', label: '正交' },
+  { value: 'straight', label: '直线' },
+  { value: 'curved', label: '曲线' },
+];
+
+/** 菜单结构纯函数：按命中类型与选区状态生成菜单项；动作在点击时执行 */
+export function buildMenu(ctx: MenuBuildContext): MenuItem[] {
+  const paste: MenuItem = { id: 'paste', label: '粘贴', disabled: !ctx.canPaste, action: doPaste };
+  const del: MenuItem = { id: 'delete', label: '删除', danger: true, action: doDelete };
+
+  if (ctx.kind === 'canvas') {
+    return [paste, { id: 'selectAll', label: '全选', action: doSelectAll }];
+  }
+
+  if (ctx.kind === 'edge') {
+    return [
+      { id: 'addLabel', label: '添加标签', action: doAddEdgeLabel },
+      {
+        id: 'lineStyle',
+        label: '线型',
+        children: LINE_STYLE_ITEMS.map((o) => ({
+          id: `lineStyle-${o.value}`,
+          label: o.label,
+          action: () => doSetLineStyle(o.value),
+        })),
+      },
+      del,
+    ];
+  }
+
+  // node
+  const items: MenuItem[] = [{ id: 'copy', label: '复制', action: doCopy }, paste];
+  if (ctx.multiCount >= 2) items.push({ id: 'group', label: '组合', action: doGroup });
+  if (ctx.isGrouped) items.push({ id: 'ungroup', label: '取消组合', action: doUngroup });
+  items.push({
+    id: 'zorder',
+    label: '层级',
+    children: ZORDER_ITEMS.map((z) => ({
+      id: z.to,
+      label: z.label,
+      action: () => doReorder(z.to, z.label),
+    })),
+  });
+  if (ctx.multiCount >= 2) {
+    items.push({
+      id: 'align',
+      label: '对齐',
+      children: [
+        ...ALIGN_ITEMS.map((a) => ({ id: `align-${a.mode}`, label: a.label, action: () => doAlign(a.mode) })),
+        { id: 'distribute-h', label: '水平分布', action: () => doDistribute('h') },
+        { id: 'distribute-v', label: '垂直分布', action: () => doDistribute('v') },
+      ],
+    });
+  }
+  items.push(del);
+  return items;
+}

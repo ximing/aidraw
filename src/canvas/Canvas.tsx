@@ -8,6 +8,7 @@ import type { AnchorPosition, ShapeType } from '../core/model/types';
 import { anchorPoint, endpointFloat, nodeBBox } from '../core/geometry/bbox';
 import { insertImageFile } from './insertImage';
 import {
+  expandWithGroup,
   handleDoubleClick,
   handlePointerDown,
   handlePointerMove,
@@ -92,7 +93,14 @@ function clipboardImageFile(data: DataTransfer | null): File | null {
   return null;
 }
 
-export function Canvas({ children }: { children?: React.ReactNode }) {
+export function Canvas({
+  children,
+  onContextMenu,
+}: {
+  children?: React.ReactNode;
+  /** 右键菜单回调：Canvas 完成命中解析与选区调整后上抛（client 坐标 + HitTarget） */
+  onContextMenu?: (e: React.MouseEvent, target: HitTarget) => void;
+}) {
   const state = useEditorStore((s) => s.state);
   const tool = useEditorStore((s) => s.tool);
   const viewport = useEditorStore((s) => s.viewport);
@@ -160,6 +168,30 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
       target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
     };
     applyMachineResult(handlePointerUp({ state, tool, snapToGrid }, evt));
+  };
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!onContextMenu) return;
+    // 与 pointerup/dblclick 同理：按坐标重新命中；waypoint/段中点/端点 handle 归一到所属边
+    const raw = resolveHitAt(document.elementFromPoint(e.clientX, e.clientY));
+    const target: HitTarget =
+      raw.kind === 'waypoint' || raw.kind === 'edgeMid' || raw.kind === 'edgeEndpoint'
+        ? { kind: 'edge', id: raw.edgeId }
+        : raw;
+    // 命中节点/边且不在选区内：先选中（与左键 pointerdown 同语义，节点按组扩展）
+    if (target.kind === 'node' && !state.selection.nodeIds.includes(target.id)) {
+      dispatch({
+        steps: [{ kind: 'setSelection', selection: { nodeIds: expandWithGroup(page, [target.id]), edgeIds: [] } }],
+        addToHistory: false,
+      });
+    } else if (target.kind === 'edge' && !state.selection.edgeIds.includes(target.id)) {
+      dispatch({
+        steps: [{ kind: 'setSelection', selection: { nodeIds: [], edgeIds: [target.id] } }],
+        addToHistory: false,
+      });
+    }
+    onContextMenu(e, target);
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
@@ -232,6 +264,7 @@ export function Canvas({ children }: { children?: React.ReactNode }) {
         setPointerScreen(null);
       }}
       onDoubleClick={onDoubleClick}
+      onContextMenu={handleContextMenu}
       onDragOver={(e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'copy';

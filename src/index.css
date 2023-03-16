@@ -11,6 +11,7 @@
   --guide: #ff4d4f;
   --hover-bg: rgba(0, 0, 0, 0.05);
   --text: #1e1e1e;
+  --danger: #e5484d;
 }
 .dark {
   --grid-line: #2c2c2c;
@@ -23,4 +24,5 @@
   --guide: #ff4d4f;
   --hover-bg: rgba(255, 255, 255, 0.08);
   --text: #e5e5e5;
+  --danger: #f2555a;
 }
