@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyTextStyle, segmentText } from './textstyle';
+import { applyTextStyle, segmentText, segmentTextLines } from './textstyle';
 
 describe('applyTextStyle', () => {
   it('空 ranges 应用样式', () => {
@@ -28,5 +28,32 @@ describe('segmentText', () => {
   });
   it('空 textStyles → 单段全文', () => {
     expect(segmentText('abc', [])).toEqual([{ text: 'abc', start: 0, style: {} }]);
+  });
+});
+describe('segmentTextLines', () => {
+  it('按换行拆行,段文本不含换行符,start 偏移正确', () => {
+    expect(segmentTextLines('ab\ncd', [])).toEqual([
+      [{ text: 'ab', start: 0, style: {} }],
+      [{ text: 'cd', start: 3, style: {} }],
+    ]);
+  });
+  it('样式 range 跨行时在行边界断开', () => {
+    expect(segmentTextLines('ab\ncd', [{ start: 1, end: 4, bold: true }])).toEqual([
+      [
+        { text: 'a', start: 0, style: {} },
+        { text: 'b', start: 1, style: { bold: true } },
+      ],
+      [
+        { text: 'c', start: 3, style: { bold: true } },
+        { text: 'd', start: 4, style: {} },
+      ],
+    ]);
+  });
+  it('空行保留为空段数组', () => {
+    expect(segmentTextLines('a\n\nb', [])).toEqual([
+      [{ text: 'a', start: 0, style: {} }],
+      [],
+      [{ text: 'b', start: 3, style: {} }],
+    ]);
   });
 });

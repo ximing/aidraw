@@ -1,5 +1,6 @@
 import type { AnchorPosition, DiagramDoc, Edge, EdgeEndpoint, LineStyle, Page, Point, ShapeNode, ShapeType, TextRange } from '../core/model/types';
 import { migrateDoc } from '../core/model/migrate';
+import { segmentTextLines } from '../core/model/textstyle';
 import { endpointFloat, nodeBBox, unionBBox } from '../core/geometry/bbox';
 import { edgePath, pathMidpoint, routeWithWaypoints } from '../core/geometry/waypoints';
 import { getShape, hasShape } from '../core/shapes/registry';
@@ -261,6 +262,42 @@ export function renderSpec(s: ShapeRenderSpec, extra: Record<string, unknown>): 
   }
 }
 
+/** 与 NodeView 共用同一份锚点计算：textAlign → 锚点 x 与 text-anchor */
+function textAnchor(n: ShapeNode): { x: number; anchor: 'start' | 'middle' | 'end' } {
+  if (n.textAlign === 'left') return { x: n.x + 6, anchor: 'start' };
+  if (n.textAlign === 'right') return { x: n.x + n.width - 6, anchor: 'end' };
+  return { x: n.x + n.width / 2, anchor: 'middle' };
+}
+
+function spanStyleAttrs(s: Partial<TextRange>): string {
+  let out = '';
+  if (s.bold) out += ' font-weight="bold"';
+  if (s.italic) out += ' font-style="italic"';
+  if (s.fontSize !== undefined) out += ` font-size="${num(s.fontSize)}"`;
+  if (s.color !== undefined) out += ` fill="${esc(s.color)}"`;
+  return out;
+}
+
+/**
+ * 节点文本 → <text> 字符串。与 NodeView 共用 core 的 segmentTextLines：
+ * 行首 tspan 带 x/dy（dy = fontSize*1.2 行高，同 v0.1），行内续段仅带样式属性；
+ * 空行补占位 tspan 保持行高；空 textStyles 时输出与 v0.1 逐字一致。
+ */
+function textSpans(n: ShapeNode): string {
+  const { x: ax, anchor } = textAnchor(n);
+  const cy = n.y + n.height / 2;
+  const spans = segmentTextLines(n.text, n.textStyles)
+    .map((segs, i) => {
+      const pos = ` x="${num(ax)}" dy="${i === 0 ? 0 : num(n.fontSize * 1.2)}"`;
+      if (segs.length === 0) return `<tspan${pos}></tspan>`;
+      return segs
+        .map((s, j) => `<tspan${j === 0 ? pos : ''}${spanStyleAttrs(s.style)}>${esc(s.text)}</tspan>`)
+        .join('');
+    })
+    .join('');
+  return `<text x="${num(ax)}" y="${num(cy)}" text-anchor="${anchor}" dominant-baseline="central" font-size="${num(n.fontSize)}" font-family="sans-serif" fill="${TEXT_COLOR}">${spans}</text>`;
+}
+
 function nodeSVG(n: ShapeNode): string {
   const cx = n.x + n.width / 2;
   const cy = n.y + n.height / 2;
@@ -270,14 +307,7 @@ function nodeSVG(n: ShapeNode): string {
     ? { href: n.image.dataUrl, preserveAspectRatio: 'none' }
     : { fill: n.fill, stroke: n.stroke, 'stroke-width': num(n.strokeWidth) };
   const shape = hasShape(n.type) ? renderSpec(getShape(n.type).render(n), extra) : '';
-  let text = '';
-  if (n.text) {
-    const lines = n.text
-      .split('\n')
-      .map((line, i) => `<tspan x="${num(cx)}" dy="${i === 0 ? 0 : num(n.fontSize * 1.2)}">${esc(line)}</tspan>`)
-      .join('');
-    text = `<text x="${num(cx)}" y="${num(cy)}" text-anchor="middle" dominant-baseline="central" font-size="${num(n.fontSize)}" font-family="sans-serif" fill="${TEXT_COLOR}">${lines}</text>`;
-  }
+  const text = n.text ? textSpans(n) : '';
   const inner = shape + text;
   // 与 NodeView 一致：rotation 绕节点中心旋转，0 时省略 transform
   return n.rotation ? `<g transform="rotate(${num(n.rotation)} ${num(cx)} ${num(cy)})">${inner}</g>` : inner;

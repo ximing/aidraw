@@ -125,3 +125,24 @@ export function segmentText(text: string, ranges: TextRange[]): TextSegment[] {
   }
   return out;
 }
+
+/**
+ * segmentText 结果按 '\n' 拆成「行 → 段」结构，供 tspan 渲染/导出共用。
+ * 段文本不含换行符（跨行 range 在行边界断开）；空行为空段数组，
+ * 渲染侧需自行补占位 tspan 保持行高。start 为相对全文起点的偏移。
+ */
+export function segmentTextLines(text: string, ranges: TextRange[]): TextSegment[][] {
+  const lines: TextSegment[][] = [[]];
+  for (const seg of segmentText(text, ranges)) {
+    const parts = seg.text.split('\n');
+    let offset = seg.start;
+    parts.forEach((part, i) => {
+      if (i > 0) lines.push([]);
+      if (part !== '') {
+        lines[lines.length - 1].push({ text: part, start: offset, style: seg.style });
+      }
+      offset += part.length + 1; // +1 为换行符本身；末段多算的 1 不再被消费
+    });
+  }
+  return lines;
+}

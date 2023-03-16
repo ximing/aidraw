@@ -182,6 +182,56 @@ describe('renderPageSVG', () => {
   });
 });
 
+describe('富文本分段导出', () => {
+  const pageWith = (n: ReturnType<typeof createNode>): Page => ({
+    ...createPage('P1', 'p1'),
+    nodes: { [n.id]: n },
+    nodeOrder: [n.id],
+  });
+  it('富文本导出:分段 tspan 带 font-weight/font-size', () => {
+    const n = { ...createNode('rect', 0, 0, 'n1'), text: 'Hello World', textStyles: [{ start: 6, end: 11, bold: true, fontSize: 20 }] };
+    const svg = renderPageSVG(pageWith(n));
+    expect(svg).toContain('font-weight="bold"');
+    expect(svg).toContain('font-size="20"');
+  });
+  it('italic/color 段导出 font-style/fill', () => {
+    const n = { ...createNode('rect', 0, 0, 'n1'), text: 'abc', textStyles: [{ start: 0, end: 3, italic: true, color: '#ff0000' }] };
+    const svg = renderPageSVG(pageWith(n));
+    expect(svg).toContain('font-style="italic"');
+    expect(svg).toContain('fill="#ff0000"');
+  });
+  it('空 textStyles 输出与 v0.1 逐字一致(回归)', () => {
+    const n = { ...createNode('rect', 0, 0, 'n1'), text: 'line1\nline2' };
+    const svg = renderPageSVG(pageWith(n));
+    expect(svg).toContain(
+      '<text x="60" y="40" text-anchor="middle" dominant-baseline="central" font-size="14" font-family="sans-serif" fill="#1e1e1e">' +
+      '<tspan x="60" dy="0">line1</tspan><tspan x="60" dy="16.8">line2</tspan></text>',
+    );
+  });
+  it('多行 × 跨行样式:行首 tspan 带 x/dy,行内续段不带', () => {
+    const n = { ...createNode('rect', 0, 0, 'n1'), text: 'ab\ncd', textStyles: [{ start: 1, end: 4, bold: true }] };
+    const svg = renderPageSVG(pageWith(n));
+    expect(svg).toContain(
+      '<tspan x="60" dy="0">a</tspan><tspan font-weight="bold">b</tspan>' +
+      '<tspan x="60" dy="16.8" font-weight="bold">c</tspan><tspan>d</tspan>',
+    );
+  });
+  it('textAlign left/right:锚点 start/end,x 偏移 ±6', () => {
+    const left = renderPageSVG(pageWith({ ...createNode('rect', 10, 20, 'n1'), text: 'hi', textAlign: 'left' as const }));
+    expect(left).toContain('text-anchor="start"');
+    expect(left).toContain('<tspan x="16" dy="0">hi</tspan>');
+    const right = renderPageSVG(pageWith({ ...createNode('rect', 10, 20, 'n1'), text: 'hi', textAlign: 'right' as const }));
+    expect(right).toContain('text-anchor="end"');
+    expect(right).toContain('<tspan x="124" dy="0">hi</tspan>');
+  });
+  it('分段文本内容 XML 转义', () => {
+    const n = { ...createNode('rect', 0, 0, 'n1'), text: '<b>', textStyles: [{ start: 0, end: 3, bold: true }] };
+    const svg = renderPageSVG(pageWith(n));
+    expect(svg).toContain('<tspan x="60" dy="0" font-weight="bold">&lt;b&gt;</tspan>');
+    expect(svg).not.toContain('<tspan x="60" dy="0" font-weight="bold"><b></tspan>');
+  });
+});
+
 describe('image 节点', () => {
   const withImage = (page: Page, dataUrl = 'data:image/png;base64,AAA') => {
     const n = createNode('image', 5, 6, 'img1');

@@ -1,10 +1,44 @@
 import type { AnchorPosition, ShapeNode } from '../core/model/types';
 import { useEditorStore } from '../store/editorStore';
 import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
+import { segmentTextLines } from '../core/model/textstyle';
 import { getShape } from '../core/shapes/registry';
 import { ShapeGlyph } from './ShapeGlyph';
 
 const ANCHORS: AnchorPosition[] = ['top', 'right', 'bottom', 'left'];
+
+/** 与 export.ts textAnchor 同规：textAlign → 锚点 x 与 textAnchor */
+function textAnchorOf(node: ShapeNode): { x: number; anchor: 'start' | 'middle' | 'end' } {
+  if (node.textAlign === 'left') return { x: node.x + 6, anchor: 'start' };
+  if (node.textAlign === 'right') return { x: node.x + node.width - 6, anchor: 'end' };
+  return { x: node.x + node.width / 2, anchor: 'middle' };
+}
+
+/** 富文本：行首 tspan 带 x/dy（行高 fontSize*1.2，同 v0.1），行内续段仅带样式；空行补占位 tspan */
+function NodeText({ node }: { node: ShapeNode }) {
+  const { x: ax, anchor } = textAnchorOf(node);
+  const cy = node.y + node.height / 2;
+  return (
+    <text x={ax} y={cy} textAnchor={anchor} dominantBaseline="central" fontSize={node.fontSize}
+      data-node-id={node.id}
+      fill="var(--text)"
+      pointerEvents={node.type === 'text' ? 'visiblePainted' : 'none'}>
+      {segmentTextLines(node.text, node.textStyles).map((segs, i) => {
+        const pos = { x: ax, dy: i === 0 ? 0 : node.fontSize * 1.2 } as const;
+        if (segs.length === 0) return <tspan key={i} {...pos} />;
+        return segs.map((s, j) => (
+          <tspan key={`${i}:${j}`} {...(j === 0 ? pos : {})}
+            fontWeight={s.style.bold ? 'bold' : undefined}
+            fontStyle={s.style.italic ? 'italic' : undefined}
+            fontSize={s.style.fontSize}
+            fill={s.style.color}>
+            {s.text}
+          </tspan>
+        ));
+      })}
+    </text>
+  );
+}
 
 export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showAnchors?: boolean }) {
   // 编辑期间画布文本交给 TextEditOverlay 渲染，避免与浮层文字重影
@@ -23,16 +57,7 @@ export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showA
     // rotation 绕节点中心：text/锚点随形状一起转（旋转 0 时省略 transform，导出 SVG 同规）
     <g transform={node.rotation ? `rotate(${node.rotation} ${cx} ${cy})` : undefined}>
       <ShapeGlyph spec={spec} node={node} {...shapeProps} />
-      {node.text && !editing && (
-        <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={node.fontSize}
-          data-node-id={node.id}
-          fill="var(--text)"
-          pointerEvents={node.type === 'text' ? 'visiblePainted' : 'none'}>
-          {node.text.split('\n').map((line, i) => (
-            <tspan key={i} x={cx} dy={i === 0 ? 0 : node.fontSize * 1.2}>{line}</tspan>
-          ))}
-        </text>
-      )}
+      {node.text && !editing && <NodeText node={node} />}
       {showAnchors &&
         ANCHORS.map((pos) => {
           const p = anchorPoint(nodeBBox(node), pos);
