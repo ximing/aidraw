@@ -21,6 +21,7 @@ export type ShortcutCommand =
   | { type: 'selectAll' }
   | { type: 'group' }
   | { type: 'ungroup' }
+  | { type: 'palette' }
   | { type: 'escape' }
   | { type: 'nudge'; dx: number; dy: number };
 
@@ -52,6 +53,7 @@ export function resolveShortcut(e: ShortcutKeyEvent): ShortcutCommand | null {
       case 'v': return { type: 'paste' };
       case 'd': return { type: 'duplicate' };
       case 'a': return { type: 'selectAll' };
+      case 'k': return { type: 'palette' };
       default: return null;
     }
   }
@@ -125,6 +127,12 @@ export function handleKeyDown(e: KeyboardEvent): void {
       e.preventDefault();
       const steps = instantiateClipboard(serializeSelection(state), 16, pageId);
       store.dispatch({ steps, label: '创建副本' });
+      return;
+    }
+    case 'palette': {
+      // Cmd+K 打开命令面板；preventDefault 拦截浏览器书签栏聚焦（Chrome 默认行为）
+      e.preventDefault();
+      store.setPaletteOpen(true);
       return;
     }
     case 'selectAll': {

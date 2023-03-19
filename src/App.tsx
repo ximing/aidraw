@@ -1,4 +1,5 @@
 import { Canvas } from './canvas/Canvas';
+import { CommandPalette } from './ui/CommandPalette';
 import { ContextMenu } from './ui/ContextMenu';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { PageTabs } from './ui/PageTabs';
@@ -49,6 +50,7 @@ function App() {
           <PageTabs />
         </div>
         <PropertiesPanel />
+        <CommandPalette />
       </ErrorBoundary>
     </div>
   );

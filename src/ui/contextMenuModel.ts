@@ -30,8 +30,9 @@ export interface MenuBuildContext {
 
 // ---- 动作：全部复用 useKeyboard / PropertiesPanel 的既有 dispatch 组合 ----
 // 与 handleKeyDown 同理：调用时从 store.getState() 读最新状态，变更走 Transaction
+// 这些动作同时被命令面板（commands.ts）消费，保持唯一实现
 
-function doCopy(): void {
+export function doCopy(): void {
   const { state } = useEditorStore.getState();
   if (state.selection.nodeIds.length === 0) return;
   const json = serializeSelection(state);
@@ -39,7 +40,7 @@ function doCopy(): void {
   navigator.clipboard?.writeText(json).catch(() => {});
 }
 
-function doPaste(): void {
+export function doPaste(): void {
   const store = useEditorStore.getState();
   const json = readClipboard();
   if (!json) return;
@@ -47,7 +48,7 @@ function doPaste(): void {
   if (steps.length > 0) store.dispatch({ steps, label: '粘贴' });
 }
 
-function doDelete(): void {
+export function doDelete(): void {
   const store = useEditorStore.getState();
   const { nodeIds, edgeIds } = store.state.selection;
   if (nodeIds.length === 0 && edgeIds.length === 0) return;
@@ -61,7 +62,7 @@ function doDelete(): void {
   });
 }
 
-function doSelectAll(): void {
+export function doSelectAll(): void {
   const store = useEditorStore.getState();
   const page = currentPage(store.state);
   store.dispatch({
@@ -70,7 +71,7 @@ function doSelectAll(): void {
   });
 }
 
-function doGroup(): void {
+export function doGroup(): void {
   const store = useEditorStore.getState();
   const { nodeIds } = store.state.selection;
   if (nodeIds.length < 2) return;
@@ -90,7 +91,7 @@ function doUngroup(): void {
   store.dispatch({ steps, label: '取消组合' });
 }
 
-function doReorder(to: 'front' | 'back' | 'forward' | 'backward', label: string): void {
+export function doReorder(to: 'front' | 'back' | 'forward' | 'backward', label: string): void {
   const store = useEditorStore.getState();
   const { nodeIds } = store.state.selection;
   if (nodeIds.length === 0) return;
@@ -110,7 +111,7 @@ function selectedNodes(): { pageId: string; nodes: ShapeNode[] } {
 }
 
 // 与 PropertiesPanel.applyUpdates 相同：对齐/分布均为单条 Transaction，一次撤销还原
-function doAlign(mode: AlignMode): void {
+export function doAlign(mode: AlignMode): void {
   const { pageId, nodes } = selectedNodes();
   const updates = alignNodes(nodes, mode);
   if (updates.length === 0) return;
@@ -120,7 +121,7 @@ function doAlign(mode: AlignMode): void {
   });
 }
 
-function doDistribute(axis: 'h' | 'v'): void {
+export function doDistribute(axis: 'h' | 'v'): void {
   const { pageId, nodes } = selectedNodes();
   const updates = distributeNodes(nodes, axis);
   if (updates.length === 0) return;
@@ -155,7 +156,7 @@ const ZORDER_ITEMS: { to: 'front' | 'forward' | 'backward' | 'back'; label: stri
   { to: 'back', label: '置底' },
 ];
 
-const ALIGN_ITEMS: { mode: AlignMode; label: string }[] = [
+export const ALIGN_ITEMS: { mode: AlignMode; label: string }[] = [
   { mode: 'left', label: '左对齐' },
   { mode: 'centerX', label: '水平居中' },
   { mode: 'right', label: '右对齐' },

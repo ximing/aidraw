@@ -247,6 +247,7 @@ export function Canvas({
   return (
     <svg
       ref={ref}
+      data-testid="canvas"
       className="h-full w-full touch-none select-none"
       style={{ background: 'var(--canvas-bg)' }}
       onWheel={onWheel}

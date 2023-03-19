@@ -1,18 +1,9 @@
 import { useRef, useState } from 'react';
 import { useEditorStore } from '../store/editorStore';
-import { currentPage } from '../core/state/initial';
-import { exportJSON, importJSON, renderPagePNG, renderPageSVG } from '../persistence/export';
+import { importJSON } from '../persistence/export';
 import { insertImageFile } from '../canvas/insertImage';
 import { toggleTheme, type Theme } from './theme';
-
-function download(name: string, blob: Blob) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+import { exportJSONFile, exportPNGFile, exportSVGFile } from './commands';
 
 const btnClass = 'rounded-lg border border-[var(--panel-border)] bg-transparent px-2 py-1 text-xs text-[var(--text)] hover:bg-[var(--hover-bg)]';
 
@@ -39,23 +30,6 @@ export function TopBar() {
   );
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
-
-  const handleExportJSON = () => {
-    const { state } = useEditorStore.getState();
-    download('diagram.json', new Blob([exportJSON(state.doc)], { type: 'application/json' }));
-  };
-
-  const handleExportSVG = () => {
-    const { state } = useEditorStore.getState();
-    download('diagram.svg', new Blob([renderPageSVG(currentPage(state))], { type: 'image/svg+xml' }));
-  };
-
-  const handleExportPNG = () => {
-    const { state } = useEditorStore.getState();
-    void renderPagePNG(currentPage(state))
-      .then((blob) => download('diagram.png', blob))
-      .catch((err: unknown) => window.alert(`导出 PNG 失败：${err instanceof Error ? err.message : String(err)}`));
-  };
 
   const handleImportFile = async (file: File) => {
     try {
@@ -115,9 +89,9 @@ export function TopBar() {
                 boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
               }}
             >
-              {menuItem('export-json', '导出 JSON', handleExportJSON)}
-              {menuItem('export-svg', '导出 SVG', handleExportSVG)}
-              {menuItem('export-png', '导出 PNG', handleExportPNG)}
+              {menuItem('export-json', '导出 JSON', exportJSONFile)}
+              {menuItem('export-svg', '导出 SVG', exportSVGFile)}
+              {menuItem('export-png', '导出 PNG', exportPNGFile)}
               {menuItem('import-json', '导入 JSON', () => fileRef.current?.click())}
               {menuItem('insert-image', '插入图片', () => imageRef.current?.click())}
             </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore } from '../store/editorStore';
-import { createPage } from '../core/model/factories';
 import type { Page } from '../core/model/types';
+import { dispatchNewPage } from './commands';
 
 /** 底部多页面标签栏：点击切换 / 双击重命名 / 「+」新建 / hover × 删除（最后一页禁用） */
 export function PageTabs() {
@@ -10,16 +10,7 @@ export function PageTabs() {
   const dispatch = useEditorStore((s) => s.dispatch);
   const [renamingId, setRenamingId] = useState<string | null>(null);
 
-  const addPage = () => {
-    const page = createPage(`Page ${pages.length + 1}`);
-    dispatch({
-      steps: [
-        { kind: 'addPage', page },
-        { kind: 'setCurrentPage', pageId: page.id },
-      ],
-      label: '新建页面',
-    });
-  };
+  const addPage = () => dispatchNewPage();
 
   const switchPage = (pageId: string) => {
     // 已在当前页时不 dispatch：避免点击当前页意外清空 selection
