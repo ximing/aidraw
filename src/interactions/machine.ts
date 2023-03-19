@@ -9,6 +9,7 @@ import { maybeMoveOnMove, maybeMoveOnUp, moveOnDown, moveOnMove, moveOnUp } from
 import { reconnectOnDown, reconnectOnMove, reconnectOnUp } from './states/reconnect';
 import { resizeOnDown, resizeOnMove, resizeOnUp } from './states/resize';
 import { rotateOnDown, rotateOnMove, rotateOnUp } from './states/rotate';
+import { stylePickOnDown, stylePickStartOnDown } from './states/stylepick';
 import {
   edgeMidOnDown,
   waypointDragOnMove,
@@ -31,6 +32,8 @@ export type HitTarget =
 export interface PointerEvt {
   world: Point;
   shiftKey: boolean;
+  /** Alt 修饰：pointerdown 命中节点/边时进入格式刷吸取样式 */
+  altKey?: boolean;
   target: HitTarget;
 }
 export type ToolState =
@@ -42,7 +45,8 @@ export type ToolState =
   | { name: 'connecting'; sourceNodeId: string; sourceAnchor: AnchorPosition; currentWorld: Point }
   | { name: 'dragWaypoint'; edgeId: string; index: number; originals: Point[] }
   | { name: 'reconnecting'; edgeId: string; end: 'source' | 'target'; currentWorld: Point }
-  | { name: 'rotating'; center: Point; startAngle: number; originals: Record<string, number> };
+  | { name: 'rotating'; center: Point; startAngle: number; originals: Record<string, number> }
+  | { name: 'stylePick'; style: Record<string, unknown> };
 export interface MachineResult {
   tool?: ToolState;
   transactions?: Transaction[];
@@ -89,6 +93,13 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
   const target = evt.target;
   // 任何 pointerdown 都结束文本编辑（浮层在画布外，命中这里的点击必然落在编辑节点之外）
   const setEditing: null = null;
+  // 格式刷激活态：任何 pointerdown 都由 stylePick 处理（命中应用样式，否则取消）
+  if (ctx.tool.name === 'stylePick') return stylePickOnDown(ctx, ctx.tool, evt);
+  // Alt+点击节点/边：吸取样式进入格式刷（Alt 不参与其他手势，无冲突）
+  if (evt.altKey) {
+    const picked = stylePickStartOnDown(ctx, evt);
+    if (picked) return picked;
+  }
   switch (target.kind) {
     case 'node':
       return moveOnDown(ctx, target.id, evt);
@@ -139,6 +150,7 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
     case 'rotating':
       return rotateOnMove(ctx, tool, evt);
     case 'idle':
+    case 'stylePick':
       return {};
   }
 }
@@ -163,6 +175,7 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
     case 'rotating':
       return rotateOnUp();
     case 'idle':
+    case 'stylePick':
       return {};
   }
 }

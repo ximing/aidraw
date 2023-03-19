@@ -167,6 +167,18 @@ describe('handleKeyDown', () => {
     expect(useEditorStore.getState().editingNodeId).toBeNull();
   });
 
+  it('Escape 在 stylePick 态先取消格式刷（保留选区），再按一次才清选区', () => {
+    insertTwoNodesOneEdge();
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
+    s.setTool({ name: 'stylePick', style: { fill: '#f00' } });
+    press({ key: 'Escape' });
+    expect(useEditorStore.getState().tool).toEqual({ name: 'idle' });
+    expect(useEditorStore.getState().state.selection.nodeIds).toEqual(['n1']);
+    press({ key: 'Escape' });
+    expect(useEditorStore.getState().state.selection).toEqual({ nodeIds: [], edgeIds: [] });
+  });
+
   it('方向键微移 1px，Shift+方向键 10px，一次按键一条历史', () => {
     insertTwoNodesOneEdge();
     const s = useEditorStore.getState();

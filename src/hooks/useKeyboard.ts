@@ -163,6 +163,11 @@ export function handleKeyDown(e: KeyboardEvent): void {
       return;
     }
     case 'escape': {
+      // 格式刷优先：第一次 Esc 只退刷子（保留选区），再按一次才走常规清空
+      if (store.tool.name === 'stylePick') {
+        store.setTool({ name: 'idle' });
+        return;
+      }
       if (nodeIds.length > 0 || edgeIds.length > 0) {
         store.dispatch({
           steps: [{ kind: 'setSelection', selection: { nodeIds: [], edgeIds: [] } }],

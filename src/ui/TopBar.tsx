@@ -4,6 +4,9 @@ import { importJSON } from '../persistence/export';
 import { insertImageFile } from '../canvas/insertImage';
 import { toggleTheme, type Theme } from './theme';
 import { exportJSONFile, exportPNGFile, exportSVGFile } from './commands';
+import { currentPage } from '../core/state/initial';
+import { pickStyle } from '../core/model/style';
+import type { Edge, ShapeNode } from '../core/model/types';
 
 const btnClass = 'rounded-lg border border-[var(--panel-border)] bg-transparent px-2 py-1 text-xs text-[var(--text)] hover:bg-[var(--hover-bg)]';
 
@@ -24,12 +27,25 @@ export function TopBar() {
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
   const dispatch = useEditorStore((s) => s.dispatch);
+  const tool = useEditorStore((s) => s.tool);
+  const setTool = useEditorStore((s) => s.setTool);
+  const selection = useEditorStore((s) => s.state.selection);
+  const page = useEditorStore((s) => currentPage(s.state));
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setThemeState] = useState<Theme>(() =>
     document.documentElement.classList.contains('dark') ? 'dark' : 'light',
   );
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
+
+  // 格式刷来源：恰有单选节点或单选边时可吸取；多选/混选/空选均不可用
+  const brushSource: ShapeNode | Edge | undefined =
+    selection.nodeIds.length === 1 && selection.edgeIds.length === 0
+      ? page.nodes[selection.nodeIds[0]]
+      : selection.nodeIds.length === 0 && selection.edgeIds.length === 1
+        ? page.edges[selection.edgeIds[0]]
+        : undefined;
+  const stylePickActive = tool.name === 'stylePick';
 
   const handleImportFile = async (file: File) => {
     try {
@@ -153,6 +169,21 @@ export function TopBar() {
         className={toggleClass(snapToGrid)}
       >
         网格吸附
+      </button>
+      <button
+        type="button"
+        data-testid="format-painter"
+        aria-pressed={stylePickActive}
+        title="格式刷：吸取选中节点/边的样式，再点击目标应用（Alt+点击可直接吸取，Esc 取消）"
+        disabled={!brushSource && !stylePickActive}
+        onClick={() => {
+          if (stylePickActive) setTool({ name: 'idle' });
+          else if (brushSource) setTool({ name: 'stylePick', style: pickStyle(brushSource) });
+        }}
+        className={toggleClass(stylePickActive)}
+        style={!brushSource && !stylePickActive ? { opacity: 0.4, cursor: 'default' } : undefined}
+      >
+        格式刷
       </button>
       <div className="min-w-0 flex-1" />
       <button

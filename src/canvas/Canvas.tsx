@@ -133,7 +133,7 @@ export function Canvas({
 
   const toPointerEvt = (e: React.PointerEvent | React.MouseEvent): PointerEvt => {
     const { sx, sy } = localPoint(e);
-    return { world: screenToWorld(viewport, sx, sy), shiftKey: e.shiftKey, target: resolveHit(e) };
+    return { world: screenToWorld(viewport, sx, sy), shiftKey: e.shiftKey, altKey: e.altKey, target: resolveHit(e) };
   };
 
   const onWheel = (e: React.WheelEvent) => {
@@ -165,6 +165,7 @@ export function Canvas({
     const evt: PointerEvt = {
       world: screenToWorld(viewport, sx, sy),
       shiftKey: e.shiftKey,
+      altKey: e.altKey,
       target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
     };
     applyMachineResult(handlePointerUp({ state, tool, snapToGrid }, evt));
@@ -201,6 +202,7 @@ export function Canvas({
     const evt: PointerEvt = {
       world: screenToWorld(viewport, sx, sy),
       shiftKey: e.shiftKey,
+      altKey: e.altKey,
       target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
     };
     applyMachineResult(handleDoubleClick({ state, tool, snapToGrid }, evt));
@@ -249,7 +251,7 @@ export function Canvas({
       ref={ref}
       data-testid="canvas"
       className="h-full w-full touch-none select-none"
-      style={{ background: 'var(--canvas-bg)' }}
+      style={{ background: 'var(--canvas-bg)', cursor: tool.name === 'stylePick' ? 'copy' : undefined }}
       onWheel={onWheel}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
