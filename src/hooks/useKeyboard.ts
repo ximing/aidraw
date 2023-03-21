@@ -22,6 +22,7 @@ export type ShortcutCommand =
   | { type: 'group' }
   | { type: 'ungroup' }
   | { type: 'palette' }
+  | { type: 'help' }
   | { type: 'escape' }
   | { type: 'nudge'; dx: number; dy: number };
 
@@ -59,6 +60,8 @@ export function resolveShortcut(e: ShortcutKeyEvent): ShortcutCommand | null {
   }
   if (e.key === 'Delete' || e.key === 'Backspace') return { type: 'delete' };
   if (e.key === 'Escape') return { type: 'escape' };
+  // ? 即 Shift+/（美式布局），key 直接给出 '?'
+  if (e.key === '?') return { type: 'help' };
   const arrow = ARROWS[e.key];
   if (arrow) {
     const k = e.shiftKey ? 10 : 1;
@@ -144,6 +147,12 @@ export function handleKeyDown(e: KeyboardEvent): void {
       store.setPaletteOpen(true);
       return;
     }
+    case 'help': {
+      // ? 切换速查浮层
+      e.preventDefault();
+      store.setHelpOpen(!store.helpOpen);
+      return;
+    }
     case 'selectAll': {
       e.preventDefault();
       const page = currentPage(state);
@@ -172,6 +181,11 @@ export function handleKeyDown(e: KeyboardEvent): void {
       return;
     }
     case 'escape': {
+      // 速查浮层优先：第一次 Esc 只关浮层，不清选区/编辑态
+      if (store.helpOpen) {
+        store.setHelpOpen(false);
+        return;
+      }
       // 格式刷优先：第一次 Esc 只退刷子（保留选区），再按一次才走常规清空
       if (store.tool.name === 'stylePick') {
         store.setTool({ name: 'idle' });
@@ -207,7 +221,7 @@ export function handleKeyUp(e: KeyboardEvent): void {
   if (e.code === 'Space') useEditorStore.getState().setSpaceDown(false);
 }
 
-/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Escape、方向键微移、Space 抓手 */
+/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Cmd+K 面板、? 速查、Escape、方向键微移、Space 抓手 */
 export function useKeyboard(): void {
   useEffect(() => {
     // 窗口失焦兜底复位（按住 Space 切窗会丢 keyup）

@@ -6,6 +6,7 @@ import { PageTabs } from './ui/PageTabs';
 import { PropertiesPanel } from './ui/PropertiesPanel';
 import { Ruler, RULER_SIZE } from './ui/Ruler';
 import { ShapeLibrary } from './ui/ShapeLibrary';
+import { ShortcutHelp } from './ui/ShortcutHelp';
 import { TextEditOverlay } from './ui/TextEditOverlay';
 import { TopBar } from './ui/TopBar';
 import { ZoomControls } from './ui/ZoomControls';
@@ -53,6 +54,7 @@ function App() {
         </div>
         <PropertiesPanel />
         <CommandPalette />
+        <ShortcutHelp />
       </ErrorBoundary>
     </div>
   );

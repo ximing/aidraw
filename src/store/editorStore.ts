@@ -26,6 +26,8 @@ export interface EditorStore {
   snapToGrid: boolean;
   /** 命令面板开关（Cmd+K；UI 状态，不入历史） */
   paletteOpen: boolean;
+  /** 快捷键速查浮层开关（?；UI 状态，不入历史） */
+  helpOpen: boolean;
   /** Space 按住中（空格抓手；轻量字段，不入历史） */
   spaceDown: boolean;
   /** 当前命中的智能对齐参考线（拖动/缩放期间；轻量字段，不入历史） */
@@ -44,6 +46,7 @@ export interface EditorStore {
   setPointerScreen: (p: Point | null) => void;
   setSnapToGrid: (v: boolean) => void;
   setPaletteOpen: (v: boolean) => void;
+  setHelpOpen: (v: boolean) => void;
   setSpaceDown: (v: boolean) => void;
   setGuides: (g: Guide[]) => void;
   applyMachineResult: (r: MachineResult) => void;
@@ -61,6 +64,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   pointerScreen: null,
   snapToGrid: true,
   paletteOpen: false,
+  helpOpen: false,
   spaceDown: false,
   guides: [],
 
@@ -144,6 +148,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   setPointerScreen: (p) => set({ pointerScreen: p }),
   setSnapToGrid: (v) => set({ snapToGrid: v }),
   setPaletteOpen: (v) => set({ paletteOpen: v }),
+  setHelpOpen: (v) => set({ helpOpen: v }),
   setSpaceDown: (v) => set({ spaceDown: v }),
   setGuides: (g) => set({ guides: g }),
 

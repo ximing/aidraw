@@ -61,6 +61,13 @@ describe('resolveShortcut（纯映射）', () => {
     expect(resolveShortcut({ key: 'g', ctrlKey: false, metaKey: false, shiftKey: false })).toBeNull();
   });
 
+  it('? 映射 help（Shift+/ 产生，shiftKey 不影响）；带 mod 不映射', () => {
+    expect(resolveShortcut({ key: '?', ctrlKey: false, metaKey: false, shiftKey: true })).toEqual({ type: 'help' });
+    expect(resolveShortcut({ key: '?', ctrlKey: false, metaKey: false, shiftKey: false })).toEqual({ type: 'help' });
+    expect(resolveShortcut({ key: '?', ctrlKey: true, metaKey: false, shiftKey: true })).toBeNull();
+    expect(resolveShortcut({ key: '/', ctrlKey: false, metaKey: false, shiftKey: false })).toBeNull();
+  });
+
   it('方向键微移 ±1，Shift ±10；带修饰键不映射', () => {
     expect(resolveShortcut({ key: 'ArrowLeft', ctrlKey: false, metaKey: false, shiftKey: false })).toEqual({ type: 'nudge', dx: -1, dy: 0 });
     expect(resolveShortcut({ key: 'ArrowRight', ctrlKey: false, metaKey: false, shiftKey: false })).toEqual({ type: 'nudge', dx: 1, dy: 0 });
@@ -253,6 +260,26 @@ describe('handleKeyDown', () => {
     const pastLen = useEditorStore.getState().past.length;
     press({ key: 'G', ctrlKey: true, shiftKey: true });
     expect(useEditorStore.getState().past.length).toBe(pastLen);
+  });
+
+  it('? 切换 helpOpen 开关', () => {
+    useEditorStore.setState({ helpOpen: false });
+    press({ key: '?', shiftKey: true });
+    expect(useEditorStore.getState().helpOpen).toBe(true);
+    press({ key: '?', shiftKey: true });
+    expect(useEditorStore.getState().helpOpen).toBe(false);
+  });
+
+  it('速查浮层打开时 Esc 只关浮层，不清选区', () => {
+    insertTwoNodesOneEdge();
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
+    useEditorStore.setState({ helpOpen: true });
+    press({ key: 'Escape' });
+    expect(useEditorStore.getState().helpOpen).toBe(false);
+    expect(useEditorStore.getState().state.selection.nodeIds).toEqual(['n1']);
+    press({ key: 'Escape' });
+    expect(useEditorStore.getState().state.selection.nodeIds).toEqual([]);
   });
 
   it('目标是 input/textarea/contentEditable 时快捷键不触发', () => {
