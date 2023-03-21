@@ -112,4 +112,23 @@ describe('editorStore', () => {
     expect(useEditorStore.getState().guides).toEqual([{ axis: 'h', pos: 50 }]);
     s.applyMachineResult({ setGuides: [] });
   });
+
+  it('applyMachineResult 处理 setViewport（抓手平移，不入历史）', () => {
+    const s = useEditorStore.getState();
+    s.applyMachineResult({ setViewport: { x: 100, y: 50, zoom: 2 } });
+    expect(useEditorStore.getState().viewport).toEqual({ x: 100, y: 50, zoom: 2 });
+    expect(useEditorStore.getState().past).toHaveLength(0);
+    // 未携带 setViewport 字段时保持原值
+    s.applyMachineResult({});
+    expect(useEditorStore.getState().viewport).toEqual({ x: 100, y: 50, zoom: 2 });
+    s.applyMachineResult({ setViewport: { x: 0, y: 0, zoom: 1 } });
+  });
+
+  it('spaceDown 默认 false，setSpaceDown 切换', () => {
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+    useEditorStore.getState().setSpaceDown(true);
+    expect(useEditorStore.getState().spaceDown).toBe(true);
+    useEditorStore.getState().setSpaceDown(false);
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+  });
 });

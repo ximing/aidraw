@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { resolveShortcut, handleKeyDown } from './useKeyboard';
+import { resolveShortcut, handleKeyDown, handleKeyUp } from './useKeyboard';
 import { useEditorStore } from '../store/editorStore';
 import { createInitialState, currentPage } from '../core/state/initial';
 import { createNode, createEdge } from '../core/model/factories';
@@ -264,5 +264,64 @@ describe('handleKeyDown', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
     expect(currentPage(useEditorStore.getState().state).nodes['n1']).toBeDefined();
     input.remove();
+  });
+});
+
+describe('Space 抓手开关', () => {
+  beforeEach(() => {
+    reset();
+    useEditorStore.setState({ spaceDown: false });
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+  });
+  afterEach(() => {
+    window.removeEventListener('keydown', handleKeyDown);
+    window.removeEventListener('keyup', handleKeyUp);
+  });
+
+  const spaceDown = (init: KeyboardEventInit = {}) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true, ...init }));
+  const spaceUp = () =>
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+
+  it('Space 按下置 spaceDown，抬起复位', () => {
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+    spaceDown();
+    expect(useEditorStore.getState().spaceDown).toBe(true);
+    spaceUp();
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+  });
+
+  it('按住 Space 的重复 keydown 幂等且都 preventDefault', () => {
+    expect(spaceDown({ repeat: true })).toBe(false); // dispatchEvent 返回 false = 已取消默认行为
+    expect(useEditorStore.getState().spaceDown).toBe(true);
+    expect(spaceDown({ repeat: true })).toBe(false);
+    expect(useEditorStore.getState().spaceDown).toBe(true);
+    spaceUp();
+  });
+
+  it('Space keydown 在非输入目标上 preventDefault（阻断页面滚动）', () => {
+    expect(spaceDown()).toBe(false);
+    spaceUp();
+  });
+
+  it('焦点在 input 时 Space 不触发抓手也不 preventDefault', () => {
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    const notCanceled = input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }),
+    );
+    expect(notCanceled).toBe(true);
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+    input.remove();
+  });
+
+  it('焦点在 contentEditable 时 Space 不触发抓手', () => {
+    const div = document.createElement('div');
+    div.contentEditable = 'true';
+    document.body.appendChild(div);
+    div.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+    div.remove();
   });
 });

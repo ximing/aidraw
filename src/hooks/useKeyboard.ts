@@ -76,6 +76,15 @@ function isEditableTarget(t: EventTarget | null): boolean {
 
 /** 全局 keydown 处理：从 store 读取最新状态，一切 model 变更走 Transaction */
 export function handleKeyDown(e: KeyboardEvent): void {
+  // Space 抓手：非输入目标才拦截（preventDefault 阻断页面滚动；重复 keydown 幂等）；
+  // 输入框/contentEditable 内保留默认空格输入
+  if (e.code === 'Space') {
+    if (!isEditableTarget(e.target)) {
+      e.preventDefault();
+      useEditorStore.getState().setSpaceDown(true);
+    }
+    return;
+  }
   if (isEditableTarget(e.target)) return;
   const cmd = resolveShortcut(e);
   if (!cmd) return;
@@ -193,10 +202,23 @@ export function handleKeyDown(e: KeyboardEvent): void {
   }
 }
 
-/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Escape、方向键微移 */
+/** Space 抬起即退出抓手；不检查目标，避免焦点移入输入框后状态卡死 */
+export function handleKeyUp(e: KeyboardEvent): void {
+  if (e.code === 'Space') useEditorStore.getState().setSpaceDown(false);
+}
+
+/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Escape、方向键微移、Space 抓手 */
 export function useKeyboard(): void {
   useEffect(() => {
+    // 窗口失焦兜底复位（按住 Space 切窗会丢 keyup）
+    const onBlur = () => useEditorStore.getState().setSpaceDown(false);
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
   }, []);
 }

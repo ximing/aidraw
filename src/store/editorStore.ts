@@ -26,6 +26,8 @@ export interface EditorStore {
   snapToGrid: boolean;
   /** 命令面板开关（Cmd+K；UI 状态，不入历史） */
   paletteOpen: boolean;
+  /** Space 按住中（空格抓手；轻量字段，不入历史） */
+  spaceDown: boolean;
   /** 当前命中的智能对齐参考线（拖动/缩放期间；轻量字段，不入历史） */
   guides: Guide[];
   dispatch: (tr: Transaction) => void;
@@ -42,6 +44,7 @@ export interface EditorStore {
   setPointerScreen: (p: Point | null) => void;
   setSnapToGrid: (v: boolean) => void;
   setPaletteOpen: (v: boolean) => void;
+  setSpaceDown: (v: boolean) => void;
   setGuides: (g: Guide[]) => void;
   applyMachineResult: (r: MachineResult) => void;
 }
@@ -58,6 +61,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   pointerScreen: null,
   snapToGrid: true,
   paletteOpen: false,
+  spaceDown: false,
   guides: [],
 
   dispatch: (tr) => {
@@ -140,6 +144,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   setPointerScreen: (p) => set({ pointerScreen: p }),
   setSnapToGrid: (v) => set({ snapToGrid: v }),
   setPaletteOpen: (v) => set({ paletteOpen: v }),
+  setSpaceDown: (v) => set({ spaceDown: v }),
   setGuides: (g) => set({ guides: g }),
 
   applyMachineResult: (r) => {
@@ -150,5 +155,6 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     if (r.setEditing !== undefined) get().setEditing(r.setEditing);
     if (r.setEditingEdge !== undefined) get().setEditingEdge(r.setEditingEdge);
     if (r.setGuides !== undefined) get().setGuides(r.setGuides);
+    if (r.setViewport !== undefined) get().setViewport(r.setViewport);
   },
 }));

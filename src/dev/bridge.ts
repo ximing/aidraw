@@ -15,6 +15,8 @@ export function installBridge() {
   (window as any).__AIDRAW__ = {
     getViewport: () => useEditorStore.getState().viewport,
     getState: () => useEditorStore.getState().state,
+    getTool: () => useEditorStore.getState().tool,
+    getSpaceDown: () => useEditorStore.getState().spaceDown,
     dispatch: (tr: Parameters<ReturnType<typeof useEditorStore.getState>['dispatch']>[0]) => useEditorStore.getState().dispatch(tr),
     undo: () => useEditorStore.getState().undo(),
     redo: () => useEditorStore.getState().redo(),

@@ -1,6 +1,6 @@
 import type { AnchorPosition, EditorState, HandlePosition, Page, Selection, ShapeNode } from '../core/model/types';
 import type { Transaction } from '../core/state/transaction';
-import type { Point } from '../store/viewport';
+import type { Point, Viewport } from '../store/viewport';
 import type { BBox } from '../core/geometry/bbox';
 import type { Guide } from '../core/geometry/guides';
 import { connectOnDown, connectOnMove, connectOnUp } from './states/connect';
@@ -9,6 +9,7 @@ import { maybeMoveOnMove, maybeMoveOnUp, moveOnDown, moveOnMove, moveOnUp } from
 import { reconnectOnDown, reconnectOnMove, reconnectOnUp } from './states/reconnect';
 import { resizeOnDown, resizeOnMove, resizeOnUp } from './states/resize';
 import { rotateOnDown, rotateOnMove, rotateOnUp } from './states/rotate';
+import { panOnDown, panOnMove, panOnUp } from './states/spacePan';
 import { stylePickOnDown, stylePickStartOnDown } from './states/stylepick';
 import {
   edgeMidOnDown,
@@ -46,6 +47,7 @@ export type ToolState =
   | { name: 'dragWaypoint'; edgeId: string; index: number; originals: Point[] }
   | { name: 'reconnecting'; edgeId: string; end: 'source' | 'target'; currentWorld: Point }
   | { name: 'rotating'; center: Point; startAngle: number; originals: Record<string, number> }
+  | { name: 'panning'; startWorld: Point; startViewport: Viewport }
   | { name: 'stylePick'; style: Record<string, unknown> };
 export interface MachineResult {
   tool?: ToolState;
@@ -55,12 +57,18 @@ export interface MachineResult {
   setEditing?: string | null;
   setEditingEdge?: string | null;
   setGuides?: Guide[];
+  /** 抓手平移：直接设置 viewport（viewport 不入历史，无需事务） */
+  setViewport?: Viewport;
 }
 export interface MachineContext {
   state: EditorState;
   tool: ToolState;
   /** 网格吸附开关；undefined 视为开启 */
   snapToGrid?: boolean;
+  /** Space 按住中：pointerdown 一律进入抓手（吞掉其他手势） */
+  spaceDown?: boolean;
+  /** 当前 viewport：抓手平移的增量基准 */
+  viewport?: Viewport;
 }
 
 /** 进入 moving 的最小位移（世界单位） */
@@ -91,6 +99,8 @@ export function expandWithGroup(page: Page, ids: string[]): string[] {
 export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): MachineResult {
   const { state } = ctx;
   const target = evt.target;
+  // Space 抓手最优先：吞掉一切目标与激活工具（含 stylePick）
+  if (ctx.spaceDown) return panOnDown(ctx, evt);
   // 任何 pointerdown 都结束文本编辑（浮层在画布外，命中这里的点击必然落在编辑节点之外）
   const setEditing: null = null;
   // 格式刷激活态：任何 pointerdown 都由 stylePick 处理（命中应用样式，否则取消）
@@ -149,6 +159,8 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
       return reconnectOnMove(tool, evt);
     case 'rotating':
       return rotateOnMove(ctx, tool, evt);
+    case 'panning':
+      return panOnMove(ctx, tool, evt);
     case 'idle':
     case 'stylePick':
       return {};
@@ -174,6 +186,8 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
       return reconnectOnUp(ctx, tool, evt);
     case 'rotating':
       return rotateOnUp();
+    case 'panning':
+      return panOnUp();
     case 'idle':
     case 'stylePick':
       return {};

@@ -108,6 +108,7 @@ export function Canvas({
   const applyMachineResult = useEditorStore((s) => s.applyMachineResult);
   const setPointerScreen = useEditorStore((s) => s.setPointerScreen);
   const snapToGrid = useEditorStore((s) => s.snapToGrid);
+  const spaceDown = useEditorStore((s) => s.spaceDown);
   const dispatch = useEditorStore((s) => s.dispatch);
   const ref = useRef<SVGSVGElement>(null);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
@@ -149,13 +150,13 @@ export function Canvas({
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    applyMachineResult(handlePointerDown({ state, tool, snapToGrid }, toPointerEvt(e)));
+    applyMachineResult(handlePointerDown({ state, tool, snapToGrid, spaceDown, viewport }, toPointerEvt(e)));
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const { sx, sy } = localPoint(e);
     setPointerScreen({ x: sx, y: sy });
-    applyMachineResult(handlePointerMove({ state, tool, snapToGrid }, toPointerEvt(e)));
+    applyMachineResult(handlePointerMove({ state, tool, snapToGrid, spaceDown, viewport }, toPointerEvt(e)));
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
@@ -168,7 +169,7 @@ export function Canvas({
       altKey: e.altKey,
       target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
     };
-    applyMachineResult(handlePointerUp({ state, tool, snapToGrid }, evt));
+    applyMachineResult(handlePointerUp({ state, tool, snapToGrid, spaceDown, viewport }, evt));
   };
 
   const handleContextMenu = (e: React.MouseEvent) => {
@@ -196,6 +197,8 @@ export function Canvas({
   };
 
   const onDoubleClick = (e: React.MouseEvent) => {
+    // 抓手期间屏蔽双击进入文本编辑
+    if (spaceDown) return;
     // pointerdown 的 setPointerCapture 会把 click/dblclick 重定向到 svg 根元素，
     // 这里按坐标重新命中，保证双击节点/waypoint 能解析出正确的 HitTarget
     const { sx, sy } = localPoint(e);
@@ -231,6 +234,9 @@ export function Canvas({
   };
 
   const page = currentPage(state);
+  // 抓手光标优先级最高：panning 中 grabbing，按住 Space 待抓 grab
+  const cursor =
+    tool.name === 'panning' ? 'grabbing' : spaceDown ? 'grab' : tool.name === 'stylePick' ? 'copy' : undefined;
   const connecting = tool.name === 'connecting' ? tool : null;
   const connectingFrom = connecting ? page.nodes[connecting.sourceNodeId] : undefined;
   const connectingStart = connectingFrom
@@ -251,7 +257,7 @@ export function Canvas({
       ref={ref}
       data-testid="canvas"
       className="h-full w-full touch-none select-none"
-      style={{ background: 'var(--canvas-bg)', cursor: tool.name === 'stylePick' ? 'copy' : undefined }}
+      style={{ background: 'var(--canvas-bg)', cursor }}
       onWheel={onWheel}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

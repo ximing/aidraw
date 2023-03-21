@@ -8,6 +8,7 @@ import { Ruler, RULER_SIZE } from './ui/Ruler';
 import { ShapeLibrary } from './ui/ShapeLibrary';
 import { TextEditOverlay } from './ui/TextEditOverlay';
 import { TopBar } from './ui/TopBar';
+import { ZoomControls } from './ui/ZoomControls';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useContextMenu } from './hooks/useContextMenu';
 
@@ -45,6 +46,7 @@ function App() {
               <Canvas onContextMenu={contextMenu.open} />
               <TextEditOverlay />
               <ContextMenu menu={contextMenu.menu} onClose={contextMenu.close} />
+              <ZoomControls />
             </div>
           </div>
           <PageTabs />
