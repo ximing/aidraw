@@ -1,7 +1,9 @@
+// @vitest-environment happy-dom
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { db } from './db';
 import { loadDocument, startAutosave, validateDoc } from './autosave';
+import { createDocument, openDocument } from './documents';
 import { useEditorStore } from '../store/editorStore';
 import { createInitialState } from '../core/state/initial';
 import { createDoc, createNode } from '../core/model/factories';
@@ -26,7 +28,9 @@ function insertTestNode(id: string): void {
 
 beforeEach(async () => {
   resetStore();
+  localStorage.clear();
   await db.docs.clear();
+  await db.meta.clear();
 });
 
 describe('validateDoc', () => {
@@ -143,6 +147,43 @@ describe('startAutosave', () => {
       useEditorStore.getState().setViewport({ x: 1, y: 2, zoom: 2 });
       await vi.advanceTimersByTimeAsync(2000);
       expect(await db.docs.get('main')).toBeUndefined();
+    } finally {
+      stop();
+    }
+  });
+
+  it('写入当前文档 id 并同步 meta', async () => {
+    const id = await createDocument('Doc X', createDoc('Doc X'));
+    await openDocument(id);
+    const stop = startAutosave();
+    try {
+      insertTestNode('a');
+      await vi.advanceTimersByTimeAsync(800);
+      const row = await db.docs.get(id);
+      expect(row?.doc).toEqual(currentDoc());
+      expect(await db.docs.get('main')).toBeUndefined();
+      const meta = await db.meta.get(id);
+      expect(meta?.name).toBe(currentDoc().name);
+      expect(meta?.updatedAt).toBe(row?.updatedAt);
+    } finally {
+      stop();
+    }
+  });
+
+  it('切换文档后写入新 id，不串档', async () => {
+    const a = await createDocument('A', createDoc('A'));
+    const b = await createDocument('B', createDoc('B'));
+    await openDocument(a);
+    const stop = startAutosave();
+    try {
+      await openDocument(b);
+      insertTestNode('n1');
+      await vi.advanceTimersByTimeAsync(800);
+      const rowB = await db.docs.get(b);
+      expect(Object.keys(rowB!.doc.pages[0].nodes)).toEqual(['n1']);
+      // 旧文档 a 保持 openDocument 时保存的内容，不被新编辑污染
+      const rowA = await db.docs.get(a);
+      expect(Object.keys(rowA!.doc.pages[0].nodes)).toEqual([]);
     } finally {
       stop();
     }
