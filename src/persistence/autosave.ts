@@ -50,21 +50,44 @@ export async function loadDocument(): Promise<void> {
   }
 }
 
+/** 立即把当前内存文档写入当前文档 id（防抖窗口外的强制落盘；失败降级 console.warn）。 */
+async function saveNow(): Promise<void> {
+  const id = getCurrentDocId();
+  const doc = useEditorStore.getState().state.doc;
+  const now = Date.now();
+  try {
+    await Promise.all([
+      db.docs.put({ id, doc, updatedAt: now }),
+      db.meta.put({ id, name: doc.name, updatedAt: now }),
+    ]);
+  } catch (e) {
+    console.warn('[aidraw] autosave failed:', e);
+  }
+}
+
+// 防抖挂起的写入定时器（模块级，供 flushAutosave 取消/冲刷）
+let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * 冲刷防抖挂起的写入：有 pending 定时器则取消并立即落盘到**当前**文档 id。
+ * 切换/删除文档前必须调用：否则 800ms 窗口内最后一笔编辑丢失，
+ * 或删除当前文档后定时器触发把旧内容写进回落 id（幽灵复活）。
+ */
+export async function flushAutosave(): Promise<void> {
+  if (!pendingTimer) return;
+  clearTimeout(pendingTimer);
+  pendingTimer = null;
+  await saveNow();
+}
+
 /** 订阅 store，doc 变更后防抖 800ms 写入 IndexedDB（当前文档 id，并同步 meta）。返回取消订阅函数。 */
 export function startAutosave(): () => void {
-  let timer: ReturnType<typeof setTimeout> | null = null;
   return useEditorStore.subscribe((s, prev) => {
     if (s.state.doc === prev.state.doc) return;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-      timer = null;
-      const id = getCurrentDocId();
-      const doc = useEditorStore.getState().state.doc;
-      const now = Date.now();
-      void Promise.all([
-        db.docs.put({ id, doc, updatedAt: now }),
-        db.meta.put({ id, name: doc.name, updatedAt: now }),
-      ]).catch((e: unknown) => console.warn('[aidraw] autosave failed:', e));
+    if (pendingTimer) clearTimeout(pendingTimer);
+    pendingTimer = setTimeout(() => {
+      pendingTimer = null;
+      void saveNow();
     }, AUTOSAVE_DELAY);
   });
 }

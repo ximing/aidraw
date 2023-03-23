@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { db } from './db';
 import { loadDocument, startAutosave, validateDoc } from './autosave';
-import { createDocument, openDocument } from './documents';
+import { createDocument, deleteDocument, openDocument } from './documents';
 import { useEditorStore } from '../store/editorStore';
 import { createInitialState } from '../core/state/initial';
 import { createDoc, createNode } from '../core/model/factories';
@@ -184,6 +184,39 @@ describe('startAutosave', () => {
       // 旧文档 a 保持 openDocument 时保存的内容，不被新编辑污染
       const rowA = await db.docs.get(a);
       expect(Object.keys(rowA!.doc.pages[0].nodes)).toEqual([]);
+    } finally {
+      stop();
+    }
+  });
+
+  it('openDocument 前 flush 防抖挂起的写入，旧文档最后一笔编辑不丢', async () => {
+    const a = await createDocument('A', createDoc('A'));
+    const b = await createDocument('B', createDoc('B'));
+    await openDocument(a);
+    const stop = startAutosave();
+    try {
+      insertTestNode('n1'); // 800ms 防抖窗口内
+      await openDocument(b); // 切换前必须先把 n1 落盘到 a
+      const rowA = await db.docs.get(a);
+      expect(Object.keys(rowA!.doc.pages[0].nodes)).toEqual(['n1']);
+      // 切换后定时器不再补写 a（flush 已取消 pending）
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(Object.keys((await db.docs.get(a))!.doc.pages[0].nodes)).toEqual(['n1']);
+    } finally {
+      stop();
+    }
+  });
+
+  it('删除当前文档后 pending 定时器不把旧内容写进 main（幽灵复活）', async () => {
+    const a = await createDocument('A', createDoc('A'));
+    await openDocument(a);
+    const stop = startAutosave();
+    try {
+      insertTestNode('n1'); // 防抖窗口内删除当前文档
+      await deleteDocument(a);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await db.docs.get(a)).toBeUndefined();
+      expect(await db.docs.get('main')).toBeUndefined();
     } finally {
       stop();
     }

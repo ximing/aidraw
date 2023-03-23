@@ -22,6 +22,7 @@ export type ShortcutCommand =
   | { type: 'group' }
   | { type: 'ungroup' }
   | { type: 'palette' }
+  | { type: 'docDrawer' }
   | { type: 'help' }
   | { type: 'escape' }
   | { type: 'nudge'; dx: number; dy: number };
@@ -55,6 +56,7 @@ export function resolveShortcut(e: ShortcutKeyEvent): ShortcutCommand | null {
       case 'd': return { type: 'duplicate' };
       case 'a': return { type: 'selectAll' };
       case 'k': return { type: 'palette' };
+      case 'o': return { type: 'docDrawer' };
       default: return null;
     }
   }
@@ -147,6 +149,12 @@ export function handleKeyDown(e: KeyboardEvent): void {
       store.setPaletteOpen(true);
       return;
     }
+    case 'docDrawer': {
+      // Cmd+O 切换文档抽屉；preventDefault 拦截浏览器「打开文件」对话框
+      e.preventDefault();
+      store.setDrawerOpen(!store.drawerOpen);
+      return;
+    }
     case 'help': {
       // ? 切换速查浮层
       e.preventDefault();
@@ -221,7 +229,7 @@ export function handleKeyUp(e: KeyboardEvent): void {
   if (e.code === 'Space') useEditorStore.getState().setSpaceDown(false);
 }
 
-/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Cmd+K 面板、? 速查、Escape、方向键微移、Space 抓手 */
+/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Cmd+K 面板、Cmd+O 文档抽屉、? 速查、Escape、方向键微移、Space 抓手 */
 export function useKeyboard(): void {
   useEffect(() => {
     // 窗口失焦兜底复位（按住 Space 切窗会丢 keyup）

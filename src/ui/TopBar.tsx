@@ -27,6 +27,8 @@ export function TopBar() {
   const undo = useEditorStore((s) => s.undo);
   const redo = useEditorStore((s) => s.redo);
   const dispatch = useEditorStore((s) => s.dispatch);
+  const docName = useEditorStore((s) => s.state.doc.name);
+  const setDrawerOpen = useEditorStore((s) => s.setDrawerOpen);
   const tool = useEditorStore((s) => s.tool);
   const setTool = useEditorStore((s) => s.setTool);
   const selection = useEditorStore((s) => s.state.selection);
@@ -81,6 +83,15 @@ export function TopBar() {
         color: 'var(--text)',
       }}
     >
+      <button
+        type="button"
+        data-testid="doc-name-button"
+        title="文档列表 (Cmd+O)"
+        onClick={() => setDrawerOpen(true)}
+        className={`${btnClass} max-w-40 overflow-hidden text-ellipsis whitespace-nowrap font-medium`}
+      >
+        {docName}
+      </button>
       <div className="relative">
         <button
           type="button"

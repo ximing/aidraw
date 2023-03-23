@@ -16,6 +16,7 @@ export type Step =
   | { kind: 'renamePage'; pageId: string; name: string }
   | { kind: 'setCurrentPage'; pageId: string }
   | { kind: 'reorderNodes'; pageId: string; ids: string[]; to: 'front' | 'back' | 'forward' | 'backward' }
+  | { kind: 'renameDoc'; name: string }                               // 文档重命名（同步内存 doc.name）
   | { kind: 'loadDoc'; doc: DiagramDoc };                              // 整文档替换（JSON 导入），空 pages 拒绝
 
 export interface Transaction { steps: Step[]; label?: string; addToHistory?: boolean }
@@ -110,6 +111,7 @@ function applyStep(draft: EditorState, step: Step): void {
       }
       break;
     }
+    case 'renameDoc': { draft.doc.name = step.name; break; }
     case 'loadDoc': {
       if (step.doc.pages.length === 0) break;
       draft.doc = step.doc;

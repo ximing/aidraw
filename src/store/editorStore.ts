@@ -28,6 +28,8 @@ export interface EditorStore {
   paletteOpen: boolean;
   /** 快捷键速查浮层开关（?；UI 状态，不入历史） */
   helpOpen: boolean;
+  /** 文档抽屉开关（Cmd+O；UI 状态，不入历史） */
+  drawerOpen: boolean;
   /** Space 按住中（空格抓手；轻量字段，不入历史） */
   spaceDown: boolean;
   /** 当前命中的智能对齐参考线（拖动/缩放期间；轻量字段，不入历史） */
@@ -47,6 +49,7 @@ export interface EditorStore {
   setSnapToGrid: (v: boolean) => void;
   setPaletteOpen: (v: boolean) => void;
   setHelpOpen: (v: boolean) => void;
+  setDrawerOpen: (v: boolean) => void;
   setSpaceDown: (v: boolean) => void;
   setGuides: (g: Guide[]) => void;
   applyMachineResult: (r: MachineResult) => void;
@@ -65,6 +68,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   snapToGrid: true,
   paletteOpen: false,
   helpOpen: false,
+  drawerOpen: false,
   spaceDown: false,
   guides: [],
 
@@ -149,6 +153,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   setSnapToGrid: (v) => set({ snapToGrid: v }),
   setPaletteOpen: (v) => set({ paletteOpen: v }),
   setHelpOpen: (v) => set({ helpOpen: v }),
+  setDrawerOpen: (v) => set({ drawerOpen: v }),
   setSpaceDown: (v) => set({ spaceDown: v }),
   setGuides: (g) => set({ guides: g }),
 

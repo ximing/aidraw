@@ -98,4 +98,12 @@ describe('applyTransaction', () => {
     expect(state).toEqual(s0);
     expect(patches).toHaveLength(0);
   });
+
+  it('renameDoc 修改文档名且可撤销还原', () => {
+    const { state: s1, inversePatches } = applyTransaction(s0, { steps: [{ kind: 'renameDoc', name: '新名字' }] });
+    expect(s1.doc.name).toBe('新名字');
+    expect(s0.doc.name).not.toBe('新名字'); // 不可变
+    expect(s1.doc.pages).toBe(s0.doc.pages); // 页面结构不动
+    expect(applyPatches(s1, inversePatches)).toEqual(s0);
+  });
 });

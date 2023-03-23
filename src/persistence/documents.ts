@@ -1,5 +1,5 @@
 import { db, type DocMeta } from './db';
-import { validateDoc, backupCorruptDoc } from './autosave';
+import { validateDoc, backupCorruptDoc, flushAutosave } from './autosave';
 import { useEditorStore } from '../store/editorStore';
 import { createId } from '../core/model/factories';
 import type { DiagramDoc } from '../core/model/types';
@@ -60,6 +60,9 @@ export async function renameDocument(id: string, name: string): Promise<void> {
 
 /** 删除文档：docs + meta 双删；若删的是当前文档，currentDocId 回落缺省。 */
 export async function deleteDocument(id: string): Promise<void> {
+  // 先冲刷防抖挂起的写入：pending 定时器落盘到旧 id 后被一并删除，
+  // 避免删除当前文档后定时器触发把旧内容写进回落 id（幽灵复活）
+  await flushAutosave();
   await db.transaction('rw', db.docs, db.meta, async () => {
     await db.docs.delete(id);
     await db.meta.delete(id);
@@ -68,10 +71,12 @@ export async function deleteDocument(id: string): Promise<void> {
 }
 
 /**
- * 打开文档：校验 → replaceDoc（sanctioned 路径）→ 记录 currentDocId。
+ * 打开文档：flush 旧文档 pending 写入 → 校验 → replaceDoc（sanctioned 路径）→ 记录 currentDocId。
  * 文档不存在或校验失败返回 false；损坏数据先备份为 {id}.corrupt.{ts}。
  */
 export async function openDocument(id: string): Promise<boolean> {
+  // 切换前把旧文档防抖窗口内的最后一笔编辑落盘（写到旧 id，不串档）
+  await flushAutosave();
   try {
     const row = await db.docs.get(id);
     if (!row) return false;

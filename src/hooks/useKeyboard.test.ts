@@ -68,6 +68,14 @@ describe('resolveShortcut（纯映射）', () => {
     expect(resolveShortcut({ key: '/', ctrlKey: false, metaKey: false, shiftKey: false })).toBeNull();
   });
 
+  it('Cmd/Ctrl+O 映射 docDrawer；带 Shift 不映射', () => {
+    expect(resolveShortcut({ key: 'o', ctrlKey: false, metaKey: true, shiftKey: false })).toEqual({ type: 'docDrawer' });
+    expect(resolveShortcut({ key: 'o', ctrlKey: true, metaKey: false, shiftKey: false })).toEqual({ type: 'docDrawer' });
+    expect(resolveShortcut({ key: 'O', ctrlKey: false, metaKey: true, shiftKey: false })).toEqual({ type: 'docDrawer' });
+    expect(resolveShortcut({ key: 'o', ctrlKey: true, metaKey: false, shiftKey: true })).toBeNull();
+    expect(resolveShortcut({ key: 'o', ctrlKey: false, metaKey: false, shiftKey: false })).toBeNull();
+  });
+
   it('方向键微移 ±1，Shift ±10；带修饰键不映射', () => {
     expect(resolveShortcut({ key: 'ArrowLeft', ctrlKey: false, metaKey: false, shiftKey: false })).toEqual({ type: 'nudge', dx: -1, dy: 0 });
     expect(resolveShortcut({ key: 'ArrowRight', ctrlKey: false, metaKey: false, shiftKey: false })).toEqual({ type: 'nudge', dx: 1, dy: 0 });
@@ -268,6 +276,14 @@ describe('handleKeyDown', () => {
     expect(useEditorStore.getState().helpOpen).toBe(true);
     press({ key: '?', shiftKey: true });
     expect(useEditorStore.getState().helpOpen).toBe(false);
+  });
+
+  it('Cmd+O 切换 drawerOpen 开关', () => {
+    useEditorStore.setState({ drawerOpen: false });
+    press({ key: 'o', metaKey: true });
+    expect(useEditorStore.getState().drawerOpen).toBe(true);
+    press({ key: 'o', metaKey: true });
+    expect(useEditorStore.getState().drawerOpen).toBe(false);
   });
 
   it('速查浮层打开时 Esc 只关浮层，不清选区', () => {
