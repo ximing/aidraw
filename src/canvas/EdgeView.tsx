@@ -40,7 +40,7 @@ export function EdgeView({ edge }: { edge: Edge }) {
           dominantBaseline="central"
           fontSize={12}
           fill="var(--text)"
-          stroke="#ffffff"
+          stroke="var(--canvas-bg)"
           strokeWidth={3}
           paintOrder="stroke"
           pointerEvents="none"

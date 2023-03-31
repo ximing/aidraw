@@ -2,10 +2,42 @@ import type { AnchorPosition, ShapeNode } from '../core/model/types';
 import { useEditorStore } from '../store/editorStore';
 import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
 import { segmentTextLines } from '../core/model/textstyle';
-import { getShape } from '../core/shapes/registry';
+import { getShape, hasShape } from '../core/shapes/registry';
 import { ShapeGlyph } from './ShapeGlyph';
 
 const ANCHORS: AnchorPosition[] = ['top', 'right', 'bottom', 'left'];
+
+/** 未注册 type 的占位渲染：灰色虚线矩形 + 居中「?」。坏数据不击穿渲染层，且保留 data-node-id 命中以便选中后删除 */
+function UnknownShapeGlyph({ node }: { node: ShapeNode }) {
+  return (
+    <g data-shape-fallback>
+      <rect
+        data-node-id={node.id}
+        x={node.x}
+        y={node.y}
+        width={node.width}
+        height={node.height}
+        fill="none"
+        stroke="var(--text)"
+        strokeOpacity={0.4}
+        strokeWidth={1.5}
+        strokeDasharray="6 4"
+      />
+      <text
+        x={node.x + node.width / 2}
+        y={node.y + node.height / 2}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={Math.min(node.width, node.height) * 0.5}
+        fill="var(--text)"
+        fillOpacity={0.5}
+        pointerEvents="none"
+      >
+        ?
+      </text>
+    </g>
+  );
+}
 
 /** 与 export.ts textAnchor 同规：textAlign → 锚点 x 与 textAnchor */
 function textAnchorOf(node: ShapeNode): { x: number; anchor: 'start' | 'middle' | 'end' } {
@@ -50,13 +82,13 @@ export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showA
     stroke: node.stroke,
     strokeWidth: node.strokeWidth,
   } as const;
-  // 未注册 type 在此抛错，由上层 ErrorBoundary 兜底
-  const spec = getShape(node.type).render(node);
+  // 未注册 type（如外部导入的坏数据）渲染占位 fallback，不抛错——否则 ErrorBoundary 会击穿整个 App 且刷新后死循环
+  const spec = hasShape(node.type) ? getShape(node.type).render(node) : null;
   const cx = node.x + node.width / 2, cy = node.y + node.height / 2;
   return (
     // rotation 绕节点中心：text/锚点随形状一起转（旋转 0 时省略 transform，导出 SVG 同规）
     <g transform={node.rotation ? `rotate(${node.rotation} ${cx} ${cy})` : undefined}>
-      <ShapeGlyph spec={spec} node={node} {...shapeProps} />
+      {spec ? <ShapeGlyph spec={spec} node={node} {...shapeProps} /> : <UnknownShapeGlyph node={node} />}
       {node.text && !editing && <NodeText node={node} />}
       {showAnchors &&
         ANCHORS.map((pos) => {

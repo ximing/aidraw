@@ -3,7 +3,7 @@ import { useEditorStore } from '../store/editorStore';
 import { GRID_SIZE, screenToWorld, zoomAtPoint } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
 import { createNode } from '../core/model/factories';
-import { getShape } from '../core/shapes/registry';
+import { getShape, hasShape } from '../core/shapes/registry';
 import type { AnchorPosition, ShapeType } from '../core/model/types';
 import { anchorPoint, endpointFloat, nodeBBox } from '../core/geometry/bbox';
 import { insertImageFile } from './insertImage';
@@ -231,7 +231,8 @@ export function Canvas({
       return;
     }
     const type = e.dataTransfer.getData('application/x-aidraw-shape') as ShapeType;
-    if (!type) return;
+    // dataTransfer 属外部输入：未注册 type 直接忽略，避免 getShape 抛错
+    if (!type || !hasShape(type)) return;
     e.preventDefault();
     const snap = (v: number) => (snapToGrid ? Math.round(v / GRID_SIZE) * GRID_SIZE : v);
     const d = getShape(type).defaults;

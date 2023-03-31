@@ -180,6 +180,15 @@ describe('renderPageSVG', () => {
     expect(svg).not.toContain('stroke-dasharray');
     expect(svg).not.toContain('marker-start');
   });
+
+  it('未注册 shape type 的节点导出跳过形状不抛错，文本仍输出', () => {
+    const page = samplePage();
+    page.nodes['a'] = { ...page.nodes['a'], type: 'ghost-shape' };
+    const svg = renderPageSVG(page);
+    expect(svg).toContain('Hello &lt;&amp;&gt;&quot;');
+    // 其余已注册形状不受影响
+    expect(svg).toContain('<ellipse');
+  });
 });
 
 describe('富文本分段导出', () => {
