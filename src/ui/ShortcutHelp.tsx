@@ -27,6 +27,7 @@ const GROUPS: HelpGroup[] = [
       { action: '全选', keys: '⌘A' },
       { action: '组合', keys: '⌘G' },
       { action: '取消组合', keys: '⌘⇧G' },
+      { action: '打开文档抽屉', keys: '⌘O' },
       { action: '微移（Shift ×10）', keys: '方向键' },
     ],
   },
