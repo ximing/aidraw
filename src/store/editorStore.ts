@@ -11,6 +11,11 @@ export type { ToolState };
 
 export interface HistoryEntry { patches: Patch[]; inversePatches: Patch[]; label: string }
 
+/** 撤销/重做栈上限：追加后裁剪掉最老条目，防止长会话内存无界增长 */
+export const HISTORY_LIMIT = 200;
+
+const cap = (entries: HistoryEntry[]): HistoryEntry[] => entries.slice(-HISTORY_LIMIT);
+
 export interface EditorStore {
   state: EditorState;
   viewport: Viewport;
@@ -94,7 +99,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     }
     set({
       state: r.state,
-      past: record ? [...past, { patches: r.patches, inversePatches: r.inversePatches, label: tr.label ?? '' }] : past,
+      past: record ? cap([...past, { patches: r.patches, inversePatches: r.inversePatches, label: tr.label ?? '' }]) : past,
       future: record ? [] : get().future,
     });
   },
@@ -113,7 +118,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     const { transient, past } = get();
     // 已有未提交 transient（如跨字段直接点击）：先提交再开新段，避免静默丢历史
     if (transient && transient.patches.length > 0) {
-      set({ past: [...past, transient], future: [], transient: { label, patches: [], inversePatches: [] } });
+      set({ past: cap([...past, transient]), future: [], transient: { label, patches: [], inversePatches: [] } });
     } else {
       set({ transient: { label, patches: [], inversePatches: [] } });
     }
@@ -121,7 +126,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
 
   endTransient: () => {
     const { transient, past } = get();
-    if (transient && transient.patches.length > 0) set({ past: [...past, transient], transient: null, future: [] });
+    if (transient && transient.patches.length > 0) set({ past: cap([...past, transient]), transient: null, future: [] });
     else set({ transient: null });
   },
 
@@ -132,7 +137,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     if (transient) return;
     const entry = past[past.length - 1];
     if (!entry) return;
-    set({ state: applyPatches(state, entry.inversePatches), past: past.slice(0, -1), future: [...future, entry] });
+    set({ state: applyPatches(state, entry.inversePatches), past: past.slice(0, -1), future: cap([...future, entry]) });
   },
 
   redo: () => {
@@ -140,7 +145,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     if (transient) return;
     const entry = future[future.length - 1];
     if (!entry) return;
-    set({ state: applyPatches(state, entry.patches), past: [...past, entry], future: future.slice(0, -1) });
+    set({ state: applyPatches(state, entry.patches), past: cap([...past, entry]), future: future.slice(0, -1) });
   },
 
   setViewport: (vp) => set({ viewport: vp }),

@@ -134,7 +134,16 @@ export function Canvas({
 
   const toPointerEvt = (e: React.PointerEvent | React.MouseEvent): PointerEvt => {
     const { sx, sy } = localPoint(e);
-    return { world: screenToWorld(viewport, sx, sy), shiftKey: e.shiftKey, altKey: e.altKey, target: resolveHit(e) };
+    // 世界坐标换算同样吃最新 viewport（getState），避免与机器输入的 viewport 不一致
+    return { world: screenToWorld(useEditorStore.getState().viewport, sx, sy), shiftKey: e.shiftKey, altKey: e.altKey, target: resolveHit(e) };
+  };
+
+  // 首 pointermove 失效根治：pointerdown 的 setTool 尚未触发 React 重渲染时，
+  // 紧随的 move 若读渲染闭包里的 tool/state 会拿到旧值（机器仍停留在 idle）。
+  // down/move/up 统一从 getState() 取最新快照，绕开闭包时滞。
+  const machineInput = () => {
+    const s = useEditorStore.getState();
+    return { state: s.state, tool: s.tool, snapToGrid: s.snapToGrid, spaceDown: s.spaceDown, viewport: s.viewport };
   };
 
   const onWheel = (e: React.WheelEvent) => {
@@ -150,13 +159,13 @@ export function Canvas({
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    applyMachineResult(handlePointerDown({ state, tool, snapToGrid, spaceDown, viewport }, toPointerEvt(e)));
+    applyMachineResult(handlePointerDown(machineInput(), toPointerEvt(e)));
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const { sx, sy } = localPoint(e);
     setPointerScreen({ x: sx, y: sy });
-    applyMachineResult(handlePointerMove({ state, tool, snapToGrid, spaceDown, viewport }, toPointerEvt(e)));
+    applyMachineResult(handlePointerMove(machineInput(), toPointerEvt(e)));
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
@@ -164,12 +173,12 @@ export function Canvas({
     // 这里按坐标重新命中，保证 connect/reconnect 的 up 能解析出 anchor/node 落点
     const { sx, sy } = localPoint(e);
     const evt: PointerEvt = {
-      world: screenToWorld(viewport, sx, sy),
+      world: screenToWorld(useEditorStore.getState().viewport, sx, sy),
       shiftKey: e.shiftKey,
       altKey: e.altKey,
       target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
     };
-    applyMachineResult(handlePointerUp({ state, tool, snapToGrid, spaceDown, viewport }, evt));
+    applyMachineResult(handlePointerUp(machineInput(), evt));
   };
 
   const handleContextMenu = (e: React.MouseEvent) => {

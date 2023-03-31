@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useEditorStore } from './editorStore';
+import { useEditorStore, HISTORY_LIMIT } from './editorStore';
 import { createNode } from '../core/model/factories';
 import { createInitialState } from '../core/state/initial';
 
@@ -90,6 +90,54 @@ describe('editorStore', () => {
     expect(st.state.doc.pages[0].nodes['n1']).toBeUndefined();
     expect(st.past).toHaveLength(0);
     expect(st.future).toHaveLength(2);
+  });
+
+  it('history 超 HISTORY_LIMIT 条丢弃最旧', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'insertNode', pageId: pid(), node: n }], label: '插入' });
+    for (let i = 0; i < HISTORY_LIMIT + 5; i++) {
+      useEditorStore.getState().dispatch({
+        steps: [{ kind: 'updateNode', pageId: pid(), id: 'n1', attrs: { x: i } }],
+        label: `u${i}`,
+      });
+    }
+    const { past } = useEditorStore.getState();
+    expect(past).toHaveLength(HISTORY_LIMIT);
+    expect(past[past.length - 1].label).toBe(`u${HISTORY_LIMIT + 4}`);
+    // 共 1 + HISTORY_LIMIT + 5 条，裁掉最旧 6 条（插入 + u0..u4），最旧保留 u5
+    expect(past[0].label).toBe('u5');
+  });
+
+  it('future 同样限 HISTORY_LIMIT 条', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'insertNode', pageId: pid(), node: n }], label: '插入' });
+    for (let i = 0; i < HISTORY_LIMIT + 5; i++) {
+      useEditorStore.getState().dispatch({
+        steps: [{ kind: 'updateNode', pageId: pid(), id: 'n1', attrs: { x: i } }],
+        label: `u${i}`,
+      });
+    }
+    for (let i = 0; i < HISTORY_LIMIT; i++) useEditorStore.getState().undo();
+    const { past, future } = useEditorStore.getState();
+    expect(past).toHaveLength(0);
+    expect(future).toHaveLength(HISTORY_LIMIT);
+    // redo 栈顶（最新可重做）是最早被撤销的条目
+    expect(future[future.length - 1].label).toBe('u5');
+  });
+
+  it('history 上限不影响 transient 合并', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    const s = useEditorStore.getState();
+    s.dispatch({ steps: [{ kind: 'insertNode', pageId: pid(), node: n }], label: '插入' });
+    s.beginTransient('拖动');
+    s.dispatch({ steps: [{ kind: 'updateNode', pageId: pid(), id: 'n1', attrs: { x: 10 } }] });
+    s.dispatch({ steps: [{ kind: 'updateNode', pageId: pid(), id: 'n1', attrs: { x: 20 } }] });
+    s.endTransient();
+    const { past } = useEditorStore.getState();
+    expect(past).toHaveLength(2);
+    expect(past[1].label).toBe('拖动');
   });
 
   it('snapToGrid 默认开启，setSnapToGrid 切换', () => {

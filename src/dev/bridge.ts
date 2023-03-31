@@ -1,6 +1,7 @@
 import { useEditorStore } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
-import { exportJSON, importJSON, renderPagePNG, renderPageSVG } from '../persistence/export';
+import { exportJSON, importJSON, renderPageSVG } from '../persistence/export';
+import { renderPagePNG } from '../persistence/png';
 
 export const errors: string[] = [];
 

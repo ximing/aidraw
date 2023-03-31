@@ -246,9 +246,11 @@ function MultiSelection({ nodes, pageId }: { nodes: ShapeNode[]; pageId: string 
           </button>
         ))}
         {DISTRIBUTE_BUTTONS.map(({ axis, label }) => (
+          // 分布至少需 3 个节点（两端固定、中间等距），<3 时禁用
           <button key={axis} type="button" data-distribute={axis} title={label}
+            disabled={nodes.length < 3}
             onClick={() => applyUpdates(distributeNodes(nodes, axis), '分布')}
-            className={alignBtnClass} style={alignBtnStyle}>
+            className={`${alignBtnClass} disabled:cursor-default disabled:opacity-40`} style={alignBtnStyle}>
             {label}
           </button>
         ))}

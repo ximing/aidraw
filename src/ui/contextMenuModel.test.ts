@@ -35,4 +35,12 @@ describe('buildMenu', () => {
     const ids = buildMenu({ kind: 'canvas', canPaste: true, isGrouped: false, multiCount: 0 }).map((i) => i.id);
     expect(ids).toEqual(['paste', 'selectAll']);
   });
+  it('分布项在选中 <3 节点时禁用，>=3 可用', () => {
+    const dist2 = buildMenu({ kind: 'node', canPaste: false, isGrouped: false, multiCount: 2 })
+      .find((i) => i.id === 'align')?.children?.filter((c) => c.id.startsWith('distribute-'));
+    expect(dist2?.map((c) => c.disabled)).toEqual([true, true]);
+    const dist3 = buildMenu({ kind: 'node', canPaste: false, isGrouped: false, multiCount: 3 })
+      .find((i) => i.id === 'align')?.children?.filter((c) => c.id.startsWith('distribute-'));
+    expect(dist3?.map((c) => c.disabled ?? false)).toEqual([false, false]);
+  });
 });

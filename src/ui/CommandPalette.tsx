@@ -41,6 +41,7 @@ export function CommandPalette() {
 
   const close = () => setPaletteOpen(false);
   const runCommand = (c: Command) => {
+    if (c.disabled) return;
     close();
     c.run();
   };
@@ -107,11 +108,12 @@ export function CommandPalette() {
               type="button"
               data-command-id={c.id}
               data-active={i === activeIndex}
+              disabled={c.disabled}
               // 保持 input 焦点：↑↓/Enter 在 hover 后仍可用
               onPointerDown={(e) => e.preventDefault()}
               onPointerEnter={() => setActive(i)}
               onClick={() => runCommand(c)}
-              className={`flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-xs${
+              className={`flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-xs disabled:cursor-default disabled:opacity-40${
                 i === activeIndex ? ' bg-[var(--hover-bg)]' : ' bg-transparent'
               }`}
               style={{ color: 'var(--text)' }}

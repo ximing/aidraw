@@ -228,7 +228,7 @@ export function importJSON(json: string): DiagramDoc {
 // ---------- SVG 导出（纯字符串，镜像 NodeView/EdgeView 的几何计算） ----------
 
 const PAD = 40;
-const BG = '#ffffff';
+export const EXPORT_BG = '#ffffff';
 const TEXT_COLOR = '#1e1e1e';
 
 function esc(s: string): string {
@@ -338,15 +338,20 @@ function edgeSVG(page: Page, e: Edge): string {
   return `<path d="${edgePath(pts, e.lineStyle)}" fill="none" stroke="${esc(e.stroke)}" stroke-width="${num(e.strokeWidth)}"${dash}${markerStart}${markerEnd}/>` + label;
 }
 
-export function renderPageSVG(page: Page): string {
+/** 页面导出区域（含 PAD 边距）；空页回退 800x600。SVG/PNG 导出共用同一 bbox，保证尺寸一致 */
+export function pageExportBBox(page: Page): { x: number; y: number; width: number; height: number } {
   const nodes = page.nodeOrder
     .map((id) => page.nodes[id])
     .filter((n): n is ShapeNode => n !== undefined);
   const bb = nodes.length > 0 ? unionBBox(nodes.map(nodeBBox)) : { x: 0, y: 0, width: 800, height: 600 };
-  const x = bb.x - PAD;
-  const y = bb.y - PAD;
-  const w = bb.width + PAD * 2;
-  const h = bb.height + PAD * 2;
+  return { x: bb.x - PAD, y: bb.y - PAD, width: bb.width + PAD * 2, height: bb.height + PAD * 2 };
+}
+
+export function renderPageSVG(page: Page): string {
+  const nodes = page.nodeOrder
+    .map((id) => page.nodes[id])
+    .filter((n): n is ShapeNode => n !== undefined);
+  const { x, y, width: w, height: h } = pageExportBBox(page);
   const edges = page.edgeOrder
     .map((id) => page.edges[id])
     .filter((e): e is Edge => e !== undefined)
@@ -355,37 +360,9 @@ export function renderPageSVG(page: Page): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${num(w)}" height="${num(h)}" viewBox="${num(x)} ${num(y)} ${num(w)} ${num(h)}">` +
     `<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="context-stroke"/></marker></defs>` +
-    `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${BG}"/>` +
+    `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${EXPORT_BG}"/>` +
     edges +
     nodes.map(nodeSVG).join('') +
     `</svg>`
   );
-}
-
-// ---------- PNG 导出（SVG → Image → canvas → toBlob；浏览器环境） ----------
-
-export async function renderPagePNG(page: Page, scale = 2): Promise<Blob> {
-  const svg = renderPageSVG(page);
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error('SVG rasterize failed'));
-      i.src = url;
-    });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('2d context unavailable');
-    ctx.fillStyle = BG;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas.toBlob failed'))), 'image/png');
-    });
-  } finally {
-    URL.revokeObjectURL(url);
-  }
 }

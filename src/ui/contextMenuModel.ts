@@ -123,6 +123,7 @@ export function doAlign(mode: AlignMode): void {
 
 export function doDistribute(axis: 'h' | 'v'): void {
   const { pageId, nodes } = selectedNodes();
+  if (nodes.length < 3) return; // 分布至少需 3 个节点（与面板/菜单禁用条件一致）
   const updates = distributeNodes(nodes, axis);
   if (updates.length === 0) return;
   useEditorStore.getState().dispatch({
@@ -215,8 +216,8 @@ export function buildMenu(ctx: MenuBuildContext): MenuItem[] {
       label: '对齐',
       children: [
         ...ALIGN_ITEMS.map((a) => ({ id: `align-${a.mode}`, label: a.label, action: () => doAlign(a.mode) })),
-        { id: 'distribute-h', label: '水平分布', action: () => doDistribute('h') },
-        { id: 'distribute-v', label: '垂直分布', action: () => doDistribute('v') },
+        { id: 'distribute-h', label: '水平分布', disabled: ctx.multiCount < 3, action: () => doDistribute('h') },
+        { id: 'distribute-v', label: '垂直分布', disabled: ctx.multiCount < 3, action: () => doDistribute('v') },
       ],
     });
   }

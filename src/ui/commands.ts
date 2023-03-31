@@ -6,7 +6,8 @@ import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
 import '../core/shapes/flow';
 import type { ShapeDef } from '../core/shapes/types';
 import { GRID_SIZE, screenToWorld, type Point } from '../store/viewport';
-import { exportJSON, renderPagePNG, renderPageSVG } from '../persistence/export';
+import { exportJSON, renderPageSVG } from '../persistence/export';
+import { renderPagePNG } from '../persistence/png';
 import { insertImageFile } from '../canvas/insertImage';
 import { toggleTheme } from './theme';
 import {
@@ -26,6 +27,8 @@ export interface Command {
   id: string;
   title: string;
   keywords: string;
+  /** 打开面板时按选区快照计算（如分布 <3 节点禁用）；disabled 命令不可执行 */
+  disabled?: boolean;
   run(): void;
 }
 
@@ -127,6 +130,9 @@ const ZORDER_COMMANDS: { id: string; title: string; to: 'front' | 'back'; keywor
 
 /** 全量命令注册：插入形状（注册表驱动，每形状一个）+ 编辑动作 + 导出 + 页面/画布开关 */
 export function buildCommands(): Command[] {
+  // 面板打开时构建一次：禁用条件取此刻选区快照
+  const selectedCount = useEditorStore.getState().state.selection.nodeIds.length;
+  const distributeDisabled = selectedCount < 3;
   const inserts: Command[] = listShapes().map((def) => ({
     id: `insert:${def.type}`,
     title: `插入${def.label}`,
@@ -148,8 +154,8 @@ export function buildCommands(): Command[] {
       keywords: `align ${a.mode} 对齐 分布`,
       run: () => doAlign(a.mode),
     })),
-    { id: 'distribute-h', title: '水平分布', keywords: 'distribute horizontal 对齐 分布', run: () => doDistribute('h') },
-    { id: 'distribute-v', title: '垂直分布', keywords: 'distribute vertical 对齐 分布', run: () => doDistribute('v') },
+    { id: 'distribute-h', title: '水平分布', keywords: 'distribute horizontal 对齐 分布', disabled: distributeDisabled, run: () => doDistribute('h') },
+    { id: 'distribute-v', title: '垂直分布', keywords: 'distribute vertical 对齐 分布', disabled: distributeDisabled, run: () => doDistribute('v') },
     ...ZORDER_COMMANDS.map((z) => ({
       id: z.id,
       title: z.title,

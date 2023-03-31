@@ -6,6 +6,9 @@ import type { DiagramDoc } from '../core/model/types';
 
 export const AUTOSAVE_DELAY = 800;
 
+/** 最近一次自动保存成功的时间戳（ms）localStorage 键；崩溃横幅据此提示「已自动保存至 HH:MM:SS」 */
+export const LAST_SAVE_KEY = 'aidraw-last-save';
+
 /**
  * 校验持久化数据并返回全新可信任副本；不合法返回 null。
  * IndexedDB 数据可能被污染或来自旧版本 schema，恢复前必须过 importJSON 校验。
@@ -60,6 +63,12 @@ async function saveNow(): Promise<void> {
       db.docs.put({ id, doc, updatedAt: now }),
       db.meta.put({ id, name: doc.name, updatedAt: now }),
     ]);
+    // 崩溃横幅用：落盘成功后记录时间（localStorage 不可用时静默跳过，不影响保存本身）
+    try {
+      localStorage.setItem(LAST_SAVE_KEY, String(now));
+    } catch {
+      /* ignore */
+    }
   } catch (e) {
     console.warn('[aidraw] autosave failed:', e);
   }
