@@ -12,6 +12,30 @@
   --hover-bg: rgba(0, 0, 0, 0.05);
   --text: #1e1e1e;
   --danger: #e5484d;
+
+  /* v0.3 设计 token（spec §3） */
+  --sidebar-bg: #2c2c2c; /* Figma 风深色侧栏（亮主题也深色） */
+  --sidebar-text: #e5e5e5;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active: rgba(255, 255, 255, 0.12);
+  --text-secondary: #999999;
+  --control-bg: #ffffff; /* 输入控件底 */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.12); /* 菜单/浮层 */
+  --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.18); /* 抽屉/面板 */
+  --radius-s: 4px;
+  --radius-m: 6px;
+  --radius-l: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --font-11: 11px;
+  --font-12: 12px;
+  --font-13: 13px;
+  --control-h: 28px; /* 控件统一高 */
+  --anim-fast: 100ms;
+  --anim-med: 150ms;
 }
 .dark {
   --grid-line: #2c2c2c;
@@ -25,4 +49,24 @@
   --hover-bg: rgba(255, 255, 255, 0.08);
   --text: #e5e5e5;
   --danger: #f2555a;
+
+  /* v0.3 设计 token 暗色映射 */
+  --sidebar-bg: #2c2c2c; /* 侧栏两主题同为深色 */
+  --sidebar-text: #e5e5e5;
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active: rgba(255, 255, 255, 0.12);
+  --text-secondary: #999999;
+  --control-bg: #3e3e3e;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
