@@ -1,0 +1,75 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
+import { IconButton } from './IconButton';
+
+(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe('IconButton', () => {
+  it('renders icon with accessible label and testid', () => {
+    render(<IconButton icon={<svg data-icon />} label="撤销" testid="undo-button" onClick={() => {}} />);
+    const btn = screen.getByTestId('undo-button');
+    expect(btn.getAttribute('aria-label')).toBe('撤销');
+    expect(btn.querySelector('[data-icon]')).not.toBeNull();
+  });
+
+  it('disabled 态不触发 onClick 且 opacity 0.4', () => {
+    const onClick = vi.fn();
+    render(<IconButton icon={<svg />} label="删除" testid="del" onClick={onClick} disabled />);
+    const btn = screen.getByTestId('del');
+    fireEvent.click(btn);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(btn.className).toContain('opacity-40');
+  });
+
+  it('active 态带 aria-pressed=true', () => {
+    render(<IconButton icon={<svg />} label="选择" testid="sel" active />);
+    expect(screen.getByTestId('sel').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('非 active 态 aria-pressed=false', () => {
+    render(<IconButton icon={<svg />} label="选择" testid="sel" />);
+    expect(screen.getByTestId('sel').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('hover 400ms 后显示 tooltip（fake timers）', () => {
+    vi.useFakeTimers();
+    render(<IconButton icon={<svg />} label="撤销" testid="undo" />);
+    fireEvent.mouseEnter(screen.getByTestId('undo'));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(399);
+    });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    const tip = screen.getByRole('tooltip');
+    expect(tip.textContent).toBe('撤销');
+    fireEvent.mouseLeave(screen.getByTestId('undo'));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('size lg 时按钮为 32×32，默认 md 为 28×28', () => {
+    render(
+      <>
+        <IconButton icon={<svg />} label="a" testid="md" />
+        <IconButton icon={<svg />} label="b" testid="lg" size="lg" />
+      </>,
+    );
+    expect(screen.getByTestId('md').className).toContain('w-7');
+    expect(screen.getByTestId('md').className).toContain('h-7');
+    expect(screen.getByTestId('lg').className).toContain('w-8');
+    expect(screen.getByTestId('lg').className).toContain('h-8');
+  });
+
+  it('title 属性作为无 JS 降级，默认可用 title prop 覆盖', () => {
+    render(<IconButton icon={<svg />} label="撤销" testid="t" title="Undo (Ctrl+Z)" />);
+    expect(screen.getByTestId('t').getAttribute('title')).toBe('Undo (Ctrl+Z)');
+  });
+});
