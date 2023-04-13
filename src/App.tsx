@@ -9,6 +9,7 @@ import { Ruler, RULER_SIZE } from './ui/Ruler';
 import { ShapeLibrary } from './ui/ShapeLibrary';
 import { ShortcutHelp } from './ui/ShortcutHelp';
 import { TextEditOverlay } from './ui/TextEditOverlay';
+import { ToolRail } from './ui/ToolRail';
 import { TopBar } from './ui/TopBar';
 import { ZoomControls } from './ui/ZoomControls';
 import { useKeyboard } from './hooks/useKeyboard';
@@ -20,6 +21,7 @@ function App() {
   return (
     <div className="flex h-screen w-screen overflow-hidden">
       <ErrorBoundary>
+        <ToolRail />
         <ShapeLibrary />
         <div className="flex h-full min-w-0 flex-1 flex-col">
           <TopBar />

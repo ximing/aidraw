@@ -1,7 +1,7 @@
 import { useEditorStore } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { createNode, createPage } from '../core/model/factories';
-import { listShapes } from '../core/shapes/registry';
+import { getShape, listShapes } from '../core/shapes/registry';
 import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
 import '../core/shapes/flow';
 import type { ShapeDef } from '../core/shapes/types';
@@ -109,6 +109,11 @@ function insertShapeAtCenter(def: ShapeDef): void {
     ],
     label: `插入${def.label}`,
   });
+}
+
+/** 与命令面板 insert:text 同效：画布中心插入文本节点（ToolRail 文本按钮入口） */
+export function insertTextAtCenter(): void {
+  insertShapeAtCenter(getShape('text'));
 }
 
 /** image 节点必须带 dataUrl（同 ShapeLibrary 不出现在库中的原因）：走 insertImageFile 既有文件选择路径 */

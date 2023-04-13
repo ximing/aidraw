@@ -189,6 +189,9 @@ export function handleKeyDown(e: KeyboardEvent): void {
       return;
     }
     case 'escape': {
+      // ToolRail 抓手开关（spaceDown 可由点击置位）：Esc 退出；
+      // 物理按住 Space 时 repeat keydown 立即重新置位，原键盘路径无行为差异
+      if (store.spaceDown) store.setSpaceDown(false);
       // 速查浮层优先：第一次 Esc 只关浮层，不清选区/编辑态
       if (store.helpOpen) {
         store.setHelpOpen(false);
