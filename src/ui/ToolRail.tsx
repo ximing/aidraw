@@ -1,5 +1,13 @@
 import { useRef } from 'react';
-import { Hand, Image as ImageIcon, MousePointer2, Paintbrush, Type } from 'lucide-react';
+import {
+  Hand,
+  Image as ImageIcon,
+  MousePointer2,
+  Paintbrush,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Type,
+} from 'lucide-react';
 import { useEditorStore } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { pickStyle } from '../core/model/style';
@@ -17,7 +25,13 @@ import type { Edge, ShapeNode } from '../core/model/types';
  * - 图片：隐藏 file input → insertImageFile（与 TopBar 同效）
  * - 格式刷：与 TopBar 同一逻辑（单选吸取 stylePick，再点取消）
  */
-export function ToolRail() {
+export interface ToolRailProps {
+  /** 形状库整体折叠态（App 持有）；底部 chevron 切换 */
+  libraryCollapsed?: boolean;
+  onToggleLibrary?: () => void;
+}
+
+export function ToolRail({ libraryCollapsed = false, onToggleLibrary }: ToolRailProps) {
   const tool = useEditorStore((s) => s.tool);
   const setTool = useEditorStore((s) => s.setTool);
   const spaceDown = useEditorStore((s) => s.spaceDown);
@@ -99,6 +113,18 @@ export function ToolRail() {
           else if (brushSource) setTool({ name: 'stylePick', style: pickStyle(brushSource) });
         }}
       />
+      {onToggleLibrary && (
+        <div className="mt-auto">
+          <IconButton
+            icon={libraryCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            label={libraryCollapsed ? '展开形状库' : '折叠形状库'}
+            testid="rail-toggle-library"
+            tooltipSide="right"
+            active={libraryCollapsed}
+            onClick={onToggleLibrary}
+          />
+        </div>
+      )}
       <input
         ref={imageRef}
         type="file"

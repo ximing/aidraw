@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Canvas } from './canvas/Canvas';
 import { CommandPalette } from './ui/CommandPalette';
 import { ContextMenu } from './ui/ContextMenu';
@@ -18,11 +19,15 @@ import { useContextMenu } from './hooks/useContextMenu';
 function App() {
   useKeyboard();
   const contextMenu = useContextMenu();
+  const [libraryCollapsed, setLibraryCollapsed] = useState(false);
   return (
     <div className="flex h-screen w-screen overflow-hidden">
       <ErrorBoundary>
-        <ToolRail />
-        <ShapeLibrary />
+        <ToolRail
+          libraryCollapsed={libraryCollapsed}
+          onToggleLibrary={() => setLibraryCollapsed((v) => !v)}
+        />
+        <ShapeLibrary collapsed={libraryCollapsed} />
         <div className="flex h-full min-w-0 flex-1 flex-col">
           <TopBar />
           <div className="flex" style={{ height: RULER_SIZE }}>
