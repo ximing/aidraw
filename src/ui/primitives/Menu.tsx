@@ -61,13 +61,15 @@ export interface MenuItemProps {
   trailing?: ReactNode;
 }
 
-/** 单个菜单项：高 28px；danger 用 --danger；disabled 灰态且不触发；含 children 的项点击不触发选择 */
+/** 单个菜单项：高 28px；danger 用 --danger；disabled 灰态且不触发；含 children 的项点击不触发选择。
+ *  data-testid 取 item.id，消费方（如 TopBar 文件菜单）可凭 id 稳定定位 */
 export function MenuItem({ item, onSelect, onClose, trailing }: MenuItemProps) {
   const hasChildren = item.children !== undefined && item.children.length > 0;
   return (
     <button
       type="button"
       role="menuitem"
+      data-testid={item.id}
       data-menu-item={item.id}
       disabled={item.disabled}
       onClick={() => {

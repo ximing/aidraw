@@ -29,6 +29,7 @@ describe('Menu', () => {
     expect(menu.className).toContain('menu-pop');
     const copy = screen.getByText('复制').closest('button')!;
     expect(copy.dataset.menuItem).toBe('copy');
+    expect(copy.getAttribute('data-testid')).toBe('copy');
     expect(copy.className).toContain('h-7');
     expect(screen.getByText('粘贴')).not.toBeNull();
     expect(screen.getByText('删除')).not.toBeNull();
