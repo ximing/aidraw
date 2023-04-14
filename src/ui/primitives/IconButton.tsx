@@ -7,7 +7,12 @@ export interface IconButtonProps {
   label: string;
   onClick?: () => void;
   disabled?: boolean;
+  /** toggle 语义：传入（含 false）即输出 aria-pressed；不传 = 纯动作按钮，不输出 */
   active?: boolean;
+  /** 菜单/弹窗触发器语义：透传 aria-haspopup */
+  haspopup?: 'menu' | 'dialog' | 'true';
+  /** 配合 haspopup：透传 aria-expanded（不传则不输出） */
+  expanded?: boolean;
   size?: 'md' | 'lg';
   testid?: string;
   title?: string;
@@ -29,7 +34,9 @@ export function IconButton({
   label,
   onClick,
   disabled = false,
-  active = false,
+  active,
+  haspopup,
+  expanded,
   size = 'md',
   testid,
   title,
@@ -41,7 +48,7 @@ export function IconButton({
     'inline-flex items-center justify-center rounded-[var(--radius-m)]',
     'transition-colors duration-[var(--anim-fast)]',
     SIZE_CLASS[size],
-    active ? 'bg-[var(--sidebar-active)]' : 'hover:bg-[var(--hover-bg)]',
+    active === true ? 'bg-[var(--sidebar-active)]' : 'hover:bg-[var(--hover-bg)]',
     disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
   ].join(' ');
 
@@ -51,7 +58,9 @@ export function IconButton({
         type="button"
         className={className}
         aria-label={label}
-        aria-pressed={active}
+        aria-pressed={active === undefined ? undefined : active}
+        aria-haspopup={haspopup}
+        aria-expanded={expanded}
         data-testid={testid}
         disabled={disabled}
         title={tooltipOpen ? undefined : (title ?? label)}

@@ -9,10 +9,10 @@ import { PropertiesPanel } from './ui/PropertiesPanel';
 import { Ruler, RULER_SIZE } from './ui/Ruler';
 import { ShapeLibrary } from './ui/ShapeLibrary';
 import { ShortcutHelp } from './ui/ShortcutHelp';
+import { StatusBar } from './ui/StatusBar';
 import { TextEditOverlay } from './ui/TextEditOverlay';
 import { ToolRail } from './ui/ToolRail';
 import { TopBar } from './ui/TopBar';
-import { ZoomControls } from './ui/ZoomControls';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useContextMenu } from './hooks/useContextMenu';
 
@@ -55,10 +55,10 @@ function App() {
               <Canvas onContextMenu={contextMenu.open} />
               <TextEditOverlay />
               <ContextMenu menu={contextMenu.menu} onClose={contextMenu.close} />
-              <ZoomControls />
             </div>
           </div>
           <PageTabs />
+          <StatusBar />
         </div>
         <PropertiesPanel />
         <CommandPalette />

@@ -32,9 +32,21 @@ describe('IconButton', () => {
     expect(screen.getByTestId('sel').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('非 active 态 aria-pressed=false', () => {
-    render(<IconButton icon={<svg />} label="选择" testid="sel" />);
+  it('active=false 时输出 aria-pressed=false（显式 toggle）', () => {
+    render(<IconButton icon={<svg />} label="选择" testid="sel" active={false} />);
     expect(screen.getByTestId('sel').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('未传 active 时不输出 aria-pressed（纯动作按钮不误报 toggle）', () => {
+    render(<IconButton icon={<svg />} label="删除" testid="del" />);
+    expect(screen.getByTestId('del').getAttribute('aria-pressed')).toBeNull();
+  });
+
+  it('haspopup/expanded 透传 aria-haspopup/aria-expanded', () => {
+    render(<IconButton icon={<svg />} label="文件" testid="file" haspopup="menu" expanded={false} />);
+    const btn = screen.getByTestId('file');
+    expect(btn.getAttribute('aria-haspopup')).toBe('menu');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('hover 400ms 后显示 tooltip（fake timers）', () => {

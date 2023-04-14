@@ -99,7 +99,8 @@ export function TopBar() {
           icon={<Download size={16} />}
           label="文件"
           testid="file-menu-button"
-          active={menuOpen}
+          haspopup="menu"
+          expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
         />
         {menuOpen && (

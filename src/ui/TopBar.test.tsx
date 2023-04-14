@@ -82,6 +82,18 @@ describe('TopBar', () => {
     expect((screen.getByTestId('redo-button') as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('文件菜单按钮：aria-haspopup=menu + aria-expanded 跟随开合，无 aria-pressed', () => {
+    render(<TopBar />);
+    const btn = screen.getByTestId('file-menu-button');
+    expect(btn.getAttribute('aria-haspopup')).toBe('menu');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(btn.getAttribute('aria-pressed')).toBeNull();
+    fireEvent.click(btn);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('文件菜单：点击按钮展开 5 项（testid 保留），backdrop 点击关闭', () => {
     render(<TopBar />);
     expect(screen.queryByTestId('file-menu')).toBeNull();

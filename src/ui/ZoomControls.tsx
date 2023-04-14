@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useEditorStore } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { nodeBBox, unionBBox, type BBox } from '../core/geometry/bbox';
@@ -13,19 +13,18 @@ const itemClass =
   'flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-xs whitespace-nowrap hover:bg-[var(--hover-bg)]';
 
 /**
- * 右下角缩放控件：- / {zoom%}（菜单：50/100/200/400/适应屏幕）/ +。
+ * 缩放控件（底栏栏内组件）：- / {zoom%}（菜单：50/100/200/400/适应屏幕）/ +。
  * 缩放围绕画布中心（zoomAtPoint）；适应屏幕 = fitViewport(全内容 unionBBox)。
- * 视口尺寸取父容器（画布区）矩形——控件须挂载在画布容器的 relative  div 内。
+ * 视口尺寸取画布元素（data-testid="canvas"）矩形——与控件挂载位置无关。
  */
 export function ZoomControls() {
   const state = useEditorStore((s) => s.state);
   const viewport = useEditorStore((s) => s.viewport);
   const setViewport = useEditorStore((s) => s.setViewport);
-  const rootRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const viewSize = () => {
-    const r = rootRef.current?.parentElement?.getBoundingClientRect();
+    const r = document.querySelector('[data-testid="canvas"]')?.getBoundingClientRect();
     return r ? { width: r.width, height: r.height } : null;
   };
 
@@ -54,7 +53,7 @@ export function ZoomControls() {
     setMenuOpen(false);
   };
 
-  // 菜单打开时点击外部关闭（控件根已 stopPropagation，这里只接收外部点击）
+  // 菜单打开时点击任意处关闭（% 按钮自身的 toggle 与之等效，不冲突）
   useEffect(() => {
     if (!menuOpen) return;
     const close = () => setMenuOpen(false);
@@ -63,13 +62,7 @@ export function ZoomControls() {
   }, [menuOpen]);
 
   return (
-    <div
-      ref={rootRef}
-      data-testid="zoom-controls"
-      className="absolute right-3 bottom-3 z-10 flex items-center gap-0.5 rounded-lg border px-1 py-0.5 shadow-lg"
-      style={{ background: 'var(--panel-bg)', borderColor: 'var(--panel-border)' }}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
+    <div data-testid="zoom-controls" className="flex items-center gap-0.5">
       <button type="button" data-testid="zoom-out" title="缩小" aria-label="缩小" onClick={() => zoomBy(1 / ZOOM_STEP)} className={btnClass}>
         −
       </button>
