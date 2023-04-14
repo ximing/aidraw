@@ -68,6 +68,41 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('zoom-fit')).not.toBeNull();
   });
 
+  it('真实指针序列（pointerdown→click）点 preset：缩放生效且菜单关闭', () => {
+    // zoomBy 需要画布元素提供视口尺寸；happy-dom 下补一个桩（rect 全 0 即可，zoom 因子不受影响）
+    render(
+      <>
+        <div data-testid="canvas" />
+        <StatusBar />
+      </>,
+    );
+    fireEvent.click(screen.getByTestId('zoom-menu'));
+    const preset = screen.getByTestId('zoom-preset-200');
+    // 真实浏览器中 click 之前必发 pointerdown；window 级关闭监听不得抢先卸载菜单
+    fireEvent.pointerDown(preset);
+    fireEvent.click(preset);
+    expect(useEditorStore.getState().viewport.zoom).toBe(2);
+    expect(screen.queryByTestId('zoom-preset-200')).toBeNull();
+  });
+
+  it('真实指针序列再点 % 按钮：菜单关闭（而非关了又开）', () => {
+    render(<StatusBar />);
+    const menuBtn = screen.getByTestId('zoom-menu');
+    fireEvent.click(menuBtn);
+    expect(screen.getByTestId('zoom-fit')).not.toBeNull();
+    fireEvent.pointerDown(menuBtn);
+    fireEvent.click(menuBtn);
+    expect(screen.queryByTestId('zoom-fit')).toBeNull();
+  });
+
+  it('点击菜单外部（window pointerdown）关闭菜单', () => {
+    render(<StatusBar />);
+    fireEvent.click(screen.getByTestId('zoom-menu'));
+    expect(screen.getByTestId('zoom-fit')).not.toBeNull();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId('zoom-fit')).toBeNull();
+  });
+
   it('网格吸附开关：aria-pressed 跟随 snapToGrid，点击翻转 store', () => {
     render(<StatusBar />);
     const btn = screen.getByTestId('snap-to-grid-toggle');

@@ -62,7 +62,13 @@ export function ZoomControls() {
   }, [menuOpen]);
 
   return (
-    <div data-testid="zoom-controls" className="flex items-center gap-0.5">
+    // 根节点拦 pointerdown：window 级"点击外部关菜单"监听只接收控件外的点击，
+    // 否则菜单内 preset/fit 会在 click 派发前被卸载，onClick 永远不触发
+    <div
+      data-testid="zoom-controls"
+      className="flex items-center gap-0.5"
+      onPointerDown={(e) => e.stopPropagation()}
+    >
       <button type="button" data-testid="zoom-out" title="缩小" aria-label="缩小" onClick={() => zoomBy(1 / ZOOM_STEP)} className={btnClass}>
         −
       </button>
