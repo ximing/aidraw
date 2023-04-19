@@ -76,12 +76,7 @@ export function CommandPalette() {
         data-testid="command-palette"
         role="dialog"
         aria-label="命令面板"
-        className="absolute left-1/2 top-16 w-[420px] -translate-x-1/2 overflow-hidden rounded-lg border shadow-xl"
-        style={{
-          background: 'var(--panel-bg)',
-          borderColor: 'var(--panel-border)',
-          color: 'var(--text)',
-        }}
+        className="absolute left-1/2 top-16 w-[420px] -translate-x-1/2 overflow-hidden rounded-[var(--radius-l)] border border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text)] shadow-[var(--shadow-3)]"
         onPointerDown={(e) => e.stopPropagation()}
       >
         <input
@@ -94,12 +89,7 @@ export function CommandPalette() {
             setActive(0);
           }}
           onKeyDown={onKeyDown}
-          className="w-full bg-transparent px-3 py-2 text-sm"
-          style={{
-            color: 'var(--text)',
-            outline: 'none',
-            borderBottom: '1px solid var(--panel-border)',
-          }}
+          className="w-full border-b border-[var(--panel-border)] bg-transparent px-3 py-2 text-sm text-[var(--text)] outline-none"
         />
         <div ref={listRef} data-testid="command-palette-list" className="max-h-[320px] overflow-y-auto py-1">
           {filtered.map((c, i) => (
@@ -113,10 +103,10 @@ export function CommandPalette() {
               onPointerDown={(e) => e.preventDefault()}
               onPointerEnter={() => setActive(i)}
               onClick={() => runCommand(c)}
-              className={`flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-xs disabled:cursor-default disabled:opacity-40${
+              // 列表项视觉与 primitives/MenuItem 对齐：h-7、px-3、hover/active 同走 --hover-bg
+              className={`flex h-7 w-full cursor-pointer items-center px-3 text-left text-xs disabled:cursor-default disabled:opacity-40${
                 i === activeIndex ? ' bg-[var(--hover-bg)]' : ' bg-transparent'
               }`}
-              style={{ color: 'var(--text)' }}
             >
               {c.title}
             </button>
