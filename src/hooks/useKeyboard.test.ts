@@ -278,6 +278,16 @@ describe('handleKeyDown', () => {
     expect(useEditorStore.getState().helpOpen).toBe(false);
   });
 
+  it('帮助/面板互斥：Cmd+K 开面板即关速查，? 开速查即关面板', () => {
+    useEditorStore.setState({ helpOpen: true, paletteOpen: false });
+    press({ key: 'k', metaKey: true });
+    expect(useEditorStore.getState().paletteOpen).toBe(true);
+    expect(useEditorStore.getState().helpOpen).toBe(false);
+    press({ key: '?', shiftKey: true });
+    expect(useEditorStore.getState().helpOpen).toBe(true);
+    expect(useEditorStore.getState().paletteOpen).toBe(false);
+  });
+
   it('Cmd+O 切换 drawerOpen 开关', () => {
     useEditorStore.setState({ drawerOpen: false });
     press({ key: 'o', metaKey: true });
@@ -366,5 +376,24 @@ describe('Space 抓手开关', () => {
     div.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
     expect(useEditorStore.getState().spaceDown).toBe(false);
     div.remove();
+  });
+
+  it('带修饰键的 Space（Ctrl/Cmd/Alt）豁免：不置 spaceDown 也不 preventDefault', () => {
+    expect(spaceDown({ ctrlKey: true })).toBe(true); // 返回 true = 未取消默认行为
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(spaceDown({ metaKey: true })).toBe(true);
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(spaceDown({ altKey: true })).toBe(true);
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+  });
+
+  it('速查浮层打开时 Space 短路：不置 spaceDown', () => {
+    useEditorStore.setState({ helpOpen: true });
+    spaceDown();
+    expect(useEditorStore.getState().spaceDown).toBe(false);
+    useEditorStore.setState({ helpOpen: false });
+    spaceDown();
+    expect(useEditorStore.getState().spaceDown).toBe(true);
+    spaceUp();
   });
 });

@@ -396,6 +396,12 @@ describe('边选中与文本编辑', () => {
     expect(handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'canvas' }))).toEqual({});
   });
 
+  it('stylePick 态双击节点 → 守卫返回空，不进编辑', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1')]);
+    const ctx = ctxWith(state, { name: 'stylePick', style: { fill: '#f00' } });
+    expect(handleDoubleClick(ctx, evt(5, 5, { kind: 'node', id: 'n1' }))).toEqual({});
+  });
+
   it('pointerdown 在节点上 → 清除编辑态（setEditing: null）', () => {
     const state = makeState([createNode('rect', 0, 0, 'n1')]);
     const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));

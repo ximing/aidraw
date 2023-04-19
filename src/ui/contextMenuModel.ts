@@ -3,6 +3,7 @@ import { currentPage } from '../core/state/initial';
 import { createId } from '../core/model/factories';
 import type { LineStyle, ShapeNode } from '../core/model/types';
 import type { Step } from '../core/state/transaction';
+import type { HitTarget } from '../interactions/machine';
 import { alignNodes, distributeNodes, type AlignMode } from '../core/geometry/align';
 import {
   serializeSelection,
@@ -26,6 +27,26 @@ export interface MenuBuildContext {
   canPaste: boolean;
   isGrouped: boolean;
   multiCount: number;
+}
+
+/**
+ * 右键命中归一：waypoint/段中点/端点 handle 归到所属边；anchor 归到所属节点；
+ * resize/rotate handle 不携带节点 id（只随选中节点渲染），归到当前选中节点。
+ */
+export function normalizeMenuTarget(raw: HitTarget, selectedNodeId: string | null): HitTarget {
+  switch (raw.kind) {
+    case 'waypoint':
+    case 'edgeMid':
+    case 'edgeEndpoint':
+      return { kind: 'edge', id: raw.edgeId };
+    case 'anchor':
+      return { kind: 'node', id: raw.nodeId };
+    case 'handle':
+    case 'rotateHandle':
+      return selectedNodeId ? { kind: 'node', id: selectedNodeId } : { kind: 'canvas' };
+    default:
+      return raw;
+  }
 }
 
 // ---- 动作：全部复用 useKeyboard / PropertiesPanel 的既有 dispatch 组合 ----

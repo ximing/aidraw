@@ -17,6 +17,8 @@ import {
   type HitTarget,
   type PointerEvt,
 } from '../interactions/machine';
+import { normalizeMenuTarget } from '../ui/contextMenuModel';
+import { canvasCursor } from './cursor';
 import { GridBackground } from './GridBackground';
 import { NodeView } from './NodeView';
 import { EdgeView } from './EdgeView';
@@ -184,12 +186,10 @@ export function Canvas({
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     if (!onContextMenu) return;
-    // 与 pointerup/dblclick 同理：按坐标重新命中；waypoint/段中点/端点 handle 归一到所属边
+    // 与 pointerup/dblclick 同理：按坐标重新命中；waypoint/段中点/端点归一到所属边，
+    // anchor 归到所属节点，resize/rotate handle 归到当前选中节点（统一走节点菜单）
     const raw = resolveHitAt(document.elementFromPoint(e.clientX, e.clientY));
-    const target: HitTarget =
-      raw.kind === 'waypoint' || raw.kind === 'edgeMid' || raw.kind === 'edgeEndpoint'
-        ? { kind: 'edge', id: raw.edgeId }
-        : raw;
+    const target: HitTarget = normalizeMenuTarget(raw, state.selection.nodeIds[0] ?? null);
     // 命中节点/边且不在选区内：先选中（与左键 pointerdown 同语义，节点按组扩展）
     if (target.kind === 'node' && !state.selection.nodeIds.includes(target.id)) {
       dispatch({
@@ -244,9 +244,8 @@ export function Canvas({
   };
 
   const page = currentPage(state);
-  // 抓手光标优先级最高：panning 中 grabbing，按住 Space 待抓 grab
-  const cursor =
-    tool.name === 'panning' ? 'grabbing' : spaceDown ? 'grab' : tool.name === 'stylePick' ? 'copy' : undefined;
+  // 抓手光标优先级最高：panning 中 grabbing，idle 态按住 Space 待抓 grab
+  const cursor = canvasCursor(tool, spaceDown);
   const connecting = tool.name === 'connecting' ? tool : null;
   const connectingFrom = connecting ? page.nodes[connecting.sourceNodeId] : undefined;
   const connectingStart = connectingFrom

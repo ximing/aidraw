@@ -116,8 +116,14 @@ export function DocDrawer() {
   };
 
   const switchTo = async (id: string) => {
-    if (id !== currentId) await openDocument(id);
-    setOpen(false);
+    if (id === currentId) {
+      setOpen(false);
+      return;
+    }
+    // 打开失败（不存在/数据损坏）保持抽屉，便于用户改选其他文档
+    const ok = await openDocument(id);
+    if (ok) setOpen(false);
+    else console.warn('[aidraw] 打开文档失败，抽屉保持打开:', id);
   };
 
   const commitRename = async (meta: DocMeta, name: string) => {

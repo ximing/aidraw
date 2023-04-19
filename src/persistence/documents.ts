@@ -36,13 +36,12 @@ export async function listDocuments(): Promise<DocMeta[]> {
   return all.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-/** 新建文档：写 docs + meta 双表，返回新 id。 */
+/** 新建文档：写 docs + meta 双表，返回新 id。入参 doc 不被修改（spread 覆写 name）。 */
 export async function createDocument(name: string, doc: DiagramDoc): Promise<string> {
   const id = createId();
-  doc.name = name;
   const now = nextTimestamp();
   await db.transaction('rw', db.docs, db.meta, async () => {
-    await db.docs.put({ id, doc, updatedAt: now });
+    await db.docs.put({ id, doc: { ...doc, name }, updatedAt: now });
     await db.meta.put({ id, name, updatedAt: now });
   });
   return id;

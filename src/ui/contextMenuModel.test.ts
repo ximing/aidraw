@@ -1,5 +1,30 @@
 import { describe, it, expect } from 'vitest';
-import { buildMenu } from './contextMenuModel';
+import { buildMenu, normalizeMenuTarget } from './contextMenuModel';
+
+describe('normalizeMenuTarget', () => {
+  it('右键锚点 → 所属节点的节点菜单', () => {
+    expect(normalizeMenuTarget({ kind: 'anchor', nodeId: 'n1', anchor: 'right' }, null))
+      .toEqual({ kind: 'node', id: 'n1' });
+  });
+  it('右键 resize/rotate handle → 当前选中节点的节点菜单；无选中归画布', () => {
+    expect(normalizeMenuTarget({ kind: 'handle', handle: 'se' }, 'n1'))
+      .toEqual({ kind: 'node', id: 'n1' });
+    expect(normalizeMenuTarget({ kind: 'rotateHandle' }, 'n2'))
+      .toEqual({ kind: 'node', id: 'n2' });
+    expect(normalizeMenuTarget({ kind: 'handle', handle: 'se' }, null))
+      .toEqual({ kind: 'canvas' });
+  });
+  it('waypoint/段中点/端点 → 所属边；节点/边/画布原样通过', () => {
+    expect(normalizeMenuTarget({ kind: 'waypoint', edgeId: 'e1', index: 0 }, null))
+      .toEqual({ kind: 'edge', id: 'e1' });
+    expect(normalizeMenuTarget({ kind: 'edgeMid', edgeId: 'e1', index: 1 }, null))
+      .toEqual({ kind: 'edge', id: 'e1' });
+    expect(normalizeMenuTarget({ kind: 'edgeEndpoint', edgeId: 'e1', end: 'source' }, null))
+      .toEqual({ kind: 'edge', id: 'e1' });
+    expect(normalizeMenuTarget({ kind: 'node', id: 'n9' }, null)).toEqual({ kind: 'node', id: 'n9' });
+    expect(normalizeMenuTarget({ kind: 'canvas' }, null)).toEqual({ kind: 'canvas' });
+  });
+});
 
 describe('buildMenu', () => {
   it('节点菜单含层级与组合项', () => {

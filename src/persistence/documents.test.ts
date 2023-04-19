@@ -38,6 +38,13 @@ describe('documents', () => {
     expect((await db.docs.get(b))?.doc.name).toBe('B');
   });
 
+  it('createDocument 不修改入参对象（spread 覆写 name）', async () => {
+    const doc = createDoc('Original');
+    const id = await createDocument('Renamed', doc);
+    expect(doc.name).toBe('Original');
+    expect((await db.docs.get(id))?.doc.name).toBe('Renamed');
+  });
+
   it('openDocument 切换并记录 currentDocId;损坏返回 false', async () => {
     const id = await createDocument('X', createDoc('X'));
     expect(await openDocument(id)).toBe(true);

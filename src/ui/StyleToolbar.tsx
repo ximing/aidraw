@@ -78,6 +78,8 @@ export function StyleToolbar({
   // 闭包内 currentFontSize 仍是旧值，须以 ref 挡住同一窗口内的重复提交。
   // （选区变化时父组件以 key 重挂载本组件，ref 随之重置）
   const committedFs = useRef<number | null>(null);
+  // Escape 回滚标记：Escape 丢弃草稿后 blur，onBlur 据此跳过提交
+  const discardFs = useRef(false);
 
   // 恒等提交必须跳过：applyTextStyle 恒返新数组，等值 patch 也会留下垃圾历史条目
   const tryApplyFontSize = (raw: string) => {
@@ -141,11 +143,22 @@ export function StyleToolbar({
           setFsDraft(v);
           tryApplyFontSize(v); // 合法且非恒等值即时生效（乐观 dispatch），回显始终用草稿
         }}
-        onBlur={(e) => commitFontSize(e.target.value)}
+        onBlur={(e) => {
+          if (discardFs.current) {
+            discardFs.current = false;
+            return;
+          }
+          commitFontSize(e.target.value);
+        }}
         onKeyDown={(e) => {
           e.stopPropagation(); // 避免触发全局快捷键（M6）
           if (e.key === 'Enter') {
             commitFontSize(e.currentTarget.value);
+            e.currentTarget.blur();
+          } else if (e.key === 'Escape') {
+            // 回滚草稿（不提交）并退出输入框
+            discardFs.current = true;
+            setFsDraft(null);
             e.currentTarget.blur();
           }
         }}

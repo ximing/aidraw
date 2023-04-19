@@ -46,7 +46,7 @@ const GROUPS: HelpGroup[] = [
     rows: [
       { action: '编辑节点文本', keys: '双击节点' },
       { action: '编辑边标签', keys: '双击边' },
-      { action: '退出编辑 / 清空选区', keys: 'Esc' },
+      { action: '退出格式刷 / 退出编辑 / 清空选区', keys: 'Esc' },
     ],
   },
 ];

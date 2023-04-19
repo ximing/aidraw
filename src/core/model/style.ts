@@ -18,7 +18,9 @@ export function pickStyle(n: ShapeNode | Edge): Partial<ShapeNode & Edge> {
   const keys: readonly string[] = 'source' in n ? EDGE_STYLE_KEYS : NODE_STYLE_KEYS;
   const src = n as unknown as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  for (const k of keys) out[k] = src[k];
+  // undefined 守卫：缺字段实体（如旧数据无 fontSize）不产出 undefined 键，
+  // 避免刷样式时把 undefined 写进目标节点
+  for (const k of keys) if (src[k] !== undefined) out[k] = src[k];
   return out as Partial<ShapeNode & Edge>;
 }
 

@@ -195,6 +195,8 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
 }
 
 export function handleDoubleClick(ctx: MachineContext, evt: PointerEvt): MachineResult {
+  // 格式刷激活态：双击不进入文本编辑（与单击应用样式区分开，避免误进编辑）
+  if (ctx.tool.name === 'stylePick') return {};
   // 节点/边编辑互斥：进入一方即清另一方
   if (evt.target.kind === 'node') return { setEditing: evt.target.id, setEditingEdge: null };
   if (evt.target.kind === 'edge') return { setEditing: null, setEditingEdge: evt.target.id };

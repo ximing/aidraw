@@ -84,6 +84,10 @@ export function handleKeyDown(e: KeyboardEvent): void {
   // Space 抓手：非输入目标才拦截（preventDefault 阻断页面滚动；重复 keydown 幂等）；
   // 输入框/contentEditable 内保留默认空格输入
   if (e.code === 'Space') {
+    // 修饰键豁免：Ctrl/Cmd/Alt+Space 留给系统与浏览器（输入法切换、窗口菜单等）
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // 速查浮层打开时短路：浮层无画布交互，Space 不应进入抓手
+    if (useEditorStore.getState().helpOpen) return;
     if (!isEditableTarget(e.target)) {
       e.preventDefault();
       useEditorStore.getState().setSpaceDown(true);
@@ -146,7 +150,9 @@ export function handleKeyDown(e: KeyboardEvent): void {
     case 'palette': {
       // Cmd+K 打开命令面板；preventDefault 拦截浏览器书签栏聚焦（Chrome 默认行为）
       e.preventDefault();
+      // 面板/速查互斥：开面板即关速查浮层
       store.setPaletteOpen(true);
+      store.setHelpOpen(false);
       return;
     }
     case 'docDrawer': {
@@ -156,9 +162,11 @@ export function handleKeyDown(e: KeyboardEvent): void {
       return;
     }
     case 'help': {
-      // ? 切换速查浮层
+      // ? 切换速查浮层；面板/速查互斥：开速查即关命令面板
       e.preventDefault();
-      store.setHelpOpen(!store.helpOpen);
+      const next = !store.helpOpen;
+      store.setHelpOpen(next);
+      if (next) store.setPaletteOpen(false);
       return;
     }
     case 'selectAll': {

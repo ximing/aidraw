@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { NODE_STYLE_KEYS, EDGE_STYLE_KEYS, pickStyle, filterStyle, applyStyleSteps } from './style';
 import { createNode, createEdge } from './factories';
+import type { ShapeNode } from './types';
 
 describe('样式键表', () => {
   it('节点四键 / 边六键', () => {
@@ -25,6 +26,15 @@ describe('pickStyle', () => {
       arrowEnd: true,
       lineStyle: 'orthogonal',
     });
+  });
+
+  it('缺字段实体 pick 不含 undefined 键', () => {
+    // 旧数据可能缺 fontSize 等样式字段：pick 结果不得携带 undefined（防刷入目标节点）
+    const partial: Partial<ShapeNode> = { ...createNode('rect', 0, 0, 'n1') };
+    delete partial.fontSize;
+    const s = pickStyle(partial as ShapeNode) as Record<string, unknown>;
+    expect('fontSize' in s).toBe(false);
+    expect(s).toEqual({ fill: '#ffffff', stroke: '#1e1e1e', strokeWidth: 2 });
   });
 
   it('pickStyle 不复制 id/位置/文本/标签', () => {
