@@ -137,3 +137,27 @@ describe('PropertiesPanel 边模式', () => {
     expect(edge().strokeWidth).toBe(4);
   });
 });
+
+describe('PropertiesPanel image 节点', () => {
+  function seedImageSelection(): EditorState {
+    const page = createPage('P1', pid);
+    const n = createNode('image', 10, 20, 'img1');
+    page.nodes[n.id] = n;
+    page.nodeOrder.push(n.id);
+    return { doc: { version: DOC_VERSION, name: 'test', pages: [page] }, selection: { nodeIds: ['img1'], edgeIds: [] }, meta: { currentPageId: pid } };
+  }
+
+  it('隐藏填充/描边 Row（无颜色控件），其余 section 保留', () => {
+    act(() => {
+      useEditorStore.setState({ state: seedImageSelection(), past: [], future: [], transient: null });
+    });
+    expect(container.querySelector('input[type="color"]')).toBeNull();
+    expect(container.textContent).not.toContain('填充');
+    expect(container.textContent).not.toContain('描边');
+    // 位置尺寸/文字/角度 section 仍在
+    expect(container.textContent).toContain('位置尺寸');
+    expect(container.textContent).toContain('字号');
+    expect(container.textContent).toContain('角度');
+    expect(container.querySelector('input[inputmode="decimal"]')).not.toBeNull();
+  });
+});

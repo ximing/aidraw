@@ -3,6 +3,7 @@ import { useEditorStore } from '../store/editorStore';
 import type { Edge, LineStyle, ShapeNode } from '../core/model/types';
 import { alignNodes, distributeNodes, type AlignMode, type NodeUpdate } from '../core/geometry/align';
 import { normalizeAngle } from '../core/model/factories';
+import { Panel, SectionTitle } from './primitives/Panel';
 import {
   ColorInput,
   NumberInput,
@@ -38,9 +39,11 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
   const update = (attrs: NodeAttrs) =>
     dispatch({ steps: [{ kind: 'updateNode', pageId, id: node.id, attrs }], label: '修改属性' });
 
+  const isImage = node.type === 'image';
+
   return (
     <>
-      <div className="px-3 pt-2 pb-1 text-xs font-medium opacity-70">属性</div>
+      <SectionTitle>位置尺寸</SectionTitle>
       <Row label="位置">
         <NumberInput value={node.x} onValue={(n) => update({ x: n })} />
         <NumberInput value={node.y} onValue={(n) => update({ y: n })} />
@@ -49,17 +52,20 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
         <NumberInput value={node.width} onValue={(n) => update({ width: n })} />
         <NumberInput value={node.height} onValue={(n) => update({ height: n })} />
       </Row>
-      <Row label="角度">
-        {/* 任意有限数均归一到 [0,360)；NaN/Infinity 由 NumberInput 拒绝 */}
-        <NumberInput value={node.rotation} onValue={(n) => update({ rotation: normalizeAngle(n) })} />
-      </Row>
-      <Row label="填充">
-        <ColorInput value={node.fill} onValue={(v) => update({ fill: v })} />
-      </Row>
-      <Row label="描边">
-        <ColorInput value={node.stroke} onValue={(v) => update({ stroke: v })} />
-        <NumberInput value={node.strokeWidth} onValue={(n) => update({ strokeWidth: n })} />
-      </Row>
+      {/* image 节点无填充/描边概念：整个外观 section 隐藏 */}
+      {!isImage && (
+        <>
+          <SectionTitle>外观</SectionTitle>
+          <Row label="填充">
+            <ColorInput value={node.fill} onValue={(v) => update({ fill: v })} />
+          </Row>
+          <Row label="描边">
+            <ColorInput value={node.stroke} onValue={(v) => update({ stroke: v })} />
+            <NumberInput value={node.strokeWidth} onValue={(n) => update({ strokeWidth: n })} />
+          </Row>
+        </>
+      )}
+      <SectionTitle>文字</SectionTitle>
       <Row label="字号">
         <NumberInput value={node.fontSize} onValue={(n) => update({ fontSize: n })} />
       </Row>
@@ -74,6 +80,11 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
           style={inputStyle}
         />
       </div>
+      <SectionTitle>角度</SectionTitle>
+      <Row label="角度">
+        {/* 任意有限数均归一到 [0,360)；NaN/Infinity 由 NumberInput 拒绝 */}
+        <NumberInput value={node.rotation} onValue={(n) => update({ rotation: normalizeAngle(n) })} />
+      </Row>
     </>
   );
 }
@@ -91,7 +102,7 @@ function SingleEdgeEditor({ edge, pageId }: { edge: Edge; pageId: string }) {
 
   return (
     <>
-      <div className="px-3 pt-2 pb-1 text-xs font-medium opacity-70">边样式</div>
+      <SectionTitle>边样式</SectionTitle>
       <Row label="线型">
         <SelectRow
           value={edge.lineStyle}
@@ -154,7 +165,8 @@ function MultiSelection({ nodes, pageId }: { nodes: ShapeNode[]; pageId: string 
 
   return (
     <>
-      <div className="px-3 pt-2 pb-1 text-xs font-medium opacity-70">已选中 {nodes.length} 个对象</div>
+      <SectionTitle>对齐分布</SectionTitle>
+      <div className="px-3 py-1 text-xs opacity-70">已选中 {nodes.length} 个对象</div>
       <div className="flex flex-wrap gap-1 px-3 py-1">
         {ALIGN_BUTTONS.map(({ mode, label }) => (
           <button key={mode} type="button" data-align={mode} title={label}
@@ -193,10 +205,7 @@ export function PropertiesPanel() {
     : [];
 
   return (
-    <aside
-      className="flex h-full w-[260px] flex-col border-l"
-      style={{ background: 'var(--panel-bg)', borderColor: 'var(--panel-border)', color: 'var(--text)' }}
-    >
+    <Panel>
       {singleNode ? (
         <SingleNodeEditor node={singleNode} pageId={pageId} />
       ) : singleEdge ? (
@@ -206,6 +215,6 @@ export function PropertiesPanel() {
       ) : (
         <div className="px-3 pt-4 text-center text-xs opacity-50">未选中对象</div>
       )}
-    </aside>
+    </Panel>
   );
 }
