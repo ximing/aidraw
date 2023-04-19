@@ -84,7 +84,7 @@ export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
   return (
     <aside
       data-testid="shape-library"
-      className="flex h-full flex-col gap-1 overflow-hidden border-r"
+      className="flex h-full min-w-0 shrink-0 flex-col gap-1 overflow-hidden border-r"
       style={{
         width: collapsed ? 0 : EXPANDED_WIDTH,
         borderRightWidth: collapsed ? 0 : 1,

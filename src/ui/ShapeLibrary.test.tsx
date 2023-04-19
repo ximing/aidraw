@@ -54,4 +54,13 @@ describe('ShapeLibrary', () => {
     rerender(<ShapeLibrary collapsed />);
     expect(screen.getByTestId('shape-library').style.width).toBe('0px');
   });
+
+  it('aside 带 min-w-0：允许 flex item 缩到内容宽度以下（折叠实测为 0 的前提）', () => {
+    // happy-dom 无真实布局，computed 宽度依赖浏览器验收；此处钉住结构前提：
+    // flex item 默认 min-width:auto 会被内层 240px 内容撑住，min-w-0 才能缩到 0
+    render(<ShapeLibrary collapsed />);
+    const aside = screen.getByTestId('shape-library');
+    expect(aside.className).toContain('min-w-0');
+    expect(aside.className).toContain('overflow-hidden');
+  });
 });
