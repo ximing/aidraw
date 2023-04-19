@@ -22,7 +22,7 @@ export interface MenuProps {
 
 /**
  * 菜单面板：消费 contextMenuModel 的 MenuItem 模型。
- * 根元素预留 `menu-pop` 动效类（Task 11 统一挂载 opacity+scale 150ms 动效）。
+ * 根元素挂 `menu-pop` 动效类（index.css：opacity+scale --anim-med ease-out）。
  * Esc（捕获阶段）触发 onClose；定位与点外关闭由消费方负责（fixed/absolute 容器包裹）。
  */
 export function Menu({ items, onSelect, onClose, className, testid }: MenuProps) {
@@ -80,7 +80,7 @@ export function MenuItem({ item, onSelect, onClose, trailing }: MenuItemProps) {
       }}
       className={[
         'flex h-7 w-full cursor-pointer items-center justify-between gap-4 px-3 text-left text-xs whitespace-nowrap',
-        'hover:bg-[var(--hover-bg)]',
+        'transition-colors duration-100 hover:bg-[var(--hover-bg)]',
         'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent',
         item.danger ? 'text-[var(--danger)]' : '',
       ].join(' ')}

@@ -12,6 +12,7 @@
   --hover-bg: rgba(0, 0, 0, 0.05);
   --text: #1e1e1e;
   --danger: #e5484d;
+  --danger-bg: rgba(229, 72, 77, 0.1); /* 崩溃横幅等 danger 系底色 */
 
   /* v0.3 设计 token（spec §3） */
   --sidebar-bg: #2c2c2c; /* Figma 风深色侧栏（亮主题也深色） */
@@ -49,6 +50,7 @@
   --hover-bg: rgba(255, 255, 255, 0.08);
   --text: #e5e5e5;
   --danger: #f2555a;
+  --danger-bg: rgba(242, 85, 90, 0.14);
 
   /* v0.3 设计 token 暗色映射 */
   --sidebar-bg: #2c2c2c; /* 侧栏两主题同为深色 */
@@ -68,5 +70,39 @@
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+
+/* ===== 微动效（v0.3 spec §8；prefers-reduced-motion 已在上方全局关闭） ===== */
+
+/* 菜单/浮层开合：opacity 0→1 + scale 0.96→1（--anim-med ease-out）。
+   弹出方向不同的浮层用内联 transformOrigin 覆盖（如缩放菜单从右下弹出）。
+   注意：动画期间 transform 会覆盖元素自身 transform，含位移定位的元素
+   （如 -translate-x-1/2）须把定位挪到外层包裹，内层再挂 menu-pop。 */
+.menu-pop {
+  transform-origin: top left;
+  animation: menu-pop var(--anim-med) ease-out;
+}
+@keyframes menu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 抽屉滑入：自左侧 translateX(-100%) → 0 */
+.drawer-slide {
+  animation: drawer-slide var(--anim-med) ease-out;
+}
+@keyframes drawer-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
   }
 }

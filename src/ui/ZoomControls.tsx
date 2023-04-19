@@ -8,9 +8,9 @@ const ZOOM_STEP = 1.25;
 const PRESETS = [50, 100, 200, 400] as const;
 
 const btnClass =
-  'flex h-7 cursor-pointer items-center justify-center rounded-md px-2 text-xs text-[var(--text)] hover:bg-[var(--hover-bg)]';
+  'flex h-7 cursor-pointer items-center justify-center rounded-[var(--radius-m)] px-2 text-xs text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)]';
 const itemClass =
-  'flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-xs whitespace-nowrap hover:bg-[var(--hover-bg)]';
+  'flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-xs whitespace-nowrap transition-colors duration-100 hover:bg-[var(--hover-bg)]';
 
 /**
  * 缩放控件（底栏栏内组件）：- / {zoom%}（菜单：50/100/200/400/适应屏幕）/ +。
@@ -87,8 +87,14 @@ export function ZoomControls() {
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-0 bottom-full mb-1 min-w-[120px] rounded-lg border py-1 shadow-lg"
-            style={{ background: 'var(--panel-bg)', borderColor: 'var(--panel-border)', color: 'var(--text)' }}
+            className="menu-pop absolute right-0 bottom-full mb-1 min-w-[120px] rounded-[var(--radius-l)] border py-1 shadow-[var(--shadow-2)]"
+            style={{
+              background: 'var(--panel-bg)',
+              borderColor: 'var(--panel-border)',
+              color: 'var(--text)',
+              // 菜单向上弹出，缩放动效从右下原点展开
+              transformOrigin: 'bottom right',
+            }}
           >
             {PRESETS.map((p) => (
               <button key={p} type="button" data-testid={`zoom-preset-${p}`} onClick={() => zoomTo(p)} className={itemClass}>

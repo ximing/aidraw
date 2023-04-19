@@ -162,7 +162,7 @@ export function DocDrawer() {
         data-testid="doc-drawer"
         role="dialog"
         aria-label="文档"
-        className="absolute bottom-0 left-0 top-0 flex w-72 flex-col border-r border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text)]"
+        className="drawer-slide absolute bottom-0 left-0 top-0 flex w-72 flex-col border-r border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text)] shadow-[var(--shadow-3)]"
       >
         <div className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--panel-border)] px-3">
           <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-medium" title={doc.name}>
@@ -173,7 +173,7 @@ export function DocDrawer() {
             data-testid="doc-drawer-close"
             aria-label="关闭"
             onClick={() => setOpen(false)}
-            className="rounded-[var(--radius-m)] border border-[var(--panel-border)] bg-transparent px-2 py-0.5 text-xs text-[var(--text)] hover:bg-[var(--hover-bg)]"
+            className="rounded-[var(--radius-m)] border border-[var(--panel-border)] bg-transparent px-2 py-0.5 text-xs text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)]"
           >
             ×
           </button>
@@ -191,7 +191,7 @@ export function DocDrawer() {
                 data-testid={`template-${t.id}`}
                 title={`新建${t.name}`}
                 onClick={() => void createFromTemplate(t)}
-                className="flex flex-1 flex-col items-center gap-1 rounded-[var(--radius-l)] border border-[var(--panel-border)] bg-transparent py-2 text-[var(--text)] hover:bg-[var(--hover-bg)]"
+                className="flex flex-1 flex-col items-center gap-1 rounded-[var(--radius-l)] border border-[var(--panel-border)] bg-transparent py-2 text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)]"
               >
                 <TemplateThumb id={t.id} />
                 <span className="text-xs">{t.name}</span>
@@ -215,7 +215,7 @@ export function DocDrawer() {
                 data-doc-id={m.id}
                 aria-current={active}
                 onClick={() => void switchTo(m.id)}
-                className={`group mb-1 flex cursor-pointer items-center gap-1 rounded-[var(--radius-l)] border px-2 py-1.5 text-xs ${
+                className={`group mb-1 flex cursor-pointer items-center gap-1 rounded-[var(--radius-l)] border px-2 py-1.5 text-xs transition-colors duration-100 ${
                   active
                     ? 'border-[var(--accent)] bg-[var(--canvas-bg)]'
                     : 'border-[var(--panel-border)] hover:bg-[var(--hover-bg)]'

@@ -112,6 +112,7 @@ const baseStyle: CSSProperties = {
   background: 'transparent',
   color: 'var(--text)',
   border: '1px solid var(--accent)',
+  borderRadius: 'var(--radius-s)',
   outline: 'none',
   resize: 'none',
   overflow: 'hidden',
@@ -270,6 +271,8 @@ function EdgeLabelEditor({ edge, mid, viewport }: { edge: Edge; mid: Point; view
         padding: 4,
         transform: 'translate(-50%, -50%)',
         background: 'var(--panel-bg)',
+        borderRadius: 'var(--radius-m)',
+        boxShadow: 'var(--shadow-2)',
       }}
     />
   );

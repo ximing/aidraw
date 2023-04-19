@@ -20,7 +20,7 @@ export interface StyleToolbarProps {
 }
 
 const btnBase =
-  'flex h-6 w-6 cursor-pointer items-center justify-center rounded text-xs select-none hover:bg-[var(--hover-bg)]';
+  'flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-s)] text-xs select-none transition-colors duration-100 hover:bg-[var(--hover-bg)]';
 
 function ToolButton({
   label,
@@ -104,7 +104,7 @@ export function StyleToolbar({
       data-style-toolbar
       data-testid="style-toolbar"
       onMouseDown={onRootMouseDown}
-      className="absolute z-20 flex items-center gap-0.5 rounded-lg border px-1 py-0.5 shadow-md"
+      className="absolute z-20 flex items-center gap-0.5 rounded-[var(--radius-l)] border px-1 py-0.5 shadow-[var(--shadow-2)]"
       style={{
         left,
         top,
@@ -149,7 +149,7 @@ export function StyleToolbar({
             e.currentTarget.blur();
           }
         }}
-        className="h-6 w-12 rounded px-1 text-xs outline-none"
+        className="h-6 w-12 rounded-[var(--radius-s)] px-1 text-xs outline-none"
         style={{ background: 'transparent', color: 'var(--text)' }}
       />
       <span className="mx-0.5 h-4 w-px" style={{ background: 'var(--panel-border)' }} />

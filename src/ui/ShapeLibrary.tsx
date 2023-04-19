@@ -30,7 +30,7 @@ function ListItem({ def }: { def: ShapeDef }) {
       data-shape-type={def.type}
       draggable
       onDragStart={(e) => handleDragStart(e, def.type)}
-      className="flex cursor-grab items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-[var(--sidebar-hover)]"
+      className="flex cursor-grab items-center gap-2 rounded-[var(--radius-l)] px-2 py-1.5 text-sm transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
       style={{ border: '1px solid var(--panel-border)' }}
     >
       <ShapeThumb def={def} />
@@ -47,7 +47,7 @@ function IconItem({ def }: { def: ShapeDef }) {
       draggable
       title={def.label}
       onDragStart={(e) => handleDragStart(e, def.type)}
-      className="flex cursor-grab items-center justify-center rounded-lg p-1.5 hover:bg-[var(--sidebar-hover)]"
+      className="flex cursor-grab items-center justify-center rounded-[var(--radius-l)] p-1.5 transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
       style={{ border: '1px solid var(--panel-border)' }}
     >
       <ShapeThumb def={def} />
@@ -105,7 +105,7 @@ export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
                 data-testid={`shape-group-toggle-${group}`}
                 aria-expanded={!groupCollapsed}
                 onClick={() => toggleGroup(group)}
-                className="flex cursor-pointer items-center gap-1 rounded-[var(--radius-s)] px-1 py-0.5 hover:bg-[var(--sidebar-hover)]"
+                className="flex cursor-pointer items-center gap-1 rounded-[var(--radius-s)] px-1 py-0.5 transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
               >
                 {groupCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
                 <span

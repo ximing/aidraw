@@ -103,4 +103,10 @@ describe('ContextMenu', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('滚动（window wheel）关闭菜单', () => {
+    const { onClose } = renderMenu();
+    fireEvent.wheel(window);
+    expect(onClose).toHaveBeenCalled();
+  });
 });

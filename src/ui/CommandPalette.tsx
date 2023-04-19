@@ -72,48 +72,52 @@ export function CommandPalette() {
       className="fixed inset-0 z-50"
       onPointerDown={close}
     >
-      <div
-        data-testid="command-palette"
-        role="dialog"
-        aria-label="命令面板"
-        className="absolute left-1/2 top-16 w-[420px] -translate-x-1/2 overflow-hidden rounded-[var(--radius-l)] border border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text)] shadow-[var(--shadow-3)]"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <input
-          ref={inputRef}
-          data-testid="command-palette-input"
-          value={query}
-          placeholder="输入命令或形状名称…"
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setActive(0);
-          }}
-          onKeyDown={onKeyDown}
-          className="w-full border-b border-[var(--panel-border)] bg-transparent px-3 py-2 text-sm text-[var(--text)] outline-none"
-        />
-        <div ref={listRef} data-testid="command-palette-list" className="max-h-[320px] overflow-y-auto py-1">
-          {filtered.map((c, i) => (
-            <button
-              key={c.id}
-              type="button"
-              data-command-id={c.id}
-              data-active={i === activeIndex}
-              disabled={c.disabled}
-              // 保持 input 焦点：↑↓/Enter 在 hover 后仍可用
-              onPointerDown={(e) => e.preventDefault()}
-              onPointerEnter={() => setActive(i)}
-              onClick={() => runCommand(c)}
-              // 列表项视觉与 primitives/MenuItem 对齐：h-7、px-3、hover/active 同走 --hover-bg
-              className={`flex h-7 w-full cursor-pointer items-center px-3 text-left text-xs disabled:cursor-default disabled:opacity-40${
-                i === activeIndex ? ' bg-[var(--hover-bg)]' : ' bg-transparent'
-              }`}
-            >
-              {c.title}
-            </button>
-          ))}
-          {filtered.length === 0 && (
-            <div className="px-3 py-2 text-xs opacity-50">无匹配命令</div>
-          )}
+      {/* 定位（含 -translate-x-1/2）放外层包裹：menu-pop 动画期间 transform 会覆盖位移 */}
+      <div className="absolute left-1/2 top-16 w-[420px] -translate-x-1/2">
+        <div
+          data-testid="command-palette"
+          role="dialog"
+          aria-label="命令面板"
+          className="menu-pop overflow-hidden rounded-[var(--radius-l)] border border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text)] shadow-[var(--shadow-3)]"
+          style={{ transformOrigin: 'top center' }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <input
+            ref={inputRef}
+            data-testid="command-palette-input"
+            value={query}
+            placeholder="输入命令或形状名称…"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
+            onKeyDown={onKeyDown}
+            className="w-full border-b border-[var(--panel-border)] bg-transparent px-3 py-2 text-sm text-[var(--text)] outline-none"
+          />
+          <div ref={listRef} data-testid="command-palette-list" className="max-h-[320px] overflow-y-auto py-1">
+            {filtered.map((c, i) => (
+              <button
+                key={c.id}
+                type="button"
+                data-command-id={c.id}
+                data-active={i === activeIndex}
+                disabled={c.disabled}
+                // 保持 input 焦点：↑↓/Enter 在 hover 后仍可用
+                onPointerDown={(e) => e.preventDefault()}
+                onPointerEnter={() => setActive(i)}
+                onClick={() => runCommand(c)}
+                // 列表项视觉与 primitives/MenuItem 对齐：h-7、px-3、hover/active 同走 --hover-bg
+                className={`flex h-7 w-full cursor-pointer items-center px-3 text-left text-xs transition-colors duration-100 disabled:cursor-default disabled:opacity-40${
+                  i === activeIndex ? ' bg-[var(--hover-bg)]' : ' bg-transparent'
+                }`}
+              >
+                {c.title}
+              </button>
+            ))}
+            {filtered.length === 0 && (
+              <div className="px-3 py-2 text-xs opacity-50">无匹配命令</div>
+            )}
+          </div>
         </div>
       </div>
     </div>
