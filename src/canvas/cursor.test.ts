@@ -10,6 +10,11 @@ describe('canvasCursor（光标不撒谎）', () => {
     expect(canvasCursor({ name: 'stylePick', style: {} }, false)).toBe('copy');
   });
 
+  it('stylePick + spaceDown → grab（Space 抓手吞掉 stylePick，光标不撒谎）', () => {
+    expect(canvasCursor({ name: 'stylePick', style: {} }, true)).toBe('grab');
+    expect(canvasCursor({ name: 'stylePick', style: {} }, false)).toBe('copy');
+  });
+
   it('moving 态 spaceDown 光标不变（不显示 grab）', () => {
     const moving: ToolState = { name: 'moving', startWorld: { x: 0, y: 0 }, originals: {} };
     expect(canvasCursor(moving, true)).toBeUndefined();

@@ -30,6 +30,7 @@ function resetStore(): void {
     transient: null,
     snapToGrid: true,
     helpOpen: false,
+    paletteOpen: false,
   });
 }
 
@@ -120,6 +121,14 @@ describe('StatusBar', () => {
     const btn = screen.getByTestId('shortcut-help-button');
     expect(btn.getAttribute('aria-pressed')).toBeNull();
     fireEvent.click(btn);
+    expect(useEditorStore.getState().helpOpen).toBe(true);
+  });
+
+  it('? 速查按钮与命令面板互斥：面板开时点 ? → paletteOpen false', () => {
+    useEditorStore.setState({ paletteOpen: true });
+    render(<StatusBar />);
+    fireEvent.click(screen.getByTestId('shortcut-help-button'));
+    expect(useEditorStore.getState().paletteOpen).toBe(false);
     expect(useEditorStore.getState().helpOpen).toBe(true);
   });
 });

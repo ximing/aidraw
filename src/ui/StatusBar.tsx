@@ -12,6 +12,7 @@ export function StatusBar() {
   const snapToGrid = useEditorStore((s) => s.snapToGrid);
   const setSnapToGrid = useEditorStore((s) => s.setSnapToGrid);
   const setHelpOpen = useEditorStore((s) => s.setHelpOpen);
+  const setPaletteOpen = useEditorStore((s) => s.setPaletteOpen);
 
   return (
     <div
@@ -37,7 +38,10 @@ export function StatusBar() {
           label="快捷键速查"
           title="快捷键速查 (?)"
           testid="shortcut-help-button"
-          onClick={() => setHelpOpen(true)}
+          onClick={() => {
+            setPaletteOpen(false);
+            setHelpOpen(true);
+          }}
         />
       </div>
     </div>
