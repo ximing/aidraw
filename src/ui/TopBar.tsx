@@ -101,6 +101,7 @@ export function TopBar() {
           testid="file-menu-button"
           haspopup="menu"
           expanded={menuOpen}
+          visualActive={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
         />
         {menuOpen && (

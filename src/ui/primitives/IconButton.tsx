@@ -9,6 +9,8 @@ export interface IconButtonProps {
   disabled?: boolean;
   /** toggle 语义：传入（含 false）即输出 aria-pressed；不传 = 纯动作按钮，不输出 */
   active?: boolean;
+  /** 纯视觉高亮（与 aria 解耦）：菜单触发器等非 toggle 按钮的打开态反馈，不输出 aria-pressed */
+  visualActive?: boolean;
   /** 菜单/弹窗触发器语义：透传 aria-haspopup */
   haspopup?: 'menu' | 'dialog' | 'true';
   /** 配合 haspopup：透传 aria-expanded（不传则不输出） */
@@ -35,6 +37,7 @@ export function IconButton({
   onClick,
   disabled = false,
   active,
+  visualActive,
   haspopup,
   expanded,
   size = 'md',
@@ -48,7 +51,9 @@ export function IconButton({
     'inline-flex items-center justify-center rounded-[var(--radius-m)]',
     'transition-colors duration-[var(--anim-fast)]',
     SIZE_CLASS[size],
-    active === true ? 'bg-[var(--sidebar-active)]' : 'hover:bg-[var(--hover-bg)]',
+    active === true || visualActive === true
+      ? 'bg-[var(--sidebar-active)]'
+      : 'hover:bg-[var(--hover-bg)]',
     disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
   ].join(' ');
 

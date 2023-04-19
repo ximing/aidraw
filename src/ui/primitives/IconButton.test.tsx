@@ -42,6 +42,13 @@ describe('IconButton', () => {
     expect(screen.getByTestId('del').getAttribute('aria-pressed')).toBeNull();
   });
 
+  it('visualActive 只加高亮样式，不输出 aria-pressed（与 aria 解耦）', () => {
+    render(<IconButton icon={<svg />} label="文件" testid="file" visualActive />);
+    const btn = screen.getByTestId('file');
+    expect(btn.className).toContain('bg-[var(--sidebar-active)]');
+    expect(btn.getAttribute('aria-pressed')).toBeNull();
+  });
+
   it('haspopup/expanded 透传 aria-haspopup/aria-expanded', () => {
     render(<IconButton icon={<svg />} label="文件" testid="file" haspopup="menu" expanded={false} />);
     const btn = screen.getByTestId('file');

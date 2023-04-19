@@ -94,6 +94,18 @@ describe('TopBar', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('文件菜单按钮：打开态有 active 高亮样式（visualActive），仍无 aria-pressed', () => {
+    render(<TopBar />);
+    const btn = screen.getByTestId('file-menu-button');
+    expect(btn.className).not.toContain('bg-[var(--sidebar-active)]');
+    fireEvent.click(btn);
+    expect(btn.className).toContain('bg-[var(--sidebar-active)]');
+    expect(btn.getAttribute('aria-pressed')).toBeNull();
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(btn.className).not.toContain('bg-[var(--sidebar-active)]');
+  });
+
   it('文件菜单：点击按钮展开 5 项（testid 保留），backdrop 点击关闭', () => {
     render(<TopBar />);
     expect(screen.queryByTestId('file-menu')).toBeNull();

@@ -96,7 +96,7 @@ export function ShortcutHelp() {
         data-testid="shortcut-help"
         role="dialog"
         aria-label="快捷键速查"
-        className="w-[520px] overflow-hidden rounded-[var(--radius-l)] border shadow-[var(--shadow-3)]"
+        className="menu-pop w-[520px] overflow-hidden rounded-[var(--radius-l)] border shadow-[var(--shadow-3)]"
         style={{
           background: 'var(--panel-bg)',
           borderColor: 'var(--panel-border)',
