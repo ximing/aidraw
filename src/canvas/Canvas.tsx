@@ -84,6 +84,9 @@ function isEditableTarget(t: EventTarget | null): boolean {
   );
 }
 
+/** 格式刷应用后的双击抑制窗口（ms）：stylePick 双击 = 应用样式，不进入文本编辑 */
+const STYLE_APPLIED_DBLCLICK_WINDOW = 400;
+
 /** 剪贴板中取第一个图片文件；无图片返回 null（文本/内部节点粘贴由 useKeyboard 处理） */
 function clipboardImageFile(data: DataTransfer | null): File | null {
   for (const item of Array.from(data?.items ?? [])) {
@@ -217,7 +220,11 @@ export function Canvas({
       altKey: e.altKey,
       target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
     };
-    applyMachineResult(handleDoubleClick({ state, tool, snapToGrid }, evt));
+    // 格式刷双击：第一次 pointerdown 应用样式后 tool 已回 idle，
+    // 凭 store 时间戳窗口换算「刚刚应用样式」信号传入机器，抑制进入文本编辑
+    const recentStyleApplied =
+      Date.now() - useEditorStore.getState().lastStyleAppliedAt < STYLE_APPLIED_DBLCLICK_WINDOW;
+    applyMachineResult(handleDoubleClick({ state, tool, snapToGrid, recentStyleApplied }, evt));
   };
 
   const onDrop = (e: React.DragEvent) => {

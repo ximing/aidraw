@@ -176,6 +176,23 @@ function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewpor
     });
   };
 
+  // 字号 Escape 完整取消：input 聚焦时快照已提交的 text 与 textStyles；
+  // Escape 恢复快照——乐观提交连带拖入的文本提交一并还原（textarea 草稿不受影响）
+  const fsSnapshot = useRef<{ text: string; textStyles: ShapeNode['textStyles'] } | null>(null);
+  const snapshotFontSize = () => {
+    fsSnapshot.current = { text: node.text, textStyles: node.textStyles };
+  };
+  const rollbackFontSize = () => {
+    const snap = fsSnapshot.current;
+    fsSnapshot.current = null;
+    // 聚焦期间无乐观提交（textStyles 引用未变）时不产生历史
+    if (!snap || snap.textStyles === node.textStyles) return;
+    dispatch({
+      steps: [{ kind: 'updateNode', pageId, id: node.id, attrs: { text: snap.text, textStyles: snap.textStyles } }],
+      label: '文字样式',
+    });
+  };
+
   const zoom = viewport.zoom;
   const pos = worldToScreen(viewport, node.x, node.y);
   const width = node.width * zoom;
@@ -198,6 +215,8 @@ function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewpor
           textAlign={node.textAlign}
           onPatch={applyPatch}
           onAlign={applyAlign}
+          onFontSizeFocus={snapshotFontSize}
+          onFontSizeCancel={rollbackFontSize}
         />
       )}
       <textarea

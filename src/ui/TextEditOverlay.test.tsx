@@ -427,6 +427,48 @@ describe('StyleToolbar（StrictMode）', () => {
     });
   }
 
+  function focusFontSize() {
+    act(() => {
+      fontSizeInput().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    });
+  }
+
+  function escapeFontSize() {
+    act(() => {
+      fontSizeInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+  }
+
+  it('字号：输入后 Escape → 完整取消，textStyles 回滚到改前（乐观+回滚两条历史）', () => {
+    enterEditing('hello world');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    selectRange(ta, 0, 5);
+    focusFontSize(); // 快照 text 与 textStyles
+    typeFontSize('32'); // onChange 乐观提交
+    expect(useEditorStore.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
+      { start: 0, end: 5, fontSize: 32 },
+    ]);
+    expect(useEditorStore.getState().past).toHaveLength(1);
+    escapeFontSize();
+    const s = useEditorStore.getState();
+    expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
+    expect(s.past).toHaveLength(2);
+    expect(s.past[1].label).toBe('文字样式');
+  });
+
+  it('字号：聚焦后未改动直接 Escape → 不 dispatch（无多余历史）', () => {
+    enterEditing('hello world');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    selectRange(ta, 0, 5);
+    focusFontSize();
+    escapeFontSize();
+    const s = useEditorStore.getState();
+    expect(s.past).toHaveLength(0);
+    expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
+  });
+
   it('字号：输入合法值后 input blur → 恒等提交被跳过，只有 1 条历史', () => {
     enterEditing('hello world');
     renderStrict();

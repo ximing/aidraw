@@ -39,6 +39,8 @@ export interface EditorStore {
   spaceDown: boolean;
   /** 当前命中的智能对齐参考线（拖动/缩放期间；轻量字段，不入历史） */
   guides: Guide[];
+  /** 最近一次格式刷应用成功的时间戳（0=从未；双击抑制窗口用，不入历史） */
+  lastStyleAppliedAt: number;
   dispatch: (tr: Transaction) => void;
   /** 整文档替换（启动恢复）：走 loadDoc 事务路径，重置 state/past/future/transient */
   replaceDoc: (doc: DiagramDoc) => void;
@@ -76,6 +78,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
   drawerOpen: false,
   spaceDown: false,
   guides: [],
+  lastStyleAppliedAt: 0,
 
   dispatch: (tr) => {
     const { state, past, transient } = get();
@@ -171,5 +174,6 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     if (r.setEditingEdge !== undefined) get().setEditingEdge(r.setEditingEdge);
     if (r.setGuides !== undefined) get().setGuides(r.setGuides);
     if (r.setViewport !== undefined) get().setViewport(r.setViewport);
+    if (r.styleApplied) set({ lastStyleAppliedAt: Date.now() });
   },
 }));

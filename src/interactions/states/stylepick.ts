@@ -25,13 +25,13 @@ export function stylePickOnDown(ctx: MachineContext, tool: StylePickTool, evt: P
     const steps = applyStyleSteps(pageId, [evt.target.id], tool.style);
     const first = steps[0];
     if (!first || first.kind !== 'updateNode' || Object.keys(first.attrs).length === 0) return CANCEL;
-    return { tool: { name: 'idle' }, setEditing: null, transactions: [{ steps, label: '粘贴样式' }] };
+    return { tool: { name: 'idle' }, setEditing: null, transactions: [{ steps, label: '粘贴样式' }], styleApplied: true };
   }
   if (evt.target.kind === 'edge') {
     const attrs = filterStyle<Omit<Edge, 'id'>>(tool.style, EDGE_STYLE_KEYS);
     if (Object.keys(attrs).length === 0) return CANCEL;
     const steps: Step[] = [{ kind: 'updateEdge', pageId, id: evt.target.id, attrs }];
-    return { tool: { name: 'idle' }, setEditing: null, transactions: [{ steps, label: '粘贴样式' }] };
+    return { tool: { name: 'idle' }, setEditing: null, transactions: [{ steps, label: '粘贴样式' }], styleApplied: true };
   }
   return CANCEL;
 }

@@ -59,6 +59,8 @@ export interface MachineResult {
   setGuides?: Guide[];
   /** 抓手平移：直接设置 viewport（viewport 不入历史，无需事务） */
   setViewport?: Viewport;
+  /** 格式刷应用成功信号：store 记录时间戳，双击窗口期内抑制进入文本编辑 */
+  styleApplied?: boolean;
 }
 export interface MachineContext {
   state: EditorState;
@@ -69,6 +71,8 @@ export interface MachineContext {
   spaceDown?: boolean;
   /** 当前 viewport：抓手平移的增量基准 */
   viewport?: Viewport;
+  /** 「刚刚应用过格式刷样式」信号（Canvas 按 store 时间戳窗口换算）：双击抑制进入文本编辑 */
+  recentStyleApplied?: boolean;
 }
 
 /** 进入 moving 的最小位移（世界单位） */
@@ -197,6 +201,9 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
 export function handleDoubleClick(ctx: MachineContext, evt: PointerEvt): MachineResult {
   // 格式刷激活态：双击不进入文本编辑（与单击应用样式区分开，避免误进编辑）
   if (ctx.tool.name === 'stylePick') return {};
+  // 格式刷双击序列：第一次 pointerdown 应用样式后 tool 已回 idle，
+  // 紧随的 dblclick 凭「刚刚应用样式」信号同样抑制（stylePick 双击 = 应用样式，不进编辑）
+  if (ctx.recentStyleApplied) return {};
   // 节点/边编辑互斥：进入一方即清另一方
   if (evt.target.kind === 'node') return { setEditing: evt.target.id, setEditingEdge: null };
   if (evt.target.kind === 'edge') return { setEditing: null, setEditingEdge: evt.target.id };

@@ -402,6 +402,26 @@ describe('边选中与文本编辑', () => {
     expect(handleDoubleClick(ctx, evt(5, 5, { kind: 'node', id: 'n1' }))).toEqual({});
   });
 
+  it('stylePick 双击序列：第一次 down 应用样式（updateNode）回 idle，dblclick 凭信号抑制编辑', () => {
+    const state = makeState([createNode('rect', 0, 0, 'n1'), createNode('rect', 200, 0, 'n2')]);
+    const down = handlePointerDown(
+      ctxWith(state, { name: 'stylePick', style: { fill: '#f00' } }),
+      evt(205, 5, { kind: 'node', id: 'n2' }),
+    );
+    // 应用样式：有 updateNode 事务、styleApplied 信号、tool 回 idle
+    expect(down.transactions).toEqual([
+      { steps: [{ kind: 'updateNode', pageId: pid, id: 'n2', attrs: { fill: '#f00' } }], label: '粘贴样式' },
+    ]);
+    expect(down.styleApplied).toBe(true);
+    expect(down.tool).toEqual(idle);
+    // dblclick 到达时 tool 已是 idle：凭 recentStyleApplied 信号抑制进编辑
+    expect(
+      handleDoubleClick({ ...ctxWith(state), recentStyleApplied: true }, evt(205, 5, { kind: 'node', id: 'n2' })),
+    ).toEqual({});
+    // 无信号（普通双击）仍正常进编辑
+    expect(handleDoubleClick(ctxWith(state), evt(205, 5, { kind: 'node', id: 'n2' })).setEditing).toBe('n2');
+  });
+
   it('pointerdown 在节点上 → 清除编辑态（setEditing: null）', () => {
     const state = makeState([createNode('rect', 0, 0, 'n1')]);
     const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));

@@ -17,6 +17,10 @@ export interface StyleToolbarProps {
   textAlign: TextAlign;
   onPatch: (patch: TextStylePatch) => void;
   onAlign: (align: TextAlign) => void;
+  /** 字号 input 聚焦回调：父组件快照 text 与 textStyles，供 Escape 完整回滚 */
+  onFontSizeFocus?: () => void;
+  /** 字号 Escape 回调：回滚本次聚焦期间的乐观提交（无变化时父组件不产历史） */
+  onFontSizeCancel?: () => void;
 }
 
 const btnBase =
@@ -67,6 +71,8 @@ export function StyleToolbar({
   textAlign,
   onPatch,
   onAlign,
+  onFontSizeFocus,
+  onFontSizeCancel,
 }: StyleToolbarProps) {
   // 字号本地草稿：输入非法/未完成时不 dispatch，失焦或 Enter 时回滚
   const [fsDraft, setFsDraft] = useState<string | null>(null);
@@ -143,6 +149,7 @@ export function StyleToolbar({
           setFsDraft(v);
           tryApplyFontSize(v); // 合法且非恒等值即时生效（乐观 dispatch），回显始终用草稿
         }}
+        onFocus={() => onFontSizeFocus?.()}
         onBlur={(e) => {
           if (discardFs.current) {
             discardFs.current = false;
@@ -156,7 +163,8 @@ export function StyleToolbar({
             commitFontSize(e.currentTarget.value);
             e.currentTarget.blur();
           } else if (e.key === 'Escape') {
-            // 回滚草稿（不提交）并退出输入框
+            // 完整取消：回滚聚焦期间的乐观提交 + 丢弃草稿（不提交）+ 退出输入框
+            onFontSizeCancel?.();
             discardFs.current = true;
             setFsDraft(null);
             e.currentTarget.blur();
