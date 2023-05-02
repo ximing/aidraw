@@ -1,8 +1,6 @@
 import { db } from './db';
-import { importJSON } from '@gmi/xdraw-core/persistence/export';
+import { importJSON, useEditorStore, type DiagramDoc } from '@gmi/xdraw-core';
 import { getCurrentDocId, listDocuments, openDocument } from './documents';
-import { useEditorStore } from '@gmi/xdraw-core/store/editorStore';
-import type { DiagramDoc } from '@gmi/xdraw-core/core/model/types';
 
 export const AUTOSAVE_DELAY = 800;
 

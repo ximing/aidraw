@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TEMPLATES } from './templates';
-import { importJSON } from '@gmi/xdraw-core/persistence/export';
+import { importJSON } from '@gmi/xdraw-core';
 
 describe('TEMPLATES', () => {
   it('包含 blank/flowchart/swimlane 三模板', () => {

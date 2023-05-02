@@ -16,10 +16,9 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* M1 过渡：alias 到包源码（与 vite.config.ts 一致） */
+    /* M1 过渡：alias 到包 barrel 入口（与 vite.config.ts 一致，精确文件映射） */
     "paths": {
-      "@gmi/xdraw-core": ["../../packages/xdraw-core/src"],
-      "@gmi/xdraw-core/*": ["../../packages/xdraw-core/src/*"]
+      "@gmi/xdraw-core": ["../../packages/xdraw-core/src/index.ts"]
     },
 
     /* Linting */

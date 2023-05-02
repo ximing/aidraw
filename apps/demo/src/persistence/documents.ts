@@ -1,8 +1,6 @@
 import { db, type DocMeta } from './db';
 import { validateDoc, backupCorruptDoc, flushAutosave } from './autosave';
-import { useEditorStore } from '@gmi/xdraw-core/store/editorStore';
-import { createId } from '@gmi/xdraw-core/core/model/factories';
-import type { DiagramDoc } from '@gmi/xdraw-core/core/model/types';
+import { useEditorStore, createId, type DiagramDoc } from '@gmi/xdraw-core';
 
 export type { DocMeta } from './db';
 

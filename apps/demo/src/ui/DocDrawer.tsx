@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '@gmi/xdraw-core/store/editorStore';
+import { useEditorStore } from '@gmi/xdraw-core';
 import {
   createDocument,
   deleteDocument,
