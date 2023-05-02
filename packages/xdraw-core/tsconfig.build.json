@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    // 关闭增量：避免 stale tsbuildinfo 在 dist 被清理后跳过 d.ts 产出
+    "incremental": false
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.*", "src/test"]
+}

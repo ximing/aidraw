@@ -68,16 +68,17 @@
   --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.6);
 }
 
+/* 作用域化到 .xdraw-root：库样式不得影响宿主页面（v0.4 库化裁决） */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  .xdraw-root *,
+  .xdraw-root *::before,
+  .xdraw-root *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
 }
 
-/* ===== 微动效（v0.3 spec §8；prefers-reduced-motion 已在上方全局关闭） ===== */
+/* ===== 微动效（v0.3 spec §8；prefers-reduced-motion 已在上方按 .xdraw-root 作用域关闭） ===== */
 
 /* 菜单/浮层开合：opacity 0→1 + scale 0.96→1（--anim-med ease-out）。
    弹出方向不同的浮层用内联 transformOrigin 覆盖（如缩放菜单从右下弹出）。

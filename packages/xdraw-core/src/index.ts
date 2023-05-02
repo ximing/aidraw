@@ -1,7 +1,6 @@
 // 公共 API：受控编辑器组件 + 命令式 handle + store 工厂（高级宿主）+ 文档 JSON 导入导出 + model 类型。
 // 纯逻辑（工厂/迁移/Transaction/几何/形状注册表）经 '@gmi/xdraw-core/core' 子路径导出。
-// CSS 随入口副作用加载（demo 经 alias 消费源码的既有约定；打包形态在 M4 调整）。
-import './index.css';
+// 样式不做副作用注入：宿主显式 import '@gmi/xdraw-core/styles.css'（v0.4 库化裁决）。
 
 export { AidrawEditor } from './editor/AidrawEditor';
 export type { AidrawEditorProps } from './editor/AidrawEditor';
