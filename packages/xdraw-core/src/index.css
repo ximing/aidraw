@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* pnpm workspace 下 vite root 在 apps/demo，自动扫描覆盖不到本包源码；
+   显式注册本包 src 为候选类来源，避免 utilities 缺失导致布局塌陷 */
+@source ".";
+
 :root {
   --grid-line: #e8e8e8;
   --grid-line-strong: #d4d4d4;
