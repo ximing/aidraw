@@ -1,13 +1,11 @@
-import { useEditorStore } from '../store/editorStore';
-import { currentPage } from '../core/state/initial';
-import { exportJSON, importJSON, renderPageSVG } from '../persistence/export';
-import { renderPagePNG } from '../persistence/png';
+import { useEditorStore } from '@gmi/xdraw-core/store/editorStore';
+import { currentPage } from '@gmi/xdraw-core/core/state/initial';
+import { exportJSON, importJSON, renderPageSVG } from '@gmi/xdraw-core/persistence/export';
+import { renderPagePNG } from '@gmi/xdraw-core/persistence/png';
+// 错误槽在库内（ErrorBoundary 也写入），此处复用保证 getErrors 单一来源
+import { errors, pushError } from '@gmi/xdraw-core/dev/errors';
 
-export const errors: string[] = [];
-
-export function pushError(msg: string) {
-  errors.push(msg);
-}
+export { errors, pushError };
 
 export function installBridge() {
   if (!import.meta.env.DEV) return;

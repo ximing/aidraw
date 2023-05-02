@@ -1,0 +1,29 @@
+{
+  "name": "@gmi/xdraw-core",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -b",
+    "lint": "oxlint",
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "immer": "^11.1.15",
+    "lucide-react": "^1.28.0",
+    "zustand": "^5.0.14"
+  },
+  "peerDependencies": { "react": ">=19", "react-dom": ">=19" },
+  "devDependencies": {
+    "react": "^19.2.8", "react-dom": "^19.2.8",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.17", "@types/react-dom": "^19.2.3",
+    "@tailwindcss/vite": "^4.3.3", "tailwindcss": "^4.3.3",
+    "@vitejs/plugin-react": "^6.0.4",
+    "@testing-library/react": "^16.3.2",
+    "happy-dom": "^20.11.1",
+    "vite": "^8.2.0", "vitest": "^4.1.10",
+    "oxlint": "^1.75.0", "typescript": "~6.0.2"
+  }
+}

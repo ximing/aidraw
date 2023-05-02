@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { DiagramDoc } from '../core/model/types';
+import type { DiagramDoc } from '@gmi/xdraw-core/core/model/types';
 
 export interface StoredDocRow {
   id: string;

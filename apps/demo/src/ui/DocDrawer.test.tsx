@@ -4,8 +4,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { DocDrawer } from './DocDrawer';
 import { db } from '../persistence/db';
-import { useEditorStore } from '../store/editorStore';
-import { createInitialState } from '../core/state/initial';
+import { useEditorStore } from '@gmi/xdraw-core/store/editorStore';
+import { createInitialState } from '@gmi/xdraw-core/core/state/initial';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

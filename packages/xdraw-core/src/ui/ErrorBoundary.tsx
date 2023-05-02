@@ -1,7 +1,10 @@
 import { Component, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { pushError } from '../dev/bridge';
-import { LAST_SAVE_KEY } from '../persistence/autosave';
+import { pushError } from '../dev/errors';
+
+// M1 过渡：autosave 已迁出库至 apps/demo，键名暂内联保持崩溃横幅行为不变；
+// Task 5 按计划删除该 localStorage 读取分支（spec §7 推论）
+const LAST_SAVE_KEY = 'aidraw-last-save';
 
 interface ErrorBoundaryProps {
   children: ReactNode;

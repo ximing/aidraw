@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Canvas } from './canvas/Canvas';
 import { CommandPalette } from './ui/CommandPalette';
 import { ContextMenu } from './ui/ContextMenu';
-import { DocDrawer } from './ui/DocDrawer';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { PageTabs } from './ui/PageTabs';
 import { PropertiesPanel } from './ui/PropertiesPanel';
@@ -63,7 +62,7 @@ function App() {
         <PropertiesPanel />
         <CommandPalette />
         <ShortcutHelp />
-        <DocDrawer />
+        {/* DocDrawer 已迁出库至 apps/demo（M1 起由 demo 侧 main.tsx 渲染） */}
       </ErrorBoundary>
     </div>
   );

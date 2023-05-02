@@ -11,9 +11,9 @@ import {
   getCurrentDocId,
 } from './documents';
 import { loadDocument } from './autosave';
-import { useEditorStore } from '../store/editorStore';
-import { createInitialState } from '../core/state/initial';
-import { createDoc } from '../core/model/factories';
+import { useEditorStore } from '@gmi/xdraw-core/store/editorStore';
+import { createInitialState } from '@gmi/xdraw-core/core/state/initial';
+import { createDoc } from '@gmi/xdraw-core/core/model/factories';
 
 function resetStore(): void {
   useEditorStore.setState({ state: createInitialState(), past: [], future: [], transient: null });

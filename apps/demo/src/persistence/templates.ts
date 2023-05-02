@@ -1,5 +1,5 @@
-import type { DiagramDoc, Edge, Page, ShapeNode } from '../core/model/types';
-import { createDoc, createEdge, createNode } from '../core/model/factories';
+import type { DiagramDoc, Edge, Page, ShapeNode } from '@gmi/xdraw-core/core/model/types';
+import { createDoc, createEdge, createNode } from '@gmi/xdraw-core/core/model/factories';
 
 /** 新建文档模板：make() 产出能过 importJSON 校验的 v2 文档（每次调用返回全新对象）。 */
 export interface Template {

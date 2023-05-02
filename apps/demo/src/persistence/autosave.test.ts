@@ -4,11 +4,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { db } from './db';
 import { loadDocument, startAutosave, validateDoc } from './autosave';
 import { createDocument, deleteDocument, openDocument } from './documents';
-import { useEditorStore } from '../store/editorStore';
-import { createInitialState } from '../core/state/initial';
-import { createDoc, createNode } from '../core/model/factories';
-import { DOC_VERSION } from '../core/model/migrate';
-import type { DiagramDoc } from '../core/model/types';
+import { useEditorStore } from '@gmi/xdraw-core/store/editorStore';
+import { createInitialState } from '@gmi/xdraw-core/core/state/initial';
+import { createDoc, createNode } from '@gmi/xdraw-core/core/model/factories';
+import { DOC_VERSION } from '@gmi/xdraw-core/core/model/migrate';
+import type { DiagramDoc } from '@gmi/xdraw-core/core/model/types';
 
 function resetStore(): void {
   useEditorStore.setState({ state: createInitialState(), past: [], future: [], transient: null });
