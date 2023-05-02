@@ -6,14 +6,15 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // demo 经公共 barrel 引用包源码（M4 切 dist）；精确文件映射，禁止深路径。
+  // demo 消费库构建产物 dist（Task 10）：验证打包产物真实可用。
+  // 开发热更新可切回 src 路径（见 Task 1-8 历史：styles.css→src/index.css、/core→src/core/index.ts、barrel→src/index.ts）。
   // 更长键须列在前：rollup alias 字符串键按顺序首个命中（前缀 + '/' 也命中）：
-  // styles.css（库化后样式显式导入，Task 10 切 dist 时指向 dist/style.css）→ /core 纯逻辑子路径 → barrel
+  // styles.css（库化后样式显式导入）→ /core 纯逻辑子路径 → barrel
   resolve: {
     alias: {
-      '@gmi/xdraw-core/styles.css': path.resolve(__dirname, '../../packages/xdraw-core/src/index.css'),
-      '@gmi/xdraw-core/core': path.resolve(__dirname, '../../packages/xdraw-core/src/core/index.ts'),
-      '@gmi/xdraw-core': path.resolve(__dirname, '../../packages/xdraw-core/src/index.ts'),
+      '@gmi/xdraw-core/styles.css': path.resolve(import.meta.dirname, '../../packages/xdraw-core/dist/style.css'),
+      '@gmi/xdraw-core/core': path.resolve(import.meta.dirname, '../../packages/xdraw-core/dist/core.js'),
+      '@gmi/xdraw-core': path.resolve(import.meta.dirname, '../../packages/xdraw-core/dist/index.js'),
     },
   },
   test: { environment: 'node', include: ['src/**/*.test.{ts,tsx}'] },

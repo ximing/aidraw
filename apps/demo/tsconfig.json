@@ -16,10 +16,10 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* alias 到包 barrel 入口（与 vite.config.ts 一致，精确文件映射；含 /core 纯逻辑子路径） */
+    /* alias 到库 dist 类型产物（与 vite.config.ts 一致，Task 10；styles.css 无类型不在此列） */
     "paths": {
-      "@gmi/xdraw-core/core": ["../../packages/xdraw-core/src/core/index.ts"],
-      "@gmi/xdraw-core": ["../../packages/xdraw-core/src/index.ts"]
+      "@gmi/xdraw-core/core": ["../../packages/xdraw-core/dist/core/index.d.ts"],
+      "@gmi/xdraw-core": ["../../packages/xdraw-core/dist/index.d.ts"]
     },
 
     /* Linting */
