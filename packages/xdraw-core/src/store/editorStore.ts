@@ -65,7 +65,10 @@ export interface EditorStore {
 /** store 工厂：每个 EditorProvider（或测试用例）持独立实例；action 实现与旧单例逐字一致 */
 export function createEditorStore(initialDoc?: DiagramDoc) {
   return createStore<EditorStore>()((set, get) => ({
-  state: initialDoc ? { ...createInitialState(), doc: initialDoc } : createInitialState(),
+  // initialDoc 存在时 meta.currentPageId 必须指向其 pages[0]（否则 currentPage 抛错）
+  state: initialDoc
+    ? { ...createInitialState(), doc: initialDoc, meta: { currentPageId: initialDoc.pages[0].id } }
+    : createInitialState(),
   viewport: { x: 0, y: 0, zoom: 1 },
   past: [],
   future: [],

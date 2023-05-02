@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createEditorStore, HISTORY_LIMIT, type EditorStoreApi } from './editorStore';
-import { createNode } from '../core/model/factories';
+import { createDoc, createNode } from '../core/model/factories';
+import { currentPage } from '../core/state/initial';
 
 let store: EditorStoreApi;
 const pid = () => store.getState().state.meta.currentPageId;
@@ -8,6 +9,13 @@ const pid = () => store.getState().state.meta.currentPageId;
 describe('editorStore', () => {
   beforeEach(() => {
     store = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
+  });
+
+  it('initialDoc 构造：meta.currentPageId 对齐 doc.pages[0]，currentPage 不 throw', () => {
+    const doc = createDoc('seeded');
+    const s = createEditorStore(doc);
+    expect(s.getState().state.doc).toBe(doc);
+    expect(currentPage(s.getState().state)).toBe(doc.pages[0]);
   });
 
   it('dispatch 入历史，undo/redo 往返', () => {
