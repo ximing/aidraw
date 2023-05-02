@@ -1,6 +1,6 @@
 import { db } from './db';
-import { importJSON, type DiagramDoc, type EditorStoreApi } from '@gmi/xdraw-core';
-import { getCurrentDocId, listDocuments, openDocument } from './documents';
+import { importJSON, type DiagramDoc, type EditorState } from '@gmi/xdraw-core';
+import { getCurrentDocId, listDocuments, loadDocumentById } from './documents';
 
 export const AUTOSAVE_DELAY = 800;
 
@@ -34,27 +34,33 @@ async function backfillMeta(id: string): Promise<void> {
 }
 
 /**
- * 启动恢复：打开「最近打开的文档」（currentDocId）。
- * 当前 id 无效（被删/损坏）时回落到最近更新的其他文档；全部失败则保持内存新文档。
+ * 启动恢复：读「最近打开的文档」（currentDocId），返回 { id, doc } 供宿主作 initialDoc 受控挂载。
+ * 当前 id 无效（被删/损坏）时回落到最近更新的其他文档；全部失败/库为空返回 null（宿主新建并落库）。
  */
-export async function loadDocument(api: EditorStoreApi): Promise<void> {
+export async function loadCurrentDocument(): Promise<{ id: string; doc: DiagramDoc } | null> {
   try {
     const id = getCurrentDocId();
     await backfillMeta(id);
-    if (await openDocument(api, id)) return;
+    const doc = await loadDocumentById(id);
+    if (doc) return { id, doc };
     const fallback = (await listDocuments()).find((m) => m.id !== id);
-    if (!fallback) return;
+    if (!fallback) return null;
     await backfillMeta(fallback.id);
-    await openDocument(api, fallback.id);
+    const fallbackDoc = await loadDocumentById(fallback.id);
+    return fallbackDoc ? { id: fallback.id, doc: fallbackDoc } : null;
   } catch (e) {
     console.warn('[aidraw] restore failed, falling back to in-memory editing:', e);
+    return null;
   }
 }
 
-/** 立即把当前内存文档写入当前文档 id（防抖窗口外的强制落盘；失败降级 console.warn）。 */
-async function saveNow(api: EditorStoreApi): Promise<void> {
+/**
+ * 立即把给定文档写入「当前」文档 id（防抖窗口外的强制落盘；失败降级 console.warn）。
+ * 当前 id 直接复用 documents.ts 的 getCurrentDocId()（等价闭包工厂 createSaver(getDocId) 的 getter），
+ * 切换文档时 loadDocumentById 已同步 currentDocId，无需另设模块级可变 currentId。
+ */
+async function saveNow(doc: DiagramDoc): Promise<void> {
   const id = getCurrentDocId();
-  const doc = api.getState().state.doc;
   const now = Date.now();
   try {
     await Promise.all([
@@ -72,29 +78,32 @@ async function saveNow(api: EditorStoreApi): Promise<void> {
   }
 }
 
-// 防抖挂起的写入定时器（模块级，供 flushAutosave 取消/冲刷）
+// 防抖挂起的写入定时器与最新待写 doc（模块级，供 flushSave 取消/冲刷）
 let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingDoc: DiagramDoc | null = null;
+
+/** AidrawEditor onChange 直挂入口：doc 变更后防抖 800ms 写入 IndexedDB（当前文档 id，并同步 meta）。 */
+export function scheduleSave(state: EditorState): void {
+  pendingDoc = state.doc;
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingTimer = setTimeout(() => {
+    pendingTimer = null;
+    const doc = pendingDoc;
+    pendingDoc = null;
+    if (doc) void saveNow(doc);
+  }, AUTOSAVE_DELAY);
+}
 
 /**
  * 冲刷防抖挂起的写入：有 pending 定时器则取消并立即落盘到**当前**文档 id。
  * 切换/删除文档前必须调用：否则 800ms 窗口内最后一笔编辑丢失，
  * 或删除当前文档后定时器触发把旧内容写进回落 id（幽灵复活）。
  */
-export async function flushAutosave(api: EditorStoreApi): Promise<void> {
+export async function flushSave(): Promise<void> {
   if (!pendingTimer) return;
   clearTimeout(pendingTimer);
   pendingTimer = null;
-  await saveNow(api);
-}
-
-/** 订阅 store，doc 变更后防抖 800ms 写入 IndexedDB（当前文档 id，并同步 meta）。返回取消订阅函数。 */
-export function startAutosave(api: EditorStoreApi): () => void {
-  return api.subscribe((s, prev) => {
-    if (s.state.doc === prev.state.doc) return;
-    if (pendingTimer) clearTimeout(pendingTimer);
-    pendingTimer = setTimeout(() => {
-      pendingTimer = null;
-      void saveNow(api);
-    }, AUTOSAVE_DELAY);
-  });
+  const doc = pendingDoc;
+  pendingDoc = null;
+  if (doc) await saveNow(doc);
 }

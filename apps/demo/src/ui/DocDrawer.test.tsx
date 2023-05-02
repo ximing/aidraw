@@ -4,40 +4,62 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { DocDrawer } from './DocDrawer';
 import { db } from '../persistence/db';
-import { createEditorStore, type EditorStoreApi } from '@gmi/xdraw-core';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-let api: EditorStoreApi;
-
 beforeEach(async () => {
   localStorage.clear();
-  api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
   await db.docs.clear();
   await db.meta.clear();
 });
 
 afterEach(cleanup);
 
-describe('DocDrawer switchTo', () => {
-  it('openDocument 失败（损坏文档）时抽屉保持打开（不调 onClose）', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    // 损坏文档：meta 可见，docs 行校验失败 → openDocument 返回 false
-    await db.docs.put({ id: 'bad', doc: { garbage: 1 } as never, updatedAt: 1 });
-    await db.meta.put({ id: 'bad', name: 'Bad', updatedAt: 1 });
+function renderDrawer(overrides: Partial<Parameters<typeof DocDrawer>[0]> = {}) {
+  const props = {
+    currentId: 'a',
+    onSwitch: vi.fn(async () => {}),
+    onClose: vi.fn(),
+    onRenameCurrent: vi.fn(),
+    ...overrides,
+  };
+  render(<DocDrawer {...props} />);
+  return props;
+}
 
-    const onClose = vi.fn();
-    render(<DocDrawer api={api} open onClose={onClose} />);
-    const item = await screen.findByTestId('doc-item-bad');
-    fireEvent.click(item);
+describe('DocDrawer（受控：切换经 onSwitch 由宿主完成）', () => {
+  it('点击当前文档直接 onClose，不调 onSwitch', async () => {
+    await db.meta.put({ id: 'a', name: 'A', updatedAt: 1 });
+    const props = renderDrawer();
 
-    await waitFor(() => expect(warn).toHaveBeenCalled());
-    expect(onClose).not.toHaveBeenCalled();
-    warn.mockRestore();
+    fireEvent.click(await screen.findByTestId('doc-item-a'));
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+    expect(props.onSwitch).not.toHaveBeenCalled();
   });
 
-  it('open=false 时不渲染', () => {
-    render(<DocDrawer api={api} open={false} onClose={() => {}} />);
-    expect(screen.queryByTestId('doc-drawer')).toBeNull();
+  it('点击其他文档调用 onSwitch(id)，不自行关抽屉（开关由 App 决定）', async () => {
+    await db.meta.put({ id: 'a', name: 'A', updatedAt: 1 });
+    await db.meta.put({ id: 'b', name: 'B', updatedAt: 2 });
+    const props = renderDrawer();
+
+    fireEvent.click(await screen.findByTestId('doc-item-b'));
+    await waitFor(() => expect(props.onSwitch).toHaveBeenCalledWith('b'));
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it('重命名当前文档：renameDocument 落库 + onRenameCurrent 回传新名', async () => {
+    const doc = { version: 2, name: 'A', pages: [{ id: 'p1', name: 'P1', nodes: {}, nodeOrder: [], edges: {}, edgeOrder: [] }] };
+    await db.docs.put({ id: 'a', doc: doc as never, updatedAt: 1 });
+    await db.meta.put({ id: 'a', name: 'A', updatedAt: 1 });
+    const props = renderDrawer();
+
+    fireEvent.click(await screen.findByTestId('doc-rename-a'));
+    const input = await screen.findByTestId('doc-rename-input');
+    fireEvent.change(input, { target: { value: 'New' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => expect(props.onRenameCurrent).toHaveBeenCalledWith('New'));
+    expect((await db.meta.get('a'))?.name).toBe('New');
+    expect((await db.docs.get('a'))?.doc.name).toBe('New');
   });
 });

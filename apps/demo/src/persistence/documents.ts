@@ -1,6 +1,6 @@
 import { db, type DocMeta } from './db';
-import { validateDoc, backupCorruptDoc, flushAutosave } from './autosave';
-import { createId, type DiagramDoc, type EditorStoreApi } from '@gmi/xdraw-core';
+import { validateDoc, backupCorruptDoc } from './autosave';
+import { createId, type DiagramDoc } from '@gmi/xdraw-core';
 
 export type { DocMeta } from './db';
 
@@ -12,7 +12,8 @@ export function getCurrentDocId(): string {
   return localStorage.getItem(CURRENT_DOC_KEY) ?? DEFAULT_DOC_ID;
 }
 
-function setCurrentDocId(id: string): void {
+/** 记录当前文档 id：打开/新建文档成功后调用（自动保存的落盘目标随它走）。 */
+export function setCurrentDocId(id: string): void {
   localStorage.setItem(CURRENT_DOC_KEY, id);
 }
 
@@ -55,11 +56,11 @@ export async function renameDocument(id: string, name: string): Promise<void> {
   });
 }
 
-/** 删除文档：docs + meta 双删；若删的是当前文档，currentDocId 回落缺省。 */
-export async function deleteDocument(api: EditorStoreApi, id: string): Promise<void> {
-  // 先冲刷防抖挂起的写入：pending 定时器落盘到旧 id 后被一并删除，
-  // 避免删除当前文档后定时器触发把旧内容写进回落 id（幽灵复活）
-  await flushAutosave(api);
+/**
+ * 删除文档：docs + meta 双删；若删的是当前文档，currentDocId 回落缺省。
+ * 调用方必须先 flushSave()：本函数不持有编辑器引用，无法自行冲刷防抖挂起的写入。
+ */
+export async function deleteDocument(id: string): Promise<void> {
   await db.transaction('rw', db.docs, db.meta, async () => {
     await db.docs.delete(id);
     await db.meta.delete(id);
@@ -68,25 +69,23 @@ export async function deleteDocument(api: EditorStoreApi, id: string): Promise<v
 }
 
 /**
- * 打开文档：flush 旧文档 pending 写入 → 校验 → replaceDoc（sanctioned 路径）→ 记录 currentDocId。
- * 文档不存在或校验失败返回 false；损坏数据先备份为 {id}.corrupt.{ts}。
+ * 读取文档：校验 → 记录 currentDocId → 返回 doc。
+ * 文档不存在或校验失败返回 null；损坏数据先备份为 {id}.corrupt.{ts}。
+ * 编辑器内的挂载/替换职责由调用方承担（App 以 key 重挂载 initialDoc）。
  */
-export async function openDocument(api: EditorStoreApi, id: string): Promise<boolean> {
-  // 切换前把旧文档防抖窗口内的最后一笔编辑落盘（写到旧 id，不串档）
-  await flushAutosave(api);
+export async function loadDocumentById(id: string): Promise<DiagramDoc | null> {
   try {
     const row = await db.docs.get(id);
-    if (!row) return false;
+    if (!row) return null;
     const doc = validateDoc(row.doc);
     if (!doc) {
       await backupCorruptDoc(id);
-      return false;
+      return null;
     }
-    api.getState().replaceDoc(doc);
     setCurrentDocId(id);
-    return true;
+    return doc;
   } catch (e) {
-    console.warn('[aidraw] openDocument failed:', e);
-    return false;
+    console.warn('[aidraw] loadDocumentById failed:', e);
+    return null;
   }
 }

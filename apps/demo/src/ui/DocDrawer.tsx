@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useStore, type EditorStoreApi } from '@gmi/xdraw-core';
 import {
   createDocument,
   deleteDocument,
-  getCurrentDocId,
   listDocuments,
-  openDocument,
   renameDocument,
   type DocMeta,
 } from '../persistence/documents';
+import { flushSave } from '../persistence/autosave';
 import { TEMPLATES, type Template } from '../persistence/templates';
 
 /** 模板卡缩略示意（56×36 viewBox 内的极简图形） */
@@ -87,13 +85,19 @@ function RenameDocInput({ initial, onCommit }: { initial: string; onCommit: (nam
   );
 }
 
+export interface DocDrawerProps {
+  /** 当前文档 id（App docId state 为单一来源） */
+  currentId: string;
+  /** 切换/新建/删除回落统一入口：App 内 flushSave → 换 key 重挂载；失败时 App 保持抽屉打开 */
+  onSwitch: (id: string) => Promise<void>;
+  onClose: () => void;
+  /** 重命名当前文档：内存 doc.name 走 Transaction（顶栏随之刷新，进历史可撤销） */
+  onRenameCurrent: (name: string) => void;
+}
+
 /** 文档抽屉：左侧滑出面板——新建（3 模板卡）+ 最近文档列表（重命名/删除/切换）。
- *  渲染在库 EditorProvider 之外（demo App 兄弟节点），经 api prop 订阅编辑器 store；
- *  开关状态由宿主（demo App）持有，经 open/onClose 受控 */
-export function DocDrawer({ api, open, onClose }: { api: EditorStoreApi; open: boolean; onClose: () => void }) {
-  const dispatch = useStore(api, (s) => s.dispatch);
-  // 订阅 doc 对象本身：切换/重命名文档后刷新当前高亮与文档名
-  const doc = useStore(api, (s) => s.state.doc);
+ *  不直接读写编辑器 store：切换经 onSwitch 由宿主（App）完成，当前文档重命名经 onRenameCurrent 回传 */
+export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: DocDrawerProps) {
   const [docs, setDocs] = useState<DocMeta[]>([]);
   const [renamingId, setRenamingId] = useState<string | null>(null);
 
@@ -101,18 +105,18 @@ export function DocDrawer({ api, open, onClose }: { api: EditorStoreApi; open: b
     setDocs(await listDocuments());
   }, []);
 
+  // 抽屉由宿主条件渲染（drawerOpen && <DocDrawer/>），mount 即「打开」→ 拉取清单
   useEffect(() => {
-    if (open) void refresh();
-  }, [open, refresh]);
+    void refresh();
+  }, [refresh]);
 
-  if (!open) return null;
-  const currentId = getCurrentDocId();
+  // 头部文档名取清单（重命名后 refresh 同步）；清单未返回前退化为空串
+  const currentName = docs.find((m) => m.id === currentId)?.name ?? '';
 
   const createFromTemplate = async (t: Template) => {
     const made = t.make();
     const id = await createDocument(made.name, made);
-    await openDocument(api, id);
-    onClose();
+    await onSwitch(id);
   };
 
   const switchTo = async (id: string) => {
@@ -120,10 +124,8 @@ export function DocDrawer({ api, open, onClose }: { api: EditorStoreApi; open: b
       onClose();
       return;
     }
-    // 打开失败（不存在/数据损坏）保持抽屉，便于用户改选其他文档
-    const ok = await openDocument(api, id);
-    if (ok) onClose();
-    else console.warn('[aidraw] 打开文档失败，抽屉保持打开:', id);
+    // 打开失败（不存在/数据损坏）由 App 保持抽屉并 console.warn，这里只负责转发
+    await onSwitch(id);
   };
 
   const commitRename = async (meta: DocMeta, name: string) => {
@@ -131,26 +133,26 @@ export function DocDrawer({ api, open, onClose }: { api: EditorStoreApi; open: b
     setRenamingId(null);
     if (!trimmed || trimmed === meta.name) return;
     await renameDocument(meta.id, trimmed);
-    // 重命名当前文档：内存 doc.name 走 Transaction 同步（顶栏随之刷新，进历史可撤销）
-    if (meta.id === currentId) {
-      dispatch({ steps: [{ kind: 'renameDoc', name: trimmed }], label: '重命名文档' });
-    }
+    if (meta.id === currentId) onRenameCurrent(trimmed);
     await refresh();
   };
 
   const remove = async (meta: DocMeta) => {
     if (!window.confirm(`删除文档「${meta.name}」？此操作不可恢复。`)) return;
     const wasCurrent = meta.id === currentId;
-    await deleteDocument(api, meta.id);
+    // 先冲刷防抖挂起的写入：pending 定时器落盘到旧 id 后被一并删除，
+    // 避免删除当前文档后定时器触发把旧内容写进回落 id（幽灵复活）
+    await flushSave();
+    await deleteDocument(meta.id);
     if (wasCurrent) {
       // 删当前文档：回落打开最近剩余文档；无剩余则新建 blank
       const rest = await listDocuments();
       if (rest.length > 0) {
-        await openDocument(api, rest[0].id);
+        await onSwitch(rest[0].id);
       } else {
         const made = TEMPLATES[0].make();
         const id = await createDocument(made.name, made);
-        await openDocument(api, id);
+        await onSwitch(id);
       }
     }
     await refresh();
@@ -171,8 +173,8 @@ export function DocDrawer({ api, open, onClose }: { api: EditorStoreApi; open: b
         className="drawer-slide absolute bottom-0 left-0 top-0 flex w-72 flex-col border-r border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text)] shadow-[var(--shadow-3)]"
       >
         <div className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--panel-border)] px-3">
-          <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-medium" title={doc.name}>
-            文档 · {doc.name}
+          <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-medium" title={currentName}>
+            文档 · {currentName}
           </span>
           <button
             type="button"

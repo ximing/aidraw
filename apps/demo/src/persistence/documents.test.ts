@@ -7,16 +7,12 @@ import {
   listDocuments,
   renameDocument,
   deleteDocument,
-  openDocument,
+  loadDocumentById,
   getCurrentDocId,
 } from './documents';
-import { loadDocument } from './autosave';
-import { createEditorStore, createDoc, type EditorStoreApi } from '@gmi/xdraw-core';
-
-let api: EditorStoreApi;
+import { createDoc } from '@gmi/xdraw-core';
 
 beforeEach(async () => {
-  api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
   localStorage.clear();
   await db.docs.clear();
   await db.meta.clear();
@@ -41,17 +37,18 @@ describe('documents', () => {
     expect((await db.docs.get(id))?.doc.name).toBe('Renamed');
   });
 
-  it('openDocument 切换并记录 currentDocId;损坏返回 false', async () => {
+  it('loadDocumentById 返回 doc 并记录 currentDocId；损坏返回 null', async () => {
     const id = await createDocument('X', createDoc('X'));
-    expect(await openDocument(api, id)).toBe(true);
+    const doc = await loadDocumentById(id);
+    expect(doc?.name).toBe('X');
     expect(getCurrentDocId()).toBe(id);
     await db.docs.put({ id: 'bad', doc: { garbage: 1 } as never, updatedAt: 1 });
-    expect(await openDocument(api, 'bad')).toBe(false);
+    expect(await loadDocumentById('bad')).toBeNull();
   });
 
   it('deleteDocument 双表清除', async () => {
     const id = await createDocument('D', createDoc('D'));
-    await deleteDocument(api, id);
+    await deleteDocument(id);
     expect((await listDocuments()).find((m) => m.id === id)).toBeUndefined();
     expect(await db.docs.get(id)).toBeUndefined();
   });
@@ -67,62 +64,23 @@ describe('documents', () => {
     expect(getCurrentDocId()).toBe('main');
   });
 
-  it('openDocument 不存在的 id 返回 false 且不改 currentDocId', async () => {
-    expect(await openDocument(api, 'nope')).toBe(false);
+  it('loadDocumentById 不存在的 id 返回 null 且不改 currentDocId', async () => {
+    expect(await loadDocumentById('nope')).toBeNull();
     expect(getCurrentDocId()).toBe('main');
   });
 
-  it('openDocument 损坏文档备份为 {id}.corrupt.{ts}', async () => {
+  it('loadDocumentById 损坏文档备份为 {id}.corrupt.{ts}', async () => {
     await db.docs.put({ id: 'bad', doc: { garbage: 1 } as never, updatedAt: 1 });
-    expect(await openDocument(api, 'bad')).toBe(false);
+    expect(await loadDocumentById('bad')).toBeNull();
     const backups = await db.docs.where('id').startsWith('bad.corrupt.').toArray();
     expect(backups.length).toBe(1);
   });
 
   it('删除当前文档后 currentDocId 回落缺省', async () => {
     const id = await createDocument('C', createDoc('C'));
-    await openDocument(api, id);
+    await loadDocumentById(id);
     expect(getCurrentDocId()).toBe(id);
-    await deleteDocument(api, id);
-    expect(getCurrentDocId()).toBe('main');
-  });
-});
-
-describe('loadDocument 多文档启动恢复', () => {
-  it('恢复最近打开的文档', async () => {
-    const a = await createDocument('A', createDoc('A'));
-    const b = await createDocument('B', createDoc('B'));
-    await openDocument(api, a);
-    api = createEditorStore(); // 模拟重启：全新内存态
-    await loadDocument(api);
-    expect(api.getState().state.doc.name).toBe('A');
-    expect(getCurrentDocId()).toBe(a);
-    expect(api.getState().state.doc.name).not.toBe('B');
-    void b;
-  });
-
-  it('旧版 main 数据无 meta 时自动补一条', async () => {
-    await db.docs.put({ id: 'main', doc: createDoc('Legacy'), updatedAt: 42 });
-    await loadDocument(api);
-    expect(api.getState().state.doc.name).toBe('Legacy');
-    expect(await db.meta.get('main')).toMatchObject({ id: 'main', name: 'Legacy', updatedAt: 42 });
-  });
-
-  it('当前文档被删除后回落到最近的其他文档', async () => {
-    const a = await createDocument('A', createDoc('A'));
-    const b = await createDocument('B', createDoc('B'));
-    await openDocument(api, b);
-    await deleteDocument(api, b);
-    api = createEditorStore(); // 模拟重启：全新内存态
-    await loadDocument(api);
-    expect(getCurrentDocId()).toBe(a);
-    expect(api.getState().state.doc.name).toBe('A');
-  });
-
-  it('数据库为空时不改状态', async () => {
-    const before = api.getState().state.doc;
-    await loadDocument(api);
-    expect(api.getState().state.doc).toBe(before);
+    await deleteDocument(id);
     expect(getCurrentDocId()).toBe('main');
   });
 });

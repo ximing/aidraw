@@ -3,9 +3,7 @@
 import './index.css';
 
 export { AidrawEditor } from './editor/AidrawEditor';
-export { AidrawEditor as App } from './editor/AidrawEditor'; // M3 过渡别名，Task 6 删除
 export type { AidrawEditorProps } from './editor/AidrawEditor';
-export type { AidrawEditorProps as AppProps } from './editor/AidrawEditor'; // M3 过渡别名，Task 6 删除
 export { createHandle } from './editor/handle';
 export type { AidrawHandle } from './editor/handle';
 export { useEditorStore, useEditorStoreApi, EditorProvider } from './editor/context';

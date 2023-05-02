@@ -2,9 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 
-// 首帧主题恢复已随 lib theme.ts 移除（过渡期接受一闪；Task 6 由受控 theme prop 恢复）
-
-// loadDocument/startAutosave/installBridge 已移入 App（onReady 拿到 api 后按原顺序执行）
+// 启动恢复/自动保存/bridge/主题均由 App 以受控方式接线（Task 6）：
+// theme 经 getStoredTheme 同步入 state，initialDoc ready 后才挂载编辑器，首帧无闪烁
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
