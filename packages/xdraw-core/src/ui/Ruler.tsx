@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 import { computeRulerTicks } from '../core/geometry/ruler';
 
 /** 标尺厚度（px），App 布局与角块共用 */

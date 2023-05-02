@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Canvas } from './canvas/Canvas';
 import { CommandPalette } from './ui/CommandPalette';
 import { ContextMenu } from './ui/ContextMenu';
@@ -14,8 +14,32 @@ import { ToolRail } from './ui/ToolRail';
 import { TopBar } from './ui/TopBar';
 import { useKeyboard } from './hooks/useKeyboard';
 import { useContextMenu } from './hooks/useContextMenu';
+import { createEditorStore, type EditorStoreApi } from './store/editorStore';
+import { EditorProvider } from './editor/context';
 
-function App() {
+export interface AppProps {
+  /** M2 过渡：store 实例就绪回调（demo 经它接 autosave/bridge/DocDrawer；M3 换受控 props） */
+  onReady?: (api: EditorStoreApi) => void;
+}
+
+function App({ onReady }: AppProps) {
+  const [store] = useState(() => createEditorStore());
+  // config/theme 待 M3 Task 6 接线；theme 暂取挂载时文档主题（非响应式，当前无消费者）
+  const [theme] = useState<'light' | 'dark'>(() =>
+    document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+  );
+  // mount 后回调一次：调用方经此拿到本实例 api
+  useEffect(() => {
+    onReady?.(store);
+  }, [onReady, store]);
+  return (
+    <EditorProvider value={{ store, config: {}, theme, portalContainer: null }}>
+      <AppShell />
+    </EditorProvider>
+  );
+}
+
+function AppShell() {
   useKeyboard();
   const contextMenu = useContextMenu();
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);

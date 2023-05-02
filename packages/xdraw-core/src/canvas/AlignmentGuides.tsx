@@ -1,4 +1,4 @@
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 
 /** 参考线贯穿画布的世界坐标跨度（SVG 视口自动裁剪） */
 const SPAN = 1_000_000;

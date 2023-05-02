@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore, useEditorStoreApi } from '../editor/context';
 import { GRID_SIZE, screenToWorld, zoomAtPoint } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
 import { createNode } from '../core/model/factories';
@@ -115,6 +115,7 @@ export function Canvas({
   const snapToGrid = useEditorStore((s) => s.snapToGrid);
   const spaceDown = useEditorStore((s) => s.spaceDown);
   const dispatch = useEditorStore((s) => s.dispatch);
+  const api = useEditorStoreApi();
   const ref = useRef<SVGSVGElement>(null);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
 
@@ -126,11 +127,11 @@ export function Canvas({
       const file = clipboardImageFile(e.clipboardData);
       if (!file) return;
       e.preventDefault();
-      void insertImageFile(file);
+      void insertImageFile(api, file);
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, []);
+  }, [api]);
 
   const localPoint = (e: { clientX: number; clientY: number }) => {
     const r = ref.current!.getBoundingClientRect();
@@ -140,14 +141,14 @@ export function Canvas({
   const toPointerEvt = (e: React.PointerEvent | React.MouseEvent): PointerEvt => {
     const { sx, sy } = localPoint(e);
     // 世界坐标换算同样吃最新 viewport（getState），避免与机器输入的 viewport 不一致
-    return { world: screenToWorld(useEditorStore.getState().viewport, sx, sy), shiftKey: e.shiftKey, altKey: e.altKey, target: resolveHit(e) };
+    return { world: screenToWorld(api.getState().viewport, sx, sy), shiftKey: e.shiftKey, altKey: e.altKey, target: resolveHit(e) };
   };
 
   // 首 pointermove 失效根治：pointerdown 的 setTool 尚未触发 React 重渲染时，
   // 紧随的 move 若读渲染闭包里的 tool/state 会拿到旧值（机器仍停留在 idle）。
   // down/move/up 统一从 getState() 取最新快照，绕开闭包时滞。
   const machineInput = () => {
-    const s = useEditorStore.getState();
+    const s = api.getState();
     return { state: s.state, tool: s.tool, snapToGrid: s.snapToGrid, spaceDown: s.spaceDown, viewport: s.viewport };
   };
 
@@ -178,7 +179,7 @@ export function Canvas({
     // 这里按坐标重新命中，保证 connect/reconnect 的 up 能解析出 anchor/node 落点
     const { sx, sy } = localPoint(e);
     const evt: PointerEvt = {
-      world: screenToWorld(useEditorStore.getState().viewport, sx, sy),
+      world: screenToWorld(api.getState().viewport, sx, sy),
       shiftKey: e.shiftKey,
       altKey: e.altKey,
       target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
@@ -223,7 +224,7 @@ export function Canvas({
     // 格式刷双击：第一次 pointerdown 应用样式后 tool 已回 idle，
     // 凭 store 时间戳窗口换算「刚刚应用样式」信号传入机器，抑制进入文本编辑
     const recentStyleApplied =
-      Date.now() - useEditorStore.getState().lastStyleAppliedAt < STYLE_APPLIED_DBLCLICK_WINDOW;
+      Date.now() - api.getState().lastStyleAppliedAt < STYLE_APPLIED_DBLCLICK_WINDOW;
     applyMachineResult(handleDoubleClick({ state, tool, snapToGrid, recentStyleApplied }, evt));
   };
 
@@ -234,7 +235,7 @@ export function Canvas({
     const imageFile = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
     if (imageFile) {
       e.preventDefault();
-      void insertImageFile(imageFile, w, true);
+      void insertImageFile(api, imageFile, w, true);
       return;
     }
     const type = e.dataTransfer.getData('application/x-aidraw-shape') as ShapeType;

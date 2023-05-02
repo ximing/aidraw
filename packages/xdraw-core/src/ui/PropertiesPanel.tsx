@@ -1,5 +1,5 @@
 import { type ChangeEvent } from 'react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 import type { Edge, LineStyle, ShapeNode } from '../core/model/types';
 import { alignNodes, distributeNodes, type AlignMode, type NodeUpdate } from '../core/geometry/align';
 import { normalizeAngle } from '../core/model/factories';
@@ -11,7 +11,7 @@ import {
   SelectRow,
   inputClass,
   inputStyle,
-  transientProps,
+  useTransientProps,
 } from './primitives/controls';
 
 type NodeAttrs = Partial<Omit<ShapeNode, 'id'>>;
@@ -36,6 +36,7 @@ const alignBtnStyle = { borderColor: 'var(--panel-border)', color: 'var(--text)'
 
 function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string }) {
   const dispatch = useEditorStore((s) => s.dispatch);
+  const transientProps = useTransientProps();
   const update = (attrs: NodeAttrs) =>
     dispatch({ steps: [{ kind: 'updateNode', pageId, id: node.id, attrs }], label: '修改属性' });
 
@@ -97,6 +98,7 @@ const LINE_STYLE_OPTIONS: { value: LineStyle; label: string }[] = [
 
 function SingleEdgeEditor({ edge, pageId }: { edge: Edge; pageId: string }) {
   const dispatch = useEditorStore((s) => s.dispatch);
+  const transientProps = useTransientProps();
   const update = (attrs: EdgeAttrs) =>
     dispatch({ steps: [{ kind: 'updateEdge', pageId, id: edge.id, attrs }], label: '修改边样式' });
 

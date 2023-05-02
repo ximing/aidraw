@@ -5,24 +5,22 @@ import { db } from './db';
 import { loadDocument, startAutosave, validateDoc } from './autosave';
 import { createDocument, deleteDocument, openDocument } from './documents';
 import {
-  useEditorStore,
-  createInitialState,
+  createEditorStore,
   createDoc,
   createNode,
   DOC_VERSION,
   type DiagramDoc,
+  type EditorStoreApi,
 } from '@gmi/xdraw-core';
 
-function resetStore(): void {
-  useEditorStore.setState({ state: createInitialState(), past: [], future: [], transient: null });
-}
+let api: EditorStoreApi;
 
 function currentDoc(): DiagramDoc {
-  return useEditorStore.getState().state.doc;
+  return api.getState().state.doc;
 }
 
 function insertTestNode(id: string): void {
-  const s = useEditorStore.getState();
+  const s = api.getState();
   s.dispatch({
     label: 'test',
     steps: [{ kind: 'insertNode', pageId: s.state.doc.pages[0].id, node: createNode('rect', 10, 20, id) }],
@@ -30,7 +28,7 @@ function insertTestNode(id: string): void {
 }
 
 beforeEach(async () => {
-  resetStore();
+  api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
   localStorage.clear();
   await db.docs.clear();
   await db.meta.clear();
@@ -55,9 +53,9 @@ describe('validateDoc', () => {
 describe('replaceDoc', () => {
   it('rejects an empty-pages doc without touching state or history', () => {
     insertTestNode('a');
-    const before = useEditorStore.getState();
+    const before = api.getState();
     before.replaceDoc({ version: DOC_VERSION, name: 'x', pages: [] });
-    const after = useEditorStore.getState();
+    const after = api.getState();
     expect(after.state).toBe(before.state);
     expect(after.past.length).toBe(before.past.length);
   });
@@ -66,7 +64,7 @@ describe('replaceDoc', () => {
 describe('loadDocument', () => {
   it('is a no-op when the db is empty', async () => {
     const before = currentDoc();
-    await loadDocument();
+    await loadDocument(api);
     expect(currentDoc()).toBe(before);
   });
 
@@ -79,10 +77,10 @@ describe('loadDocument', () => {
     await db.docs.put({ id: 'main', doc, updatedAt: Date.now() });
 
     insertTestNode('tmp'); // pollute history + doc
-    expect(useEditorStore.getState().past.length).toBeGreaterThan(0);
+    expect(api.getState().past.length).toBeGreaterThan(0);
 
-    await loadDocument();
-    const s = useEditorStore.getState();
+    await loadDocument(api);
+    const s = api.getState();
     expect(s.state.doc).toEqual(doc);
     expect(s.state.meta.currentPageId).toBe(doc.pages[0].id);
     expect(s.state.selection).toEqual({ nodeIds: [], edgeIds: [] });
@@ -93,13 +91,13 @@ describe('loadDocument', () => {
   it('ignores a corrupt stored doc', async () => {
     await db.docs.put({ id: 'main', doc: { garbage: true } as unknown as DiagramDoc, updatedAt: Date.now() });
     const before = currentDoc();
-    await loadDocument();
+    await loadDocument(api);
     expect(currentDoc()).toBe(before);
   });
 
   it('恢复数据损坏时先备份再拒绝恢复', async () => {
     await db.docs.put({ id: 'main', doc: { garbage: true } as never, updatedAt: 1 });
-    await loadDocument();
+    await loadDocument(api);
     const backups = await db.docs.where('id').startsWith('main.corrupt.').toArray();
     expect(backups.length).toBe(1);
   });
@@ -114,7 +112,7 @@ describe('startAutosave', () => {
   });
 
   it('saves the doc after the debounce delay', async () => {
-    const stop = startAutosave();
+    const stop = startAutosave(api);
     try {
       insertTestNode('a');
       await vi.advanceTimersByTimeAsync(799);
@@ -129,7 +127,7 @@ describe('startAutosave', () => {
   });
 
   it('debounces rapid changes, saving only the latest state', async () => {
-    const stop = startAutosave();
+    const stop = startAutosave(api);
     try {
       insertTestNode('a');
       await vi.advanceTimersByTimeAsync(400);
@@ -145,9 +143,9 @@ describe('startAutosave', () => {
   });
 
   it('does not save when the doc is unchanged', async () => {
-    const stop = startAutosave();
+    const stop = startAutosave(api);
     try {
-      useEditorStore.getState().setViewport({ x: 1, y: 2, zoom: 2 });
+      api.getState().setViewport({ x: 1, y: 2, zoom: 2 });
       await vi.advanceTimersByTimeAsync(2000);
       expect(await db.docs.get('main')).toBeUndefined();
     } finally {
@@ -157,8 +155,8 @@ describe('startAutosave', () => {
 
   it('写入当前文档 id 并同步 meta', async () => {
     const id = await createDocument('Doc X', createDoc('Doc X'));
-    await openDocument(id);
-    const stop = startAutosave();
+    await openDocument(api, id);
+    const stop = startAutosave(api);
     try {
       insertTestNode('a');
       await vi.advanceTimersByTimeAsync(800);
@@ -176,10 +174,10 @@ describe('startAutosave', () => {
   it('切换文档后写入新 id，不串档', async () => {
     const a = await createDocument('A', createDoc('A'));
     const b = await createDocument('B', createDoc('B'));
-    await openDocument(a);
-    const stop = startAutosave();
+    await openDocument(api, a);
+    const stop = startAutosave(api);
     try {
-      await openDocument(b);
+      await openDocument(api, b);
       insertTestNode('n1');
       await vi.advanceTimersByTimeAsync(800);
       const rowB = await db.docs.get(b);
@@ -195,11 +193,11 @@ describe('startAutosave', () => {
   it('openDocument 前 flush 防抖挂起的写入，旧文档最后一笔编辑不丢', async () => {
     const a = await createDocument('A', createDoc('A'));
     const b = await createDocument('B', createDoc('B'));
-    await openDocument(a);
-    const stop = startAutosave();
+    await openDocument(api, a);
+    const stop = startAutosave(api);
     try {
       insertTestNode('n1'); // 800ms 防抖窗口内
-      await openDocument(b); // 切换前必须先把 n1 落盘到 a
+      await openDocument(api, b); // 切换前必须先把 n1 落盘到 a
       const rowA = await db.docs.get(a);
       expect(Object.keys(rowA!.doc.pages[0].nodes)).toEqual(['n1']);
       // 切换后定时器不再补写 a（flush 已取消 pending）
@@ -212,11 +210,11 @@ describe('startAutosave', () => {
 
   it('删除当前文档后 pending 定时器不把旧内容写进 main（幽灵复活）', async () => {
     const a = await createDocument('A', createDoc('A'));
-    await openDocument(a);
-    const stop = startAutosave();
+    await openDocument(api, a);
+    const stop = startAutosave(api);
     try {
       insertTestNode('n1'); // 防抖窗口内删除当前文档
-      await deleteDocument(a);
+      await deleteDocument(api, a);
       await vi.advanceTimersByTimeAsync(2000);
       expect(await db.docs.get(a)).toBeUndefined();
       expect(await db.docs.get('main')).toBeUndefined();

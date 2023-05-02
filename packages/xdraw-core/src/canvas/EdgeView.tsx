@@ -1,5 +1,5 @@
 import type { Edge } from '../core/model/types';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 import { currentPage } from '../core/state/initial';
 import { endpointFloat, nodeBBox } from '../core/geometry/bbox';
 import { edgePath, pathMidpoint, routeWithWaypoints } from '../core/geometry/waypoints';

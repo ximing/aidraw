@@ -1,5 +1,5 @@
 import { db } from './db';
-import { importJSON, useEditorStore, type DiagramDoc } from '@gmi/xdraw-core';
+import { importJSON, type DiagramDoc, type EditorStoreApi } from '@gmi/xdraw-core';
 import { getCurrentDocId, listDocuments, openDocument } from './documents';
 
 export const AUTOSAVE_DELAY = 800;
@@ -37,24 +37,24 @@ async function backfillMeta(id: string): Promise<void> {
  * 启动恢复：打开「最近打开的文档」（currentDocId）。
  * 当前 id 无效（被删/损坏）时回落到最近更新的其他文档；全部失败则保持内存新文档。
  */
-export async function loadDocument(): Promise<void> {
+export async function loadDocument(api: EditorStoreApi): Promise<void> {
   try {
     const id = getCurrentDocId();
     await backfillMeta(id);
-    if (await openDocument(id)) return;
+    if (await openDocument(api, id)) return;
     const fallback = (await listDocuments()).find((m) => m.id !== id);
     if (!fallback) return;
     await backfillMeta(fallback.id);
-    await openDocument(fallback.id);
+    await openDocument(api, fallback.id);
   } catch (e) {
     console.warn('[aidraw] restore failed, falling back to in-memory editing:', e);
   }
 }
 
 /** 立即把当前内存文档写入当前文档 id（防抖窗口外的强制落盘；失败降级 console.warn）。 */
-async function saveNow(): Promise<void> {
+async function saveNow(api: EditorStoreApi): Promise<void> {
   const id = getCurrentDocId();
-  const doc = useEditorStore.getState().state.doc;
+  const doc = api.getState().state.doc;
   const now = Date.now();
   try {
     await Promise.all([
@@ -80,21 +80,21 @@ let pendingTimer: ReturnType<typeof setTimeout> | null = null;
  * 切换/删除文档前必须调用：否则 800ms 窗口内最后一笔编辑丢失，
  * 或删除当前文档后定时器触发把旧内容写进回落 id（幽灵复活）。
  */
-export async function flushAutosave(): Promise<void> {
+export async function flushAutosave(api: EditorStoreApi): Promise<void> {
   if (!pendingTimer) return;
   clearTimeout(pendingTimer);
   pendingTimer = null;
-  await saveNow();
+  await saveNow(api);
 }
 
 /** 订阅 store，doc 变更后防抖 800ms 写入 IndexedDB（当前文档 id，并同步 meta）。返回取消订阅函数。 */
-export function startAutosave(): () => void {
-  return useEditorStore.subscribe((s, prev) => {
+export function startAutosave(api: EditorStoreApi): () => void {
+  return api.subscribe((s, prev) => {
     if (s.state.doc === prev.state.doc) return;
     if (pendingTimer) clearTimeout(pendingTimer);
     pendingTimer = setTimeout(() => {
       pendingTimer = null;
-      void saveNow();
+      void saveNow(api);
     }, AUTOSAVE_DELAY);
   });
 }

@@ -1,5 +1,5 @@
 import type { AnchorPosition, ShapeNode } from '../core/model/types';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
 import { segmentTextLines } from '../core/model/textstyle';
 import { getShape, hasShape } from '../core/shapes/registry';

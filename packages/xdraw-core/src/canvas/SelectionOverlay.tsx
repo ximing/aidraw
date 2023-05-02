@@ -1,4 +1,4 @@
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 import { currentPage } from '../core/state/initial';
 import { nodeBBox, unionBBox, type BBox } from '../core/geometry/bbox';
 import type { HandlePosition } from '../interactions/machine';

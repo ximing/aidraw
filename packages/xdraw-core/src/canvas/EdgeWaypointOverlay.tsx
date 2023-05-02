@@ -1,4 +1,4 @@
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 import { currentPage } from '../core/state/initial';
 import { endpointFloat, nodeBBox } from '../core/geometry/bbox';
 import { routeWithWaypoints, segmentMidpoints } from '../core/geometry/waypoints';

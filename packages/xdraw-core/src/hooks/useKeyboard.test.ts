@@ -1,26 +1,24 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { resolveShortcut, handleKeyDown, handleKeyUp } from './useKeyboard';
-import { useEditorStore } from '../store/editorStore';
-import { createInitialState, currentPage } from '../core/state/initial';
+import { createEditorStore, type EditorStoreApi } from '../store/editorStore';
+import { currentPage } from '../core/state/initial';
 import { createNode, createEdge } from '../core/model/factories';
 import { readClipboard, resetClipboard } from '../store/clipboard';
 
-const pid = () => useEditorStore.getState().state.meta.currentPageId;
+let api: EditorStoreApi;
+const onKeyDown = (e: KeyboardEvent) => handleKeyDown(api, e);
+const onKeyUp = (e: KeyboardEvent) => handleKeyUp(api, e);
+
+const pid = () => api.getState().state.meta.currentPageId;
 
 function reset() {
-  useEditorStore.setState({
-    state: createInitialState(),
-    past: [],
-    future: [],
-    transient: null,
-    editingNodeId: null,
-  });
+  api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
   resetClipboard();
 }
 
 function insertTwoNodesOneEdge() {
-  const s = useEditorStore.getState();
+  const s = api.getState();
   s.dispatch({
     steps: [
       { kind: 'insertNode', pageId: pid(), node: createNode('rect', 0, 0, 'n1') },
@@ -88,44 +86,44 @@ describe('resolveShortcut（纯映射）', () => {
 describe('handleKeyDown', () => {
   beforeEach(() => {
     reset();
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', onKeyDown);
   });
   afterEach(() => {
-    window.removeEventListener('keydown', handleKeyDown);
+    window.removeEventListener('keydown', onKeyDown);
   });
 
   it('Ctrl+Z 撤销，Ctrl+Shift+Z 重做', () => {
     insertTwoNodesOneEdge();
-    expect(Object.keys(currentPage(useEditorStore.getState().state).nodes)).toHaveLength(2);
+    expect(Object.keys(currentPage(api.getState().state).nodes)).toHaveLength(2);
     press({ key: 'z', ctrlKey: true });
-    expect(Object.keys(currentPage(useEditorStore.getState().state).nodes)).toHaveLength(0);
+    expect(Object.keys(currentPage(api.getState().state).nodes)).toHaveLength(0);
     press({ key: 'Z', ctrlKey: true, shiftKey: true });
-    expect(Object.keys(currentPage(useEditorStore.getState().state).nodes)).toHaveLength(2);
+    expect(Object.keys(currentPage(api.getState().state).nodes)).toHaveLength(2);
   });
 
   it('Delete 删除选中节点与边（单条历史）', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: ['e1'] } }], addToHistory: false });
-    const pastLen = useEditorStore.getState().past.length;
+    const pastLen = api.getState().past.length;
     press({ key: 'Delete' });
-    const page = currentPage(useEditorStore.getState().state);
+    const page = currentPage(api.getState().state);
     expect(page.nodes['n1']).toBeUndefined();
     expect(page.edges['e1']).toBeUndefined();
-    expect(useEditorStore.getState().past.length).toBe(pastLen + 1);
-    expect(useEditorStore.getState().past[pastLen]!.label).toBe('删除');
+    expect(api.getState().past.length).toBe(pastLen + 1);
+    expect(api.getState().past[pastLen]!.label).toBe('删除');
   });
 
   it('空选区 Delete 不产生历史', () => {
     insertTwoNodesOneEdge();
-    const pastLen = useEditorStore.getState().past.length;
+    const pastLen = api.getState().past.length;
     press({ key: 'Delete' });
-    expect(useEditorStore.getState().past.length).toBe(pastLen);
+    expect(api.getState().past.length).toBe(pastLen);
   });
 
   it('Ctrl+C 写模块剪贴板；Ctrl+V 粘贴偏移 16 且 selection 指向新节点；再次粘贴偏移 32', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
     press({ key: 'c', ctrlKey: true });
     const json = readClipboard();
@@ -133,14 +131,14 @@ describe('handleKeyDown', () => {
     expect(JSON.parse(json!).nodes).toHaveLength(1);
 
     press({ key: 'v', ctrlKey: true });
-    let st = useEditorStore.getState().state;
+    let st = api.getState().state;
     let page = currentPage(st);
     expect(Object.keys(page.nodes)).toHaveLength(3);
     expect(st.selection.nodeIds).toHaveLength(1);
     expect(page.nodes[st.selection.nodeIds[0]]!.x).toBe(16);
 
     press({ key: 'v', ctrlKey: true });
-    st = useEditorStore.getState().state;
+    st = api.getState().state;
     page = currentPage(st);
     expect(Object.keys(page.nodes)).toHaveLength(4);
     expect(page.nodes[st.selection.nodeIds[0]]!.x).toBe(32);
@@ -148,17 +146,17 @@ describe('handleKeyDown', () => {
 
   it('未复制时 Ctrl+V 不产生变化', () => {
     insertTwoNodesOneEdge();
-    const pastLen = useEditorStore.getState().past.length;
+    const pastLen = api.getState().past.length;
     press({ key: 'v', ctrlKey: true });
-    expect(useEditorStore.getState().past.length).toBe(pastLen);
+    expect(api.getState().past.length).toBe(pastLen);
   });
 
   it('Ctrl+D 立即创建偏移 16 的副本', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n2'], edgeIds: [] } }], addToHistory: false });
     press({ key: 'd', ctrlKey: true });
-    const st = useEditorStore.getState().state;
+    const st = api.getState().state;
     const page = currentPage(st);
     expect(Object.keys(page.nodes)).toHaveLength(3);
     const dup = page.nodes[st.selection.nodeIds[0]]!;
@@ -169,78 +167,78 @@ describe('handleKeyDown', () => {
   it('Ctrl+A 全选当前页节点与边', () => {
     insertTwoNodesOneEdge();
     press({ key: 'a', ctrlKey: true });
-    expect(useEditorStore.getState().state.selection).toEqual({ nodeIds: ['n1', 'n2'], edgeIds: ['e1'] });
+    expect(api.getState().state.selection).toEqual({ nodeIds: ['n1', 'n2'], edgeIds: ['e1'] });
   });
 
   it('Escape 清空 selection 并退出文本编辑', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
     s.setEditing('n1');
     press({ key: 'Escape' });
-    expect(useEditorStore.getState().state.selection).toEqual({ nodeIds: [], edgeIds: [] });
-    expect(useEditorStore.getState().editingNodeId).toBeNull();
+    expect(api.getState().state.selection).toEqual({ nodeIds: [], edgeIds: [] });
+    expect(api.getState().editingNodeId).toBeNull();
   });
 
   it('Escape 在 stylePick 态先取消格式刷（保留选区），再按一次才清选区', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
     s.setTool({ name: 'stylePick', style: { fill: '#f00' } });
     press({ key: 'Escape' });
-    expect(useEditorStore.getState().tool).toEqual({ name: 'idle' });
-    expect(useEditorStore.getState().state.selection.nodeIds).toEqual(['n1']);
+    expect(api.getState().tool).toEqual({ name: 'idle' });
+    expect(api.getState().state.selection.nodeIds).toEqual(['n1']);
     press({ key: 'Escape' });
-    expect(useEditorStore.getState().state.selection).toEqual({ nodeIds: [], edgeIds: [] });
+    expect(api.getState().state.selection).toEqual({ nodeIds: [], edgeIds: [] });
   });
 
   it('方向键微移 1px，Shift+方向键 10px，一次按键一条历史', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1', 'n2'], edgeIds: [] } }], addToHistory: false });
-    const pastLen = useEditorStore.getState().past.length;
+    const pastLen = api.getState().past.length;
     press({ key: 'ArrowRight' });
-    let page = currentPage(useEditorStore.getState().state);
+    let page = currentPage(api.getState().state);
     expect(page.nodes['n1']!.x).toBe(1);
     expect(page.nodes['n2']!.x).toBe(101);
     press({ key: 'ArrowDown', shiftKey: true });
-    page = currentPage(useEditorStore.getState().state);
+    page = currentPage(api.getState().state);
     expect(page.nodes['n1']!.y).toBe(10);
-    expect(useEditorStore.getState().past.length).toBe(pastLen + 2);
-    expect(useEditorStore.getState().past[pastLen]!.label).toBe('微移');
+    expect(api.getState().past.length).toBe(pastLen + 2);
+    expect(api.getState().past[pastLen]!.label).toBe('微移');
   });
 
   it('Ctrl+G 给选中节点统一新 groupId（单条历史，可撤销）', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1', 'n2'], edgeIds: [] } }], addToHistory: false });
-    const pastLen = useEditorStore.getState().past.length;
+    const pastLen = api.getState().past.length;
     press({ key: 'g', ctrlKey: true });
-    const page = currentPage(useEditorStore.getState().state);
+    const page = currentPage(api.getState().state);
     const g1 = page.nodes['n1']!.groupId;
     const g2 = page.nodes['n2']!.groupId;
     expect(g1).not.toBeNull();
     expect(g1).toBe(g2);
-    expect(useEditorStore.getState().past.length).toBe(pastLen + 1);
-    expect(useEditorStore.getState().past[pastLen]!.label).toBe('组合');
+    expect(api.getState().past.length).toBe(pastLen + 1);
+    expect(api.getState().past[pastLen]!.label).toBe('组合');
     press({ key: 'z', ctrlKey: true });
-    const page2 = currentPage(useEditorStore.getState().state);
+    const page2 = currentPage(api.getState().state);
     expect(page2.nodes['n1']!.groupId).toBeNull();
     expect(page2.nodes['n2']!.groupId).toBeNull();
   });
 
   it('选中不足 2 个节点时 Ctrl+G 不产生历史', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
-    const pastLen = useEditorStore.getState().past.length;
+    const pastLen = api.getState().past.length;
     press({ key: 'g', ctrlKey: true });
-    expect(useEditorStore.getState().past.length).toBe(pastLen);
-    expect(currentPage(useEditorStore.getState().state).nodes['n1']!.groupId).toBeNull();
+    expect(api.getState().past.length).toBe(pastLen);
+    expect(currentPage(api.getState().state).nodes['n1']!.groupId).toBeNull();
   });
 
   it('Ctrl+Shift+G 将选中节点的 groupId 置 null（单条历史）', () => {
-    const s0 = useEditorStore.getState();
+    const s0 = api.getState();
     s0.dispatch({
       steps: [
         { kind: 'insertNode', pageId: pid(), node: { ...createNode('rect', 0, 0, 'n1'), groupId: 'g' } },
@@ -249,73 +247,73 @@ describe('handleKeyDown', () => {
       ],
       label: '插入',
     });
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1', 'n2', 'n3'], edgeIds: [] } }], addToHistory: false });
-    const pastLen = useEditorStore.getState().past.length;
+    const pastLen = api.getState().past.length;
     press({ key: 'G', ctrlKey: true, shiftKey: true });
-    const page = currentPage(useEditorStore.getState().state);
+    const page = currentPage(api.getState().state);
     expect(page.nodes['n1']!.groupId).toBeNull();
     expect(page.nodes['n2']!.groupId).toBeNull();
     expect(page.nodes['n3']!.groupId).toBeNull();
-    expect(useEditorStore.getState().past.length).toBe(pastLen + 1);
-    expect(useEditorStore.getState().past[pastLen]!.label).toBe('取消组合');
+    expect(api.getState().past.length).toBe(pastLen + 1);
+    expect(api.getState().past[pastLen]!.label).toBe('取消组合');
   });
 
   it('选中节点均无 groupId 时 Ctrl+Shift+G 不产生历史', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1', 'n2'], edgeIds: [] } }], addToHistory: false });
-    const pastLen = useEditorStore.getState().past.length;
+    const pastLen = api.getState().past.length;
     press({ key: 'G', ctrlKey: true, shiftKey: true });
-    expect(useEditorStore.getState().past.length).toBe(pastLen);
+    expect(api.getState().past.length).toBe(pastLen);
   });
 
   it('? 切换 helpOpen 开关', () => {
-    useEditorStore.setState({ helpOpen: false });
+    api.setState({ helpOpen: false });
     press({ key: '?', shiftKey: true });
-    expect(useEditorStore.getState().helpOpen).toBe(true);
+    expect(api.getState().helpOpen).toBe(true);
     press({ key: '?', shiftKey: true });
-    expect(useEditorStore.getState().helpOpen).toBe(false);
+    expect(api.getState().helpOpen).toBe(false);
   });
 
   it('帮助/面板互斥：Cmd+K 开面板即关速查，? 开速查即关面板', () => {
-    useEditorStore.setState({ helpOpen: true, paletteOpen: false });
+    api.setState({ helpOpen: true, paletteOpen: false });
     press({ key: 'k', metaKey: true });
-    expect(useEditorStore.getState().paletteOpen).toBe(true);
-    expect(useEditorStore.getState().helpOpen).toBe(false);
+    expect(api.getState().paletteOpen).toBe(true);
+    expect(api.getState().helpOpen).toBe(false);
     press({ key: '?', shiftKey: true });
-    expect(useEditorStore.getState().helpOpen).toBe(true);
-    expect(useEditorStore.getState().paletteOpen).toBe(false);
+    expect(api.getState().helpOpen).toBe(true);
+    expect(api.getState().paletteOpen).toBe(false);
   });
 
   it('Cmd+O 切换 drawerOpen 开关', () => {
-    useEditorStore.setState({ drawerOpen: false });
+    api.setState({ drawerOpen: false });
     press({ key: 'o', metaKey: true });
-    expect(useEditorStore.getState().drawerOpen).toBe(true);
+    expect(api.getState().drawerOpen).toBe(true);
     press({ key: 'o', metaKey: true });
-    expect(useEditorStore.getState().drawerOpen).toBe(false);
+    expect(api.getState().drawerOpen).toBe(false);
   });
 
   it('速查浮层打开时 Esc 只关浮层，不清选区', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
-    useEditorStore.setState({ helpOpen: true });
+    api.setState({ helpOpen: true });
     press({ key: 'Escape' });
-    expect(useEditorStore.getState().helpOpen).toBe(false);
-    expect(useEditorStore.getState().state.selection.nodeIds).toEqual(['n1']);
+    expect(api.getState().helpOpen).toBe(false);
+    expect(api.getState().state.selection.nodeIds).toEqual(['n1']);
     press({ key: 'Escape' });
-    expect(useEditorStore.getState().state.selection.nodeIds).toEqual([]);
+    expect(api.getState().state.selection.nodeIds).toEqual([]);
   });
 
   it('目标是 input/textarea/contentEditable 时快捷键不触发', () => {
     insertTwoNodesOneEdge();
-    const s = useEditorStore.getState();
+    const s = api.getState();
     s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
     const input = document.createElement('input');
     document.body.appendChild(input);
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
-    expect(currentPage(useEditorStore.getState().state).nodes['n1']).toBeDefined();
+    expect(currentPage(api.getState().state).nodes['n1']).toBeDefined();
     input.remove();
   });
 });
@@ -323,13 +321,12 @@ describe('handleKeyDown', () => {
 describe('Space 抓手开关', () => {
   beforeEach(() => {
     reset();
-    useEditorStore.setState({ spaceDown: false });
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
   });
   afterEach(() => {
-    window.removeEventListener('keydown', handleKeyDown);
-    window.removeEventListener('keyup', handleKeyUp);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
   });
 
   const spaceDown = (init: KeyboardEventInit = {}) =>
@@ -338,18 +335,18 @@ describe('Space 抓手开关', () => {
     window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
 
   it('Space 按下置 spaceDown，抬起复位', () => {
-    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(api.getState().spaceDown).toBe(false);
     spaceDown();
-    expect(useEditorStore.getState().spaceDown).toBe(true);
+    expect(api.getState().spaceDown).toBe(true);
     spaceUp();
-    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(api.getState().spaceDown).toBe(false);
   });
 
   it('按住 Space 的重复 keydown 幂等且都 preventDefault', () => {
     expect(spaceDown({ repeat: true })).toBe(false); // dispatchEvent 返回 false = 已取消默认行为
-    expect(useEditorStore.getState().spaceDown).toBe(true);
+    expect(api.getState().spaceDown).toBe(true);
     expect(spaceDown({ repeat: true })).toBe(false);
-    expect(useEditorStore.getState().spaceDown).toBe(true);
+    expect(api.getState().spaceDown).toBe(true);
     spaceUp();
   });
 
@@ -365,7 +362,7 @@ describe('Space 抓手开关', () => {
       new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }),
     );
     expect(notCanceled).toBe(true);
-    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(api.getState().spaceDown).toBe(false);
     input.remove();
   });
 
@@ -374,26 +371,26 @@ describe('Space 抓手开关', () => {
     div.contentEditable = 'true';
     document.body.appendChild(div);
     div.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
-    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(api.getState().spaceDown).toBe(false);
     div.remove();
   });
 
   it('带修饰键的 Space（Ctrl/Cmd/Alt）豁免：不置 spaceDown 也不 preventDefault', () => {
     expect(spaceDown({ ctrlKey: true })).toBe(true); // 返回 true = 未取消默认行为
-    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(api.getState().spaceDown).toBe(false);
     expect(spaceDown({ metaKey: true })).toBe(true);
-    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(api.getState().spaceDown).toBe(false);
     expect(spaceDown({ altKey: true })).toBe(true);
-    expect(useEditorStore.getState().spaceDown).toBe(false);
+    expect(api.getState().spaceDown).toBe(false);
   });
 
   it('速查浮层打开时 Space 短路：不置 spaceDown', () => {
-    useEditorStore.setState({ helpOpen: true });
+    api.setState({ helpOpen: true });
     spaceDown();
-    expect(useEditorStore.getState().spaceDown).toBe(false);
-    useEditorStore.setState({ helpOpen: false });
+    expect(api.getState().spaceDown).toBe(false);
+    api.setState({ helpOpen: false });
     spaceDown();
-    expect(useEditorStore.getState().spaceDown).toBe(true);
+    expect(api.getState().spaceDown).toBe(true);
     spaceUp();
   });
 });

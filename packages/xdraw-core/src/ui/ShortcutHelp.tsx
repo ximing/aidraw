@@ -1,4 +1,4 @@
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 
 interface HelpRow {
   action: string;

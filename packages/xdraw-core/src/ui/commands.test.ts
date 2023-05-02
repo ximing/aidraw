@@ -1,9 +1,8 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { filterCommands, buildCommands } from './commands';
 import { listShapes } from '../core/shapes/registry';
-import { useEditorStore } from '../store/editorStore';
-import { createInitialState } from '../core/state/initial';
+import { createEditorStore } from '../store/editorStore';
 
 describe('commands', () => {
   it('filterCommands 子串匹配且 title 命中优先', () => {
@@ -15,7 +14,7 @@ describe('commands', () => {
     expect(filterCommands(cmds, '')).toHaveLength(2);
   });
   it('buildCommands 含全部注册形状插入命令', () => {
-    const cmds = buildCommands();
+    const cmds = buildCommands(createEditorStore());
     expect(cmds.filter((c) => c.id.startsWith('insert:')).length).toBe(listShapes().length);
   });
   it('filterCommands 大小写不敏感且无匹配返回空', () => {
@@ -25,16 +24,14 @@ describe('commands', () => {
     expect(filterCommands(cmds, 'zzz')).toHaveLength(0);
   });
   it('分布命令在选中 <3 节点时禁用，>=3 可用', () => {
+    const api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
     // 默认空选区
-    expect(buildCommands().find((c) => c.id === 'distribute-h')?.disabled).toBe(true);
-    expect(buildCommands().find((c) => c.id === 'distribute-v')?.disabled).toBe(true);
-    const s = useEditorStore.getState();
-    useEditorStore.setState({
+    expect(buildCommands(api).find((c) => c.id === 'distribute-h')?.disabled).toBe(true);
+    expect(buildCommands(api).find((c) => c.id === 'distribute-v')?.disabled).toBe(true);
+    const s = api.getState();
+    api.setState({
       state: { ...s.state, selection: { nodeIds: ['a', 'b', 'c'], edgeIds: [] } },
     });
-    expect(buildCommands().find((c) => c.id === 'distribute-h')?.disabled).toBeFalsy();
-  });
-  afterEach(() => {
-    useEditorStore.setState({ state: createInitialState() });
+    expect(buildCommands(api).find((c) => c.id === 'distribute-h')?.disabled).toBeFalsy();
   });
 });

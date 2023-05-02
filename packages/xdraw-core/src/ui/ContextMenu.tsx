@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore, useEditorStoreApi } from '../editor/context';
 import { currentPage } from '../core/state/initial';
 import { readClipboard } from '../store/clipboard';
 import { buildMenu } from './contextMenuModel';
@@ -17,6 +17,7 @@ const ITEM_HEIGHT = 28;
  */
 export function ContextMenu({ menu, onClose }: { menu: ContextMenuInfo | null; onClose: () => void }) {
   const state = useEditorStore((s) => s.state);
+  const api = useEditorStoreApi();
   const ref = useRef<HTMLDivElement>(null);
 
   // 菜单打开期间：Esc（捕获阶段拦截，避免连带清空选区）、点外、滚动关闭
@@ -48,7 +49,7 @@ export function ContextMenu({ menu, onClose }: { menu: ContextMenuInfo | null; o
   const { nodeIds } = state.selection;
   const kind =
     menu.target.kind === 'node' ? 'node' : menu.target.kind === 'edge' ? 'edge' : 'canvas';
-  const items = buildMenu({
+  const items = buildMenu(api, {
     kind,
     canPaste: readClipboard() !== null,
     isGrouped: nodeIds.some((id) => page.nodes[id]?.groupId != null),

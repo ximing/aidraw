@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStoreApi } from '../editor/context';
+import type { EditorStoreApi } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { createId } from '../core/model/factories';
 import type { Step } from '../core/state/transaction';
@@ -80,24 +81,24 @@ function isEditableTarget(t: EventTarget | null): boolean {
 }
 
 /** 全局 keydown 处理：从 store 读取最新状态，一切 model 变更走 Transaction */
-export function handleKeyDown(e: KeyboardEvent): void {
+export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent): void {
   // Space 抓手：非输入目标才拦截（preventDefault 阻断页面滚动；重复 keydown 幂等）；
   // 输入框/contentEditable 内保留默认空格输入
   if (e.code === 'Space') {
     // 修饰键豁免：Ctrl/Cmd/Alt+Space 留给系统与浏览器（输入法切换、窗口菜单等）
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // 速查浮层打开时短路：浮层无画布交互，Space 不应进入抓手
-    if (useEditorStore.getState().helpOpen) return;
+    if (api.getState().helpOpen) return;
     if (!isEditableTarget(e.target)) {
       e.preventDefault();
-      useEditorStore.getState().setSpaceDown(true);
+      api.getState().setSpaceDown(true);
     }
     return;
   }
   if (isEditableTarget(e.target)) return;
   const cmd = resolveShortcut(e);
   if (!cmd) return;
-  const store = useEditorStore.getState();
+  const store = api.getState();
   const { state } = store;
   const pageId = state.meta.currentPageId;
   const { nodeIds, edgeIds } = state.selection;
@@ -236,22 +237,25 @@ export function handleKeyDown(e: KeyboardEvent): void {
 }
 
 /** Space 抬起即退出抓手；不检查目标，避免焦点移入输入框后状态卡死 */
-export function handleKeyUp(e: KeyboardEvent): void {
-  if (e.code === 'Space') useEditorStore.getState().setSpaceDown(false);
+export function handleKeyUp(api: EditorStoreApi, e: KeyboardEvent): void {
+  if (e.code === 'Space') api.getState().setSpaceDown(false);
 }
 
 /** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Cmd+K 面板、Cmd+O 文档抽屉、? 速查、Escape、方向键微移、Space 抓手 */
 export function useKeyboard(): void {
+  const api = useEditorStoreApi();
   useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => handleKeyDown(api, e);
+    const onKeyUp = (e: KeyboardEvent) => handleKeyUp(api, e);
     // 窗口失焦兜底复位（按住 Space 切窗会丢 keyup）
-    const onBlur = () => useEditorStore.getState().setSpaceDown(false);
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
+    const onBlur = () => api.getState().setSpaceDown(false);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, []);
+  }, [api]);
 }

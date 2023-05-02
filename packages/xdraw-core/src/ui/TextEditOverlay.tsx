@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 import { worldToScreen, type Viewport } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
 import { endpointFloat, nodeBBox } from '../core/geometry/bbox';

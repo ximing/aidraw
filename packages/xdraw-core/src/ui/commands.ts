@@ -1,4 +1,4 @@
-import { useEditorStore } from '../store/editorStore';
+import type { EditorStoreApi } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { createNode, createPage } from '../core/model/factories';
 import { getShape, listShapes } from '../core/shapes/registry';
@@ -56,26 +56,26 @@ function download(name: string, blob: Blob): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportJSONFile(): void {
-  const { state } = useEditorStore.getState();
+export function exportJSONFile(api: EditorStoreApi): void {
+  const { state } = api.getState();
   download('diagram.json', new Blob([exportJSON(state.doc)], { type: 'application/json' }));
 }
 
-export function exportSVGFile(): void {
-  const { state } = useEditorStore.getState();
+export function exportSVGFile(api: EditorStoreApi): void {
+  const { state } = api.getState();
   download('diagram.svg', new Blob([renderPageSVG(currentPage(state))], { type: 'image/svg+xml' }));
 }
 
-export function exportPNGFile(): void {
-  const { state } = useEditorStore.getState();
+export function exportPNGFile(api: EditorStoreApi): void {
+  const { state } = api.getState();
   void renderPagePNG(currentPage(state))
     .then((blob) => download('diagram.png', blob))
     .catch((err: unknown) => window.alert(`导出 PNG 失败：${err instanceof Error ? err.message : String(err)}`));
 }
 
 /** 新建页面：与 PageTabs 原 addPage 相同的 addPage+setCurrentPage 组合 */
-export function dispatchNewPage(): void {
-  const store = useEditorStore.getState();
+export function dispatchNewPage(api: EditorStoreApi): void {
+  const store = api.getState();
   const page = createPage(`Page ${store.state.doc.pages.length + 1}`);
   store.dispatch({
     steps: [
@@ -87,8 +87,8 @@ export function dispatchNewPage(): void {
 }
 
 /** 视口中心的画布世界坐标：取 canvas 元素矩形中心；找不到（测试环境）退化为窗口中心 */
-function canvasCenterWorld(): Point {
-  const { viewport } = useEditorStore.getState();
+function canvasCenterWorld(api: EditorStoreApi): Point {
+  const { viewport } = api.getState();
   const rect = document.querySelector('[data-testid="canvas"]')?.getBoundingClientRect();
   const sx = rect && rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
   const sy = rect && rect.height > 0 ? rect.top + rect.height / 2 : window.innerHeight / 2;
@@ -96,10 +96,10 @@ function canvasCenterWorld(): Point {
 }
 
 /** 与 Canvas.onDrop 同一形状插入路径：默认尺寸、中心落点、网格吸附（GRID_SIZE=10）、插入后选中 */
-function insertShapeAtCenter(def: ShapeDef): void {
-  const store = useEditorStore.getState();
+function insertShapeAtCenter(api: EditorStoreApi, def: ShapeDef): void {
+  const store = api.getState();
   const snap = (v: number) => (store.snapToGrid ? Math.round(v / GRID_SIZE) * GRID_SIZE : v);
-  const w = canvasCenterWorld();
+  const w = canvasCenterWorld(api);
   const d = def.defaults;
   const node = createNode(def.type, snap(w.x - d.width / 2), snap(w.y - d.height / 2));
   store.dispatch({
@@ -112,18 +112,18 @@ function insertShapeAtCenter(def: ShapeDef): void {
 }
 
 /** 与命令面板 insert:text 同效：画布中心插入文本节点（ToolRail 文本按钮入口） */
-export function insertTextAtCenter(): void {
-  insertShapeAtCenter(getShape('text'));
+export function insertTextAtCenter(api: EditorStoreApi): void {
+  insertShapeAtCenter(api, getShape('text'));
 }
 
 /** image 节点必须带 dataUrl（同 ShapeLibrary 不出现在库中的原因）：走 insertImageFile 既有文件选择路径 */
-function pickImageFile(): void {
+function pickImageFile(api: EditorStoreApi): void {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'image/*';
   input.onchange = () => {
     const file = input.files?.[0];
-    if (file) void insertImageFile(file, undefined, true);
+    if (file) void insertImageFile(api, file, undefined, true);
   };
   input.click();
 }
@@ -134,53 +134,53 @@ const ZORDER_COMMANDS: { id: string; title: string; to: 'front' | 'back'; keywor
 ];
 
 /** 全量命令注册：插入形状（注册表驱动，每形状一个）+ 编辑动作 + 导出 + 页面/画布开关 */
-export function buildCommands(): Command[] {
+export function buildCommands(api: EditorStoreApi): Command[] {
   // 面板打开时构建一次：禁用条件取此刻选区快照
-  const selectedCount = useEditorStore.getState().state.selection.nodeIds.length;
+  const selectedCount = api.getState().state.selection.nodeIds.length;
   const distributeDisabled = selectedCount < 3;
   const inserts: Command[] = listShapes().map((def) => ({
     id: `insert:${def.type}`,
     title: `插入${def.label}`,
     keywords: `${def.type} ${def.group} insert shape 插入`,
-    run: def.type === 'image' ? pickImageFile : () => insertShapeAtCenter(def),
+    run: def.type === 'image' ? () => pickImageFile(api) : () => insertShapeAtCenter(api, def),
   }));
 
   const actions: Command[] = [
-    { id: 'undo', title: '撤销', keywords: 'undo ctrl+z 撤销', run: () => useEditorStore.getState().undo() },
-    { id: 'redo', title: '重做', keywords: 'redo ctrl+shift+z 重做', run: () => useEditorStore.getState().redo() },
-    { id: 'copy', title: '复制', keywords: 'copy ctrl+c 复制', run: doCopy },
-    { id: 'paste', title: '粘贴', keywords: 'paste ctrl+v 粘贴', run: doPaste },
-    { id: 'delete', title: '删除', keywords: 'delete remove backspace 删除', run: doDelete },
-    { id: 'select-all', title: '全选', keywords: 'select all ctrl+a 全选', run: doSelectAll },
-    { id: 'group', title: '组合', keywords: 'group ctrl+g 组合', run: doGroup },
+    { id: 'undo', title: '撤销', keywords: 'undo ctrl+z 撤销', run: () => api.getState().undo() },
+    { id: 'redo', title: '重做', keywords: 'redo ctrl+shift+z 重做', run: () => api.getState().redo() },
+    { id: 'copy', title: '复制', keywords: 'copy ctrl+c 复制', run: () => doCopy(api) },
+    { id: 'paste', title: '粘贴', keywords: 'paste ctrl+v 粘贴', run: () => doPaste(api) },
+    { id: 'delete', title: '删除', keywords: 'delete remove backspace 删除', run: () => doDelete(api) },
+    { id: 'select-all', title: '全选', keywords: 'select all ctrl+a 全选', run: () => doSelectAll(api) },
+    { id: 'group', title: '组合', keywords: 'group ctrl+g 组合', run: () => doGroup(api) },
     ...ALIGN_ITEMS.map((a) => ({
       id: `align-${a.mode}`,
       title: a.label,
       keywords: `align ${a.mode} 对齐 分布`,
-      run: () => doAlign(a.mode),
+      run: () => doAlign(api, a.mode),
     })),
-    { id: 'distribute-h', title: '水平分布', keywords: 'distribute horizontal 对齐 分布', disabled: distributeDisabled, run: () => doDistribute('h') },
-    { id: 'distribute-v', title: '垂直分布', keywords: 'distribute vertical 对齐 分布', disabled: distributeDisabled, run: () => doDistribute('v') },
+    { id: 'distribute-h', title: '水平分布', keywords: 'distribute horizontal 对齐 分布', disabled: distributeDisabled, run: () => doDistribute(api, 'h') },
+    { id: 'distribute-v', title: '垂直分布', keywords: 'distribute vertical 对齐 分布', disabled: distributeDisabled, run: () => doDistribute(api, 'v') },
     ...ZORDER_COMMANDS.map((z) => ({
       id: z.id,
       title: z.title,
       keywords: z.keywords,
-      run: () => doReorder(z.to, z.title),
+      run: () => doReorder(api, z.to, z.title),
     })),
-    { id: 'export-json', title: '导出 JSON', keywords: 'export json 导出 保存', run: exportJSONFile },
-    { id: 'export-svg', title: '导出 SVG', keywords: 'export svg 导出 矢量', run: exportSVGFile },
-    { id: 'export-png', title: '导出 PNG', keywords: 'export png 导出 图片', run: exportPNGFile },
+    { id: 'export-json', title: '导出 JSON', keywords: 'export json 导出 保存', run: () => exportJSONFile(api) },
+    { id: 'export-svg', title: '导出 SVG', keywords: 'export svg 导出 矢量', run: () => exportSVGFile(api) },
+    { id: 'export-png', title: '导出 PNG', keywords: 'export png 导出 图片', run: () => exportPNGFile(api) },
     { id: 'toggle-theme', title: '切换主题', keywords: 'theme dark light 主题 暗色 浅色 切换', run: () => { toggleTheme(); } },
     {
       id: 'toggle-snap',
       title: '切换网格吸附',
       keywords: 'snap grid 网格 吸附 切换',
       run: () => {
-        const s = useEditorStore.getState();
+        const s = api.getState();
         s.setSnapToGrid(!s.snapToGrid);
       },
     },
-    { id: 'new-page', title: '新建页面', keywords: 'new page 新建 页面', run: dispatchNewPage },
+    { id: 'new-page', title: '新建页面', keywords: 'new page 新建 页面', run: () => dispatchNewPage(api) },
   ];
 
   return [...inserts, ...actions];

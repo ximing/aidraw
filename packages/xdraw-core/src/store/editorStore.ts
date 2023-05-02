@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { createStore } from 'zustand/vanilla';
 import { applyPatches, type Patch } from 'immer';
 import type { DiagramDoc, EditorState } from '../core/model/types';
 import { applyTransaction, type Transaction } from '../core/state/transaction';
@@ -62,8 +62,10 @@ export interface EditorStore {
   applyMachineResult: (r: MachineResult) => void;
 }
 
-export const useEditorStore = create<EditorStore>()((set, get) => ({
-  state: createInitialState(),
+/** store 工厂：每个 EditorProvider（或测试用例）持独立实例；action 实现与旧单例逐字一致 */
+export function createEditorStore(initialDoc?: DiagramDoc) {
+  return createStore<EditorStore>()((set, get) => ({
+  state: initialDoc ? { ...createInitialState(), doc: initialDoc } : createInitialState(),
   viewport: { x: 0, y: 0, zoom: 1 },
   past: [],
   future: [],
@@ -176,4 +178,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
     if (r.setViewport !== undefined) get().setViewport(r.setViewport);
     if (r.styleApplied) set({ lastStyleAppliedAt: Date.now() });
   },
-}));
+  }));
+}
+
+export type EditorStoreApi = ReturnType<typeof createEditorStore>;

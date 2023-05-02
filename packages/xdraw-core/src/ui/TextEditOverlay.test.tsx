@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { StrictMode, act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { TextEditOverlay } from './TextEditOverlay';
-import { useEditorStore } from '../store/editorStore';
+import { createEditorStore, type EditorStoreApi } from '../store/editorStore';
+import { EditorProvider } from '../editor/context';
 import { createEdge, createNode, createPage } from '../core/model/factories';
 import { DOC_VERSION } from '../core/model/migrate';
 import type { EditorState, TextRange } from '../core/model/types';
@@ -21,7 +22,7 @@ function seedState(text: string): EditorState {
 }
 
 function enterEditing(text: string) {
-  useEditorStore.setState({
+  store.setState({
     state: seedState(text),
     past: [],
     future: [],
@@ -34,7 +35,7 @@ function enterEditing(text: string) {
 function enterEditingWithStyles(text: string, textStyles: TextRange[]) {
   const st = seedState(text);
   st.doc.pages[0].nodes['n1'].textStyles = textStyles;
-  useEditorStore.setState({
+  store.setState({
     state: st,
     past: [],
     future: [],
@@ -58,7 +59,7 @@ function seedEdgeState(label: string): EditorState {
 }
 
 function enterEdgeEditing(label: string) {
-  useEditorStore.setState({
+  store.setState({
     state: seedEdgeState(label),
     past: [],
     future: [],
@@ -70,8 +71,11 @@ function enterEdgeEditing(label: string) {
 
 let container: HTMLDivElement;
 let root: Root;
+let store: EditorStoreApi;
 
+// createRoot + StrictMode 直渲（复刻 main.tsx dev 环境），Provider 手动包裹；store 每用例新实例
 beforeEach(() => {
+  store = createEditorStore();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -86,9 +90,11 @@ afterEach(() => {
 function renderStrict() {
   act(() => {
     root.render(
-      <StrictMode>
-        <TextEditOverlay />
-      </StrictMode>,
+      <EditorProvider value={{ store, config: {}, theme: 'light', portalContainer: null }}>
+        <StrictMode>
+          <TextEditOverlay />
+        </StrictMode>
+      </EditorProvider>,
     );
   });
 }
@@ -112,9 +118,9 @@ describe('TextEditOverlay（StrictMode）', () => {
     enterEditing('');
     renderStrict();
     expect(container.querySelector('textarea')).not.toBeNull();
-    expect(useEditorStore.getState().editingNodeId).toBe('n1');
-    expect(useEditorStore.getState().past).toHaveLength(0);
-    expect(useEditorStore.getState().state.doc.pages[0].nodes['n1'].text).toBe('');
+    expect(store.getState().editingNodeId).toBe('n1');
+    expect(store.getState().past).toHaveLength(0);
+    expect(store.getState().state.doc.pages[0].nodes['n1'].text).toBe('');
   });
 
   it('修改文本后点击外部（window 捕获 pointerdown）→ 提交并退出', () => {
@@ -123,7 +129,7 @@ describe('TextEditOverlay（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     typeText(ta, 'Hello\nWorld');
     pointerDownOutside();
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingNodeId).toBeNull();
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('Hello\nWorld');
     expect(s.past).toHaveLength(1);
@@ -134,7 +140,7 @@ describe('TextEditOverlay（StrictMode）', () => {
     enterEditing('已有文本');
     renderStrict();
     pointerDownOutside();
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingNodeId).toBeNull();
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('已有文本');
     expect(s.past).toHaveLength(0);
@@ -148,7 +154,7 @@ describe('TextEditOverlay（StrictMode）', () => {
     act(() => {
       ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingNodeId).toBeNull();
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('原样');
     expect(s.past).toHaveLength(0);
@@ -162,11 +168,11 @@ describe('TextEditOverlay（StrictMode）', () => {
     act(() => {
       ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true }));
     });
-    expect(useEditorStore.getState().editingNodeId).toBe('n1');
+    expect(store.getState().editingNodeId).toBe('n1');
     act(() => {
       ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingNodeId).toBeNull();
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('A');
     expect(s.past).toHaveLength(1);
@@ -182,7 +188,7 @@ describe('TextEditOverlay（StrictMode）', () => {
     act(() => {
       ta.dispatchEvent(ev);
     });
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingNodeId).toBe('n1');
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('');
     expect(s.past).toHaveLength(0);
@@ -196,7 +202,7 @@ describe('TextEditOverlay（StrictMode）', () => {
     act(() => {
       document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
     });
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingNodeId).toBe('n1');
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('原文');
     expect(s.past).toHaveLength(0);
@@ -210,8 +216,8 @@ describe('TextEditOverlay 边标签（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     expect(ta).not.toBeNull();
     expect(ta.value).toBe('旧标签');
-    expect(useEditorStore.getState().editingEdgeId).toBe('e1');
-    expect(useEditorStore.getState().past).toHaveLength(0);
+    expect(store.getState().editingEdgeId).toBe('e1');
+    expect(store.getState().past).toHaveLength(0);
   });
 
   it('Enter 提交 → dispatch updateEdge，历史标签「编辑标签」', () => {
@@ -222,7 +228,7 @@ describe('TextEditOverlay 边标签（StrictMode）', () => {
     act(() => {
       ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingEdgeId).toBeNull();
     expect(s.state.doc.pages[0].edges['e1'].label).toBe('新标签');
     expect(s.past).toHaveLength(1);
@@ -237,7 +243,7 @@ describe('TextEditOverlay 边标签（StrictMode）', () => {
     act(() => {
       ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingEdgeId).toBeNull();
     expect(s.state.doc.pages[0].edges['e1'].label).toBe('原样');
     expect(s.past).toHaveLength(0);
@@ -247,7 +253,7 @@ describe('TextEditOverlay 边标签（StrictMode）', () => {
     enterEdgeEditing('已有');
     renderStrict();
     pointerDownOutside();
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingEdgeId).toBeNull();
     expect(s.state.doc.pages[0].edges['e1'].label).toBe('已有');
     expect(s.past).toHaveLength(0);
@@ -296,7 +302,7 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     selectRange(ta, 0, 5);
     clickButton(toolbarButton('加粗'));
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingNodeId).toBe('n1'); // 不关闭编辑态
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([{ start: 0, end: 5, bold: true }]);
     expect(s.past).toHaveLength(1);
@@ -309,7 +315,7 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     selectRange(ta, 0, 5);
     clickButton(toolbarButton('加粗'));
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
     expect(s.past).toHaveLength(1);
   });
@@ -320,7 +326,7 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     selectRange(ta, 6, 11);
     clickButton(toolbarButton('斜体'));
-    expect(useEditorStore.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
+    expect(store.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
       { start: 6, end: 11, italic: true },
     ]);
     const input = toolbar()!.querySelector('[data-testid="style-fontsize"]') as HTMLInputElement;
@@ -329,10 +335,10 @@ describe('StyleToolbar（StrictMode）', () => {
       setter.call(input, '20');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect(useEditorStore.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
+    expect(store.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
       { start: 6, end: 11, italic: true, fontSize: 20 },
     ]);
-    expect(useEditorStore.getState().past).toHaveLength(2);
+    expect(store.getState().past).toHaveLength(2);
   });
 
   it('对齐按钮 → dispatch textAlign', () => {
@@ -341,7 +347,7 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     selectRange(ta, 0, 5);
     clickButton(toolbarButton('左对齐'));
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.state.doc.pages[0].nodes['n1'].textAlign).toBe('left');
     expect(s.past[0].label).toBe('文字样式');
   });
@@ -353,13 +359,13 @@ describe('StyleToolbar（StrictMode）', () => {
     typeText(ta, 'Xhello');
     selectRange(ta, 1, 4);
     clickButton(toolbarButton('加粗'));
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('Xhello');
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([{ start: 1, end: 4, bold: true }]);
     expect(s.past).toHaveLength(1);
     // 关闭浮层时 draft === node.text → 不再产生「编辑文本」历史
     pointerDownOutside();
-    expect(useEditorStore.getState().past).toHaveLength(1);
+    expect(store.getState().past).toHaveLength(1);
   });
 
   it('提交文本变化 → textStyles 随编辑平移', () => {
@@ -368,7 +374,7 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     typeText(ta, 'Xhello'); // 头部插入 1 字符
     pointerDownOutside();
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('Xhello');
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([{ start: 2, end: 5, bold: true }]);
     expect(s.past).toHaveLength(1);
@@ -381,7 +387,7 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     typeText(ta, 'ho'); // 删掉 [1,10)
     pointerDownOutside();
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
   });
 
@@ -394,7 +400,7 @@ describe('StyleToolbar（StrictMode）', () => {
     act(() => {
       toolbar()!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
     });
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.editingNodeId).toBe('n1');
     expect(s.state.doc.pages[0].nodes['n1'].text).toBe('hello');
     expect(s.past).toHaveLength(0);
@@ -446,12 +452,12 @@ describe('StyleToolbar（StrictMode）', () => {
     selectRange(ta, 0, 5);
     focusFontSize(); // 快照 text 与 textStyles
     typeFontSize('32'); // onChange 乐观提交
-    expect(useEditorStore.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
+    expect(store.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
       { start: 0, end: 5, fontSize: 32 },
     ]);
-    expect(useEditorStore.getState().past).toHaveLength(1);
+    expect(store.getState().past).toHaveLength(1);
     escapeFontSize();
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
     expect(s.past).toHaveLength(2);
     expect(s.past[1].label).toBe('文字样式');
@@ -464,7 +470,7 @@ describe('StyleToolbar（StrictMode）', () => {
     selectRange(ta, 0, 5);
     focusFontSize();
     escapeFontSize();
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.past).toHaveLength(0);
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
   });
@@ -475,9 +481,9 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     selectRange(ta, 0, 5);
     typeFontSize('20'); // onChange 乐观 dispatch #1
-    expect(useEditorStore.getState().past).toHaveLength(1);
+    expect(store.getState().past).toHaveLength(1);
     blurFontSize(); // 修复前：commitFontSize 无条件再 dispatch 一条恒等垃圾条目
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.past).toHaveLength(1);
     expect(s.past[0].label).toBe('文字样式');
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([
@@ -493,7 +499,7 @@ describe('StyleToolbar（StrictMode）', () => {
     typeFontSize('20');
     enterFontSize(); // 修复前：commitFontSize dispatch #2 + blur() 触发 onBlur 再 dispatch #3
     blurFontSize(); // happy-dom 不保证 blur() 触发 focusout，显式补一次（应为 no-op）
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.past).toHaveLength(1);
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([
       { start: 0, end: 5, fontSize: 20 },
@@ -507,7 +513,7 @@ describe('StyleToolbar（StrictMode）', () => {
     selectRange(ta, 0, 5);
     typeFontSize('14'); // 与当前值恒等：onChange 即应跳过
     blurFontSize();
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.past).toHaveLength(0);
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
   });
@@ -518,10 +524,10 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     selectRange(ta, 0, 5);
     typeFontSize('20');
-    expect(useEditorStore.getState().past).toHaveLength(1);
+    expect(store.getState().past).toHaveLength(1);
     selectRange(ta, 6, 11); // 工具条按选区 key 重挂载，committedFs 重置
     typeFontSize('20');
-    const s = useEditorStore.getState();
+    const s = store.getState();
     expect(s.past).toHaveLength(2);
     expect(s.state.doc.pages[0].nodes['n1'].textStyles).toEqual([
       { start: 0, end: 5, fontSize: 20 },
@@ -535,10 +541,10 @@ describe('StyleToolbar（StrictMode）', () => {
     const ta = container.querySelector('textarea')!;
     selectRange(ta, 0, 5);
     clickButton(toolbarButton('加粗'));
-    expect(useEditorStore.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
+    expect(store.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([
       { start: 0, end: 5, bold: true },
     ]);
-    act(() => useEditorStore.getState().undo());
-    expect(useEditorStore.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
+    act(() => store.getState().undo());
+    expect(store.getState().state.doc.pages[0].nodes['n1'].textStyles).toEqual([]);
   });
 });

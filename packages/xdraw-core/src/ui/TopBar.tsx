@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Download, FileText, Moon, Redo2, Sun, Undo2 } from 'lucide-react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore, useEditorStoreApi } from '../editor/context';
 import { importJSON } from '../persistence/export';
 import { insertImageFile } from '../canvas/insertImage';
 import { toggleTheme, type Theme } from './theme';
@@ -23,6 +23,7 @@ export function TopBar() {
   const dispatch = useEditorStore((s) => s.dispatch);
   const docName = useEditorStore((s) => s.state.doc.name);
   const setDrawerOpen = useEditorStore((s) => s.setDrawerOpen);
+  const api = useEditorStoreApi();
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setThemeState] = useState<Theme>(() =>
     document.documentElement.classList.contains('dark') ? 'dark' : 'light',
@@ -40,9 +41,9 @@ export function TopBar() {
   };
 
   const fileMenuItems: MenuItem[] = [
-    { id: 'export-json', label: '导出 JSON', action: exportJSONFile },
-    { id: 'export-svg', label: '导出 SVG', action: exportSVGFile },
-    { id: 'export-png', label: '导出 PNG', action: exportPNGFile },
+    { id: 'export-json', label: '导出 JSON', action: () => exportJSONFile(api) },
+    { id: 'export-svg', label: '导出 SVG', action: () => exportSVGFile(api) },
+    { id: 'export-png', label: '导出 PNG', action: () => exportPNGFile(api) },
     { id: 'import-json', label: '导入 JSON', action: () => fileRef.current?.click() },
     { id: 'insert-image', label: '插入图片', action: () => imageRef.current?.click() },
   ];
@@ -143,7 +144,7 @@ export function TopBar() {
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
-            if (file) void insertImageFile(file);
+            if (file) void insertImageFile(api, file);
           }}
         />
       </div>

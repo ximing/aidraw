@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore, useEditorStoreApi } from '../editor/context';
 import type { Page } from '../core/model/types';
 import { dispatchNewPage } from './commands';
 
@@ -8,9 +8,10 @@ export function PageTabs() {
   const pages = useEditorStore((s) => s.state.doc.pages);
   const currentPageId = useEditorStore((s) => s.state.meta.currentPageId);
   const dispatch = useEditorStore((s) => s.dispatch);
+  const api = useEditorStoreApi();
   const [renamingId, setRenamingId] = useState<string | null>(null);
 
-  const addPage = () => dispatchNewPage();
+  const addPage = () => dispatchNewPage(api);
 
   const switchPage = (pageId: string) => {
     // 已在当前页时不 dispatch：避免点击当前页意外清空 selection

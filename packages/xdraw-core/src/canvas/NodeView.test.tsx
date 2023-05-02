@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { NodeView } from './NodeView';
-import { useEditorStore } from '../store/editorStore';
+import { createEditorStore, type EditorStoreApi } from '../store/editorStore';
+import { EditorProvider } from '../editor/context';
 import { createNode } from '../core/model/factories';
 import type { ShapeNode } from '../core/model/types';
 
@@ -11,9 +12,11 @@ import type { ShapeNode } from '../core/model/types';
 
 let container: HTMLDivElement;
 let root: Root;
+let store: EditorStoreApi;
 
+// createRoot 直渲，Provider 手动包裹；store 每用例新实例（editingId/viewport 均为工厂默认值）
 beforeEach(() => {
-  useEditorStore.setState({ editingNodeId: null, editingEdgeId: null, viewport: { x: 0, y: 0, zoom: 1 } });
+  store = createEditorStore();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -27,9 +30,11 @@ afterEach(() => {
 function renderNode(node: ShapeNode) {
   act(() => {
     root.render(
-      <svg>
-        <NodeView node={node} />
-      </svg>,
+      <EditorProvider value={{ store, config: {}, theme: 'light', portalContainer: null }}>
+        <svg>
+          <NodeView node={node} />
+        </svg>
+      </EditorProvider>,
     );
   });
 }

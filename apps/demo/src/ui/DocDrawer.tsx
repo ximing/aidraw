@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '@gmi/xdraw-core';
+import { useStore, type EditorStoreApi } from '@gmi/xdraw-core';
 import {
   createDocument,
   deleteDocument,
@@ -87,13 +87,14 @@ function RenameDocInput({ initial, onCommit }: { initial: string; onCommit: (nam
   );
 }
 
-/** 文档抽屉：左侧滑出面板——新建（3 模板卡）+ 最近文档列表（重命名/删除/切换） */
-export function DocDrawer() {
-  const open = useEditorStore((s) => s.drawerOpen);
-  const setOpen = useEditorStore((s) => s.setDrawerOpen);
-  const dispatch = useEditorStore((s) => s.dispatch);
+/** 文档抽屉：左侧滑出面板——新建（3 模板卡）+ 最近文档列表（重命名/删除/切换）。
+ *  渲染在库 EditorProvider 之外（demo App 兄弟节点），经 api prop 订阅编辑器 store */
+export function DocDrawer({ api }: { api: EditorStoreApi }) {
+  const open = useStore(api, (s) => s.drawerOpen);
+  const setOpen = useStore(api, (s) => s.setDrawerOpen);
+  const dispatch = useStore(api, (s) => s.dispatch);
   // 订阅 doc 对象本身：切换/重命名文档后刷新当前高亮与文档名
-  const doc = useEditorStore((s) => s.state.doc);
+  const doc = useStore(api, (s) => s.state.doc);
   const [docs, setDocs] = useState<DocMeta[]>([]);
   const [renamingId, setRenamingId] = useState<string | null>(null);
 
@@ -111,7 +112,7 @@ export function DocDrawer() {
   const createFromTemplate = async (t: Template) => {
     const made = t.make();
     const id = await createDocument(made.name, made);
-    await openDocument(id);
+    await openDocument(api, id);
     setOpen(false);
   };
 
@@ -121,7 +122,7 @@ export function DocDrawer() {
       return;
     }
     // 打开失败（不存在/数据损坏）保持抽屉，便于用户改选其他文档
-    const ok = await openDocument(id);
+    const ok = await openDocument(api, id);
     if (ok) setOpen(false);
     else console.warn('[aidraw] 打开文档失败，抽屉保持打开:', id);
   };
@@ -141,16 +142,16 @@ export function DocDrawer() {
   const remove = async (meta: DocMeta) => {
     if (!window.confirm(`删除文档「${meta.name}」？此操作不可恢复。`)) return;
     const wasCurrent = meta.id === currentId;
-    await deleteDocument(meta.id);
+    await deleteDocument(api, meta.id);
     if (wasCurrent) {
       // 删当前文档：回落打开最近剩余文档；无剩余则新建 blank
       const rest = await listDocuments();
       if (rest.length > 0) {
-        await openDocument(rest[0].id);
+        await openDocument(api, rest[0].id);
       } else {
         const made = TEMPLATES[0].make();
         const id = await createDocument(made.name, made);
-        await openDocument(id);
+        await openDocument(api, id);
       }
     }
     await refresh();

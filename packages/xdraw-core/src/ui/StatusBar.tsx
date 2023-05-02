@@ -1,5 +1,5 @@
 import { Grid3x3, Keyboard } from 'lucide-react';
-import { useEditorStore } from '../store/editorStore';
+import { useEditorStore } from '../editor/context';
 import { IconButton } from './primitives/IconButton';
 import { ZoomControls } from './ZoomControls';
 

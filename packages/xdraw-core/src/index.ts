@@ -3,8 +3,12 @@
 import './index.css';
 
 export { default as App } from './App'; // 编辑器整体 UI（仍含 TopBar 文档名按钮等；Task 6 移除）
-export { useEditorStore } from './store/editorStore';
-export type { EditorStore } from './store/editorStore';
+export type { AppProps } from './App';
+export { useEditorStore, useEditorStoreApi, EditorProvider } from './editor/context';
+export type { EditorConfig } from './editor/context';
+export { createEditorStore } from './store/editorStore';
+export type { EditorStore, EditorStoreApi } from './store/editorStore';
+export { useStore } from 'zustand'; // M2 过渡：demo DocDrawer 经 api 订阅（M3 受控 API 后移除）
 export { createInitialState, currentPage } from './core/state/initial';
 export { createId, createDoc, createEdge, createNode } from './core/model/factories';
 export { DOC_VERSION } from './core/model/migrate';

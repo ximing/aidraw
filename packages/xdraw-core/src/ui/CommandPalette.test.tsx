@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { describe, it, expect, afterEach } from 'vitest';
+import { screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { CommandPalette } from './CommandPalette';
-import { useEditorStore } from '../store/editorStore';
+import type { EditorStoreApi } from '../store/editorStore';
+import { renderWithStore } from '../test/renderWithStore';
 import { createNode, createPage } from '../core/model/factories';
 import { DOC_VERSION } from '../core/model/migrate';
 import type { EditorState } from '../core/model/types';
@@ -23,20 +24,14 @@ function seedState(): EditorState {
   };
 }
 
-function openPalette() {
-  useEditorStore.setState({ paletteOpen: true });
-  render(<CommandPalette />);
-}
-
-beforeEach(() => {
-  useEditorStore.setState({
-    state: seedState(),
-    past: [],
-    future: [],
-    transient: null,
-    paletteOpen: false,
+// 渲染后注入种子态并打开面板（替代原 beforeEach 单例预置；断言语义不变）
+function openPalette(): { store: EditorStoreApi } {
+  const { store } = renderWithStore(<CommandPalette />);
+  act(() => {
+    store.setState({ state: seedState(), past: [], future: [], transient: null, paletteOpen: true });
   });
-});
+  return { store };
+}
 
 afterEach(cleanup);
 
@@ -54,34 +49,34 @@ describe('CommandPalette', () => {
   });
 
   it('真实指针序列（pointerdown→click）点命令：执行且面板关闭', () => {
-    openPalette();
+    const { store } = openPalette();
     const item = screen.getByTestId('command-palette-list').querySelector('[data-command-id="select-all"]')!;
     fireEvent.pointerDown(item);
     fireEvent.click(item);
-    expect(useEditorStore.getState().state.selection.nodeIds).toEqual(['n1']);
-    expect(useEditorStore.getState().paletteOpen).toBe(false);
+    expect(store.getState().state.selection.nodeIds).toEqual(['n1']);
+    expect(store.getState().paletteOpen).toBe(false);
   });
 
   it('搜索行为零改动：输入过滤后 Enter 执行首个匹配', () => {
-    openPalette();
+    const { store } = openPalette();
     const input = screen.getByTestId('command-palette-input');
     fireEvent.change(input, { target: { value: '全选' } });
     const list = screen.getByTestId('command-palette-list');
     expect(list.querySelector('[data-command-id="select-all"]')).not.toBeNull();
     fireEvent.keyDown(input, { key: 'Enter' });
-    expect(useEditorStore.getState().state.selection.nodeIds).toEqual(['n1']);
-    expect(useEditorStore.getState().paletteOpen).toBe(false);
+    expect(store.getState().state.selection.nodeIds).toEqual(['n1']);
+    expect(store.getState().paletteOpen).toBe(false);
   });
 
   it('Esc 关闭面板', () => {
-    openPalette();
+    const { store } = openPalette();
     fireEvent.keyDown(screen.getByTestId('command-palette-input'), { key: 'Escape' });
-    expect(useEditorStore.getState().paletteOpen).toBe(false);
+    expect(store.getState().paletteOpen).toBe(false);
   });
 
   it('backdrop pointerdown 关闭面板', () => {
-    openPalette();
+    const { store } = openPalette();
     fireEvent.pointerDown(screen.getByTestId('command-palette-backdrop'));
-    expect(useEditorStore.getState().paletteOpen).toBe(false);
+    expect(store.getState().paletteOpen).toBe(false);
   });
 });

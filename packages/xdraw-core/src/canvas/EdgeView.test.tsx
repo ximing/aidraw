@@ -3,7 +3,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { EdgeView } from './EdgeView';
-import { useEditorStore } from '../store/editorStore';
+import { createEditorStore, type EditorStoreApi } from '../store/editorStore';
+import { EditorProvider } from '../editor/context';
 import { createEdge, createNode, createPage } from '../core/model/factories';
 import { DOC_VERSION } from '../core/model/migrate';
 import type { Edge, EditorState } from '../core/model/types';
@@ -30,10 +31,13 @@ function seedState(): { state: EditorState; edge: Edge } {
 
 let container: HTMLDivElement;
 let root: Root;
+let store: EditorStoreApi;
 
+// createRoot 直渲，Provider 手动包裹；store 每用例新实例
 beforeEach(() => {
   const { state } = seedState();
-  useEditorStore.setState({ state, editingNodeId: null, editingEdgeId: null, viewport: { x: 0, y: 0, zoom: 1 } });
+  store = createEditorStore();
+  store.setState({ state });
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -49,9 +53,11 @@ describe('EdgeView 标签衬底', () => {
     const { edge } = seedState();
     act(() => {
       root.render(
-        <svg>
-          <EdgeView edge={edge} />
-        </svg>,
+        <EditorProvider value={{ store, config: {}, theme: 'light', portalContainer: null }}>
+          <svg>
+            <EdgeView edge={edge} />
+          </svg>
+        </EditorProvider>,
       );
     });
     const label = container.querySelector('text');

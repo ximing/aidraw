@@ -4,19 +4,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { DocDrawer } from './DocDrawer';
 import { db } from '../persistence/db';
-import { useEditorStore, createInitialState } from '@gmi/xdraw-core';
+import { createEditorStore, type EditorStoreApi } from '@gmi/xdraw-core';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+let api: EditorStoreApi;
+
 beforeEach(async () => {
   localStorage.clear();
-  useEditorStore.setState({
-    state: createInitialState(),
-    past: [],
-    future: [],
-    transient: null,
-    drawerOpen: true,
-  });
+  api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
+  api.getState().setDrawerOpen(true);
   await db.docs.clear();
   await db.meta.clear();
 });
@@ -30,12 +27,12 @@ describe('DocDrawer switchTo', () => {
     await db.docs.put({ id: 'bad', doc: { garbage: 1 } as never, updatedAt: 1 });
     await db.meta.put({ id: 'bad', name: 'Bad', updatedAt: 1 });
 
-    render(<DocDrawer />);
+    render(<DocDrawer api={api} />);
     const item = await screen.findByTestId('doc-item-bad');
     fireEvent.click(item);
 
     await waitFor(() => expect(warn).toHaveBeenCalled());
-    expect(useEditorStore.getState().drawerOpen).toBe(true);
+    expect(api.getState().drawerOpen).toBe(true);
     warn.mockRestore();
   });
 });
