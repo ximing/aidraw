@@ -1,0 +1,138 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas } from '../canvas/Canvas';
+import { CommandPalette } from '../ui/CommandPalette';
+import { ContextMenu } from '../ui/ContextMenu';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { PageTabs } from '../ui/PageTabs';
+import { PropertiesPanel } from '../ui/PropertiesPanel';
+import { Ruler, RULER_SIZE } from '../ui/Ruler';
+import { ShapeLibrary } from '../ui/ShapeLibrary';
+import { ShortcutHelp } from '../ui/ShortcutHelp';
+import { StatusBar } from '../ui/StatusBar';
+import { TextEditOverlay } from '../ui/TextEditOverlay';
+import { ToolRail } from '../ui/ToolRail';
+import { TopBar } from '../ui/TopBar';
+import { useKeyboard } from '../hooks/useKeyboard';
+import { useContextMenu } from '../hooks/useContextMenu';
+import { createEditorStore } from '../store/editorStore';
+import type { DiagramDoc, EditorState } from '../core/model/types';
+import { EditorProvider, type EditorConfig } from './context';
+import { createHandle, type AidrawHandle } from './handle';
+
+export interface AidrawEditorProps {
+  /** 仅首帧消费；后续换文档走 key 重挂载或 handle.loadDoc */
+  initialDoc?: DiagramDoc;
+  /** doc 引用变化后触发；拖动手势期间 transient 逐帧触发属预期（宿主自行防抖） */
+  onChange?: (state: EditorState, info: { label?: string }) => void;
+  /** 受控主题：缺省 'light'，prop 变化即跟随 */
+  theme?: 'light' | 'dark';
+  onThemeChange?: (t: 'light' | 'dark') => void;
+  /** mount 后触发一次，交付命令式句柄 */
+  onReady?: (handle: AidrawHandle) => void;
+  /** 文档列表入口（TopBar 文档名按钮 / Cmd+O）；缺省时按钮不渲染、Cmd+O no-op */
+  onOpenDocuments?: () => void;
+}
+
+export function AidrawEditor(props: AidrawEditorProps) {
+  const [store] = useState(() => createEditorStore(props.initialDoc));
+  const [theme, setTheme] = useState<'light' | 'dark'>(props.theme ?? 'light');
+  // props 经 ref 消费：订阅/回调闭包不因 props 变化重挂
+  const propsRef = useRef(props);
+  useEffect(() => {
+    propsRef.current = props;
+  });
+
+  // 受控主题：prop 变化即跟随
+  useEffect(() => {
+    setTheme(props.theme ?? 'light');
+  }, [props.theme]);
+
+  // onReady 每 mount 触发一次（store 恒定 → 不重复）
+  useEffect(() => {
+    propsRef.current.onReady?.(createHandle(store));
+  }, [store]);
+
+  // onChange：仅 doc 引用变化时触发（视口/工具态等轻量字段不触发）；
+  // label 取最近历史条目标签（无历史条目时 undefined）
+  useEffect(
+    () =>
+      store.subscribe((s, prev) => {
+        if (s.state.doc === prev.state.doc) return;
+        propsRef.current.onChange?.(s.state, { label: s.past[s.past.length - 1]?.label });
+      }),
+    [store],
+  );
+
+  const config: EditorConfig = useMemo(
+    () => ({
+      onOpenDocuments: props.onOpenDocuments,
+      // 内部先跟随后透传：宿主不接 onThemeChange 时编辑器仍可自切换
+      onThemeChange: (t) => {
+        setTheme(t);
+        propsRef.current.onThemeChange?.(t);
+      },
+    }),
+    [props.onOpenDocuments],
+  );
+
+  return (
+    <EditorProvider value={{ store, config, theme, portalContainer: null }}>
+      <EditorShell theme={theme} />
+    </EditorProvider>
+  );
+}
+
+function EditorShell({ theme }: { theme: 'light' | 'dark' }) {
+  useKeyboard();
+  const contextMenu = useContextMenu();
+  const [libraryCollapsed, setLibraryCollapsed] = useState(false);
+  return (
+    // 主题 class 挂编辑器根 div：CSS `.dark` 选择器不绑 documentElement，挂此即生效；
+    // `:root` 浅色默认仍在 documentElement，天然级联
+    <div className={`flex h-screen w-screen overflow-hidden${theme === 'dark' ? ' dark' : ''}`}>
+      <ErrorBoundary>
+        <ToolRail
+          libraryCollapsed={libraryCollapsed}
+          onToggleLibrary={() => setLibraryCollapsed((v) => !v)}
+        />
+        <ShapeLibrary collapsed={libraryCollapsed} />
+        <div className="flex h-full min-w-0 flex-1 flex-col">
+          <TopBar />
+          <div className="flex" style={{ height: RULER_SIZE }}>
+            {/* 左上角块：盖住两把标尺的交汇区 */}
+            <div
+              data-testid="ruler-corner"
+              style={{
+                width: RULER_SIZE,
+                height: RULER_SIZE,
+                background: 'var(--panel-bg)',
+                borderRight: '1px solid var(--panel-border)',
+                borderBottom: '1px solid var(--panel-border)',
+                boxSizing: 'border-box',
+              }}
+            />
+            <div className="min-w-0 flex-1">
+              <Ruler axis="x" />
+            </div>
+          </div>
+          <div className="flex min-h-0 flex-1">
+            <div style={{ width: RULER_SIZE }}>
+              <Ruler axis="y" />
+            </div>
+            <div className="relative min-w-0 flex-1">
+              <Canvas onContextMenu={contextMenu.open} />
+              <TextEditOverlay />
+              <ContextMenu menu={contextMenu.menu} onClose={contextMenu.close} />
+            </div>
+          </div>
+          <PageTabs />
+          <StatusBar />
+        </div>
+        <PropertiesPanel />
+        <CommandPalette />
+        <ShortcutHelp />
+        {/* DocDrawer 已迁出库至 apps/demo（M1 起由 demo 侧渲染，经 onOpenDocuments 打开） */}
+      </ErrorBoundary>
+    </div>
+  );
+}

@@ -1,19 +1,22 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { resolveShortcut, handleKeyDown, handleKeyUp } from './useKeyboard';
 import { createEditorStore, type EditorStoreApi } from '../store/editorStore';
+import type { EditorConfig } from '../editor/context';
 import { currentPage } from '../core/state/initial';
 import { createNode, createEdge } from '../core/model/factories';
 import { readClipboard, resetClipboard } from '../store/clipboard';
 
 let api: EditorStoreApi;
-const onKeyDown = (e: KeyboardEvent) => handleKeyDown(api, e);
+let config: EditorConfig = {};
+const onKeyDown = (e: KeyboardEvent) => handleKeyDown(api, e, config);
 const onKeyUp = (e: KeyboardEvent) => handleKeyUp(api, e);
 
 const pid = () => api.getState().state.meta.currentPageId;
 
 function reset() {
   api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
+  config = {};
   resetClipboard();
 }
 
@@ -286,12 +289,17 @@ describe('handleKeyDown', () => {
     expect(api.getState().paletteOpen).toBe(false);
   });
 
-  it('Cmd+O 切换 drawerOpen 开关', () => {
-    api.setState({ drawerOpen: false });
+  it('Cmd+O 经 config.onOpenDocuments 打开文档列表；无回调则 no-op', () => {
+    const onOpenDocuments = vi.fn();
+    config = { onOpenDocuments };
     press({ key: 'o', metaKey: true });
-    expect(api.getState().drawerOpen).toBe(true);
+    expect(onOpenDocuments).toHaveBeenCalledTimes(1);
     press({ key: 'o', metaKey: true });
-    expect(api.getState().drawerOpen).toBe(false);
+    expect(onOpenDocuments).toHaveBeenCalledTimes(2);
+    config = {};
+    // 无回调不抛错
+    press({ key: 'o', metaKey: true });
+    expect(onOpenDocuments).toHaveBeenCalledTimes(2);
   });
 
   it('速查浮层打开时 Esc 只关浮层，不清选区', () => {

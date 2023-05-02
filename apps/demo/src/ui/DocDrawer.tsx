@@ -88,10 +88,9 @@ function RenameDocInput({ initial, onCommit }: { initial: string; onCommit: (nam
 }
 
 /** 文档抽屉：左侧滑出面板——新建（3 模板卡）+ 最近文档列表（重命名/删除/切换）。
- *  渲染在库 EditorProvider 之外（demo App 兄弟节点），经 api prop 订阅编辑器 store */
-export function DocDrawer({ api }: { api: EditorStoreApi }) {
-  const open = useStore(api, (s) => s.drawerOpen);
-  const setOpen = useStore(api, (s) => s.setDrawerOpen);
+ *  渲染在库 EditorProvider 之外（demo App 兄弟节点），经 api prop 订阅编辑器 store；
+ *  开关状态由宿主（demo App）持有，经 open/onClose 受控 */
+export function DocDrawer({ api, open, onClose }: { api: EditorStoreApi; open: boolean; onClose: () => void }) {
   const dispatch = useStore(api, (s) => s.dispatch);
   // 订阅 doc 对象本身：切换/重命名文档后刷新当前高亮与文档名
   const doc = useStore(api, (s) => s.state.doc);
@@ -113,17 +112,17 @@ export function DocDrawer({ api }: { api: EditorStoreApi }) {
     const made = t.make();
     const id = await createDocument(made.name, made);
     await openDocument(api, id);
-    setOpen(false);
+    onClose();
   };
 
   const switchTo = async (id: string) => {
     if (id === currentId) {
-      setOpen(false);
+      onClose();
       return;
     }
     // 打开失败（不存在/数据损坏）保持抽屉，便于用户改选其他文档
     const ok = await openDocument(api, id);
-    if (ok) setOpen(false);
+    if (ok) onClose();
     else console.warn('[aidraw] 打开文档失败，抽屉保持打开:', id);
   };
 
@@ -163,7 +162,7 @@ export function DocDrawer({ api }: { api: EditorStoreApi }) {
       <div
         data-testid="doc-drawer-backdrop"
         className="absolute inset-0 bg-black/30"
-        onPointerDown={() => setOpen(false)}
+        onPointerDown={onClose}
       />
       <div
         data-testid="doc-drawer"
@@ -179,7 +178,7 @@ export function DocDrawer({ api }: { api: EditorStoreApi }) {
             type="button"
             data-testid="doc-drawer-close"
             aria-label="关闭"
-            onClick={() => setOpen(false)}
+            onClick={onClose}
             className="rounded-[var(--radius-m)] border border-[var(--panel-border)] bg-transparent px-2 py-0.5 text-xs text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)]"
           >
             ×

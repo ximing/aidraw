@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useEditorStoreApi } from '../editor/context';
+import { useEditorConfig, useEditorStoreApi, type EditorConfig } from '../editor/context';
 import type { EditorStoreApi } from '../store/editorStore';
 import { currentPage } from '../core/state/initial';
 import { createId } from '../core/model/factories';
@@ -80,8 +80,9 @@ function isEditableTarget(t: EventTarget | null): boolean {
   );
 }
 
-/** 全局 keydown 处理：从 store 读取最新状态，一切 model 变更走 Transaction */
-export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent): void {
+/** 全局 keydown 处理：从 store 读取最新状态，一切 model 变更走 Transaction；
+ *  文档列表等宿主入口经 config 回调（无回调则对应分支 no-op） */
+export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: EditorConfig = {}): void {
   // Space 抓手：非输入目标才拦截（preventDefault 阻断页面滚动；重复 keydown 幂等）；
   // 输入框/contentEditable 内保留默认空格输入
   if (e.code === 'Space') {
@@ -157,9 +158,9 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent): void {
       return;
     }
     case 'docDrawer': {
-      // Cmd+O 切换文档抽屉；preventDefault 拦截浏览器「打开文件」对话框
+      // Cmd+O 打开文档列表（宿主回调；库内已无抽屉状态）；preventDefault 拦截浏览器「打开文件」对话框
       e.preventDefault();
-      store.setDrawerOpen(!store.drawerOpen);
+      config.onOpenDocuments?.();
       return;
     }
     case 'help': {
@@ -241,11 +242,12 @@ export function handleKeyUp(api: EditorStoreApi, e: KeyboardEvent): void {
   if (e.code === 'Space') api.getState().setSpaceDown(false);
 }
 
-/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Cmd+K 面板、Cmd+O 文档抽屉、? 速查、Escape、方向键微移、Space 抓手 */
+/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Cmd+K 面板、Cmd+O 文档列表、? 速查、Escape、方向键微移、Space 抓手 */
 export function useKeyboard(): void {
   const api = useEditorStoreApi();
+  const config = useEditorConfig();
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => handleKeyDown(api, e);
+    const onKeyDown = (e: KeyboardEvent) => handleKeyDown(api, e, config);
     const onKeyUp = (e: KeyboardEvent) => handleKeyUp(api, e);
     // 窗口失焦兜底复位（按住 Space 切窗会丢 keyup）
     const onBlur = () => api.getState().setSpaceDown(false);
@@ -257,5 +259,5 @@ export function useKeyboard(): void {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [api]);
+  }, [api, config]);
 }

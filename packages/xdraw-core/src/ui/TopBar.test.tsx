@@ -16,10 +16,15 @@ function emptyDoc(): DiagramDoc {
   return { version: DOC_VERSION, name: 'test-doc', pages: [page] };
 }
 
-// 原 resetStore 的其余字段（tool/past/future/transient/drawerOpen）全部为工厂默认值；
-// doc 经 renderWithStore 的 doc 选项注入（文档名 test-doc 断言依赖）
-function renderTopBar() {
-  return renderWithStore(<TopBar />, { doc: emptyDoc() });
+// 原 resetStore 的其余字段（tool/past/future/transient）全部为工厂默认值；
+// doc 经 renderWithStore 的 doc 选项注入（文档名 test-doc 断言依赖）；
+// config 默认带 onOpenDocuments（文档名按钮渲染前提）
+function renderTopBar(opts: { onOpenDocuments?: () => void; onThemeChange?: (t: 'light' | 'dark') => void; theme?: 'light' | 'dark' } = {}) {
+  return renderWithStore(<TopBar />, {
+    doc: emptyDoc(),
+    config: { onOpenDocuments: opts.onOpenDocuments ?? (() => {}), onThemeChange: opts.onThemeChange },
+    theme: opts.theme,
+  });
 }
 
 afterEach(cleanup);
@@ -45,13 +50,21 @@ describe('TopBar', () => {
     expect(screen.queryByTestId('format-painter')).toBeNull();
   });
 
-  it('文档名按钮：FileText 图标 + 文档名，点击打开文档列表', () => {
-    const { store } = renderTopBar();
+  it('文档名按钮：FileText 图标 + 文档名，点击经 config.onOpenDocuments 打开文档列表', () => {
+    const onOpenDocuments = vi.fn();
+    renderTopBar({ onOpenDocuments });
     const btn = screen.getByTestId('doc-name-button');
     expect(btn.textContent).toContain('test-doc');
     expect(btn.querySelector('svg.lucide-file-text')).not.toBeNull();
     fireEvent.click(btn);
-    expect(store.getState().drawerOpen).toBe(true);
+    expect(onOpenDocuments).toHaveBeenCalledTimes(1);
+  });
+
+  it('无 onOpenDocuments 回调时文档名按钮不渲染', () => {
+    renderWithStore(<TopBar />, { doc: emptyDoc(), config: {} });
+    expect(screen.queryByTestId('doc-name-button')).toBeNull();
+    // 其余锚点不受影响
+    expect(screen.getByTestId('theme-toggle')).not.toBeNull();
   });
 
   it('撤销/重做：无历史时禁用，dispatch 后撤销可用', () => {
@@ -134,15 +147,21 @@ describe('TopBar', () => {
     expect(screen.queryByTestId('file-menu')).toBeNull();
   });
 
-  it('主题按钮：按当前态显示 Sun/Moon，点击切换 <html> .dark', () => {
-    document.documentElement.classList.remove('dark');
-    renderTopBar();
+  it('主题按钮：按 context 主题显示 Sun/Moon，点击经 config.onThemeChange 请求翻转', () => {
+    const onThemeChange = vi.fn();
+    renderTopBar({ onThemeChange, theme: 'light' });
     const btn = screen.getByTestId('theme-toggle');
     expect(btn.querySelector('svg.lucide-sun')).not.toBeNull();
     fireEvent.click(btn);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(onThemeChange).toHaveBeenCalledWith('dark');
+  });
+
+  it('主题按钮：暗色态显示 Moon，点击请求切浅色', () => {
+    const onThemeChange = vi.fn();
+    renderTopBar({ onThemeChange, theme: 'dark' });
+    const btn = screen.getByTestId('theme-toggle');
     expect(btn.querySelector('svg.lucide-moon')).not.toBeNull();
     fireEvent.click(btn);
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(onThemeChange).toHaveBeenCalledWith('light');
   });
 });

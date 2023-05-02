@@ -1,4 +1,5 @@
 import type { EditorStoreApi } from '../store/editorStore';
+import type { EditorConfig } from '../editor/context';
 import { currentPage } from '../core/state/initial';
 import { createNode, createPage } from '../core/model/factories';
 import { getShape, listShapes } from '../core/shapes/registry';
@@ -9,7 +10,6 @@ import { GRID_SIZE, screenToWorld, type Point } from '../store/viewport';
 import { exportJSON, renderPageSVG } from '../persistence/export';
 import { renderPagePNG } from '../persistence/png';
 import { insertImageFile } from '../canvas/insertImage';
-import { toggleTheme } from './theme';
 import {
   ALIGN_ITEMS,
   doAlign,
@@ -133,8 +133,13 @@ const ZORDER_COMMANDS: { id: string; title: string; to: 'front' | 'back'; keywor
   { id: 'zorder-back', title: '置底', to: 'back', keywords: 'send to back zorder 层级 置底' },
 ];
 
-/** 全量命令注册：插入形状（注册表驱动，每形状一个）+ 编辑动作 + 导出 + 页面/画布开关 */
-export function buildCommands(api: EditorStoreApi): Command[] {
+/** 全量命令注册：插入形状（注册表驱动，每形状一个）+ 编辑动作 + 导出 + 页面/画布开关；
+ *  主题切换经 config.onThemeChange（theme 为打开面板时的当前主题快照） */
+export function buildCommands(
+  api: EditorStoreApi,
+  config: EditorConfig = {},
+  theme: 'light' | 'dark' = 'light',
+): Command[] {
   // 面板打开时构建一次：禁用条件取此刻选区快照
   const selectedCount = api.getState().state.selection.nodeIds.length;
   const distributeDisabled = selectedCount < 3;
@@ -170,7 +175,7 @@ export function buildCommands(api: EditorStoreApi): Command[] {
     { id: 'export-json', title: '导出 JSON', keywords: 'export json 导出 保存', run: () => exportJSONFile(api) },
     { id: 'export-svg', title: '导出 SVG', keywords: 'export svg 导出 矢量', run: () => exportSVGFile(api) },
     { id: 'export-png', title: '导出 PNG', keywords: 'export png 导出 图片', run: () => exportPNGFile(api) },
-    { id: 'toggle-theme', title: '切换主题', keywords: 'theme dark light 主题 暗色 浅色 切换', run: () => { toggleTheme(); } },
+    { id: 'toggle-theme', title: '切换主题', keywords: 'theme dark light 主题 暗色 浅色 切换', run: () => config.onThemeChange?.(theme === 'dark' ? 'light' : 'dark') },
     {
       id: 'toggle-snap',
       title: '切换网格吸附',

@@ -2,31 +2,12 @@ import { Component, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { pushError } from '../dev/errors';
 
-// M1 过渡：autosave 已迁出库至 apps/demo，键名暂内联保持崩溃横幅行为不变；
-// Task 5 按计划删除该 localStorage 读取分支（spec §7 推论）
-const LAST_SAVE_KEY = 'aidraw-last-save';
-
 interface ErrorBoundaryProps {
   children: ReactNode;
 }
 
 interface ErrorBoundaryState {
   hasError: boolean;
-}
-
-/** 读取最近自动保存时间并格式化为 HH:MM:SS；无记录或损坏返回 null */
-function lastSaveText(): string | null {
-  try {
-    const raw = localStorage.getItem(LAST_SAVE_KEY);
-    if (!raw) return null;
-    const t = Number(raw);
-    if (!Number.isFinite(t)) return null;
-    const d = new Date(t);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  } catch {
-    return null;
-  }
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -42,7 +23,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render() {
     if (this.state.hasError) {
-      const savedAt = lastSaveText();
       return (
         <div
           style={{
@@ -77,7 +57,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             }}
           >
             <TriangleAlert size={14} aria-hidden />
-            {savedAt ? `已自动保存至 ${savedAt}，重载后将恢复该版本。` : '本次会话尚无自动保存记录。'}
+            重载后未保存的更改将丢失。
           </p>
           <button
             type="button"

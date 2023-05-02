@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditorStore } from '../editor/context';
+import { useEditorStore, useEditorTheme } from '../editor/context';
 import { computeRulerTicks } from '../core/geometry/ruler';
 
 /** 标尺厚度（px），App 布局与角块共用 */
@@ -34,6 +34,8 @@ function readColors(el: HTMLElement): RulerColors {
 export function Ruler({ axis }: { axis: 'x' | 'y' }) {
   const viewport = useEditorStore((s) => s.viewport);
   const pointer = useEditorStore((s) => s.pointerScreen);
+  // 主题切换改的是 CSS 变量，canvas 需随 theme 重渲染强制重绘才能读到新颜色
+  const theme = useEditorTheme();
   const ref = useRef<HTMLCanvasElement>(null);
   // 容器尺寸变化（窗口缩放等）不触发 React 渲染，用 ResizeObserver 强制重绘
   const [resizeTick, setResizeTick] = useState(0);
@@ -43,12 +45,8 @@ export function Ruler({ axis }: { axis: 'x' | 'y' }) {
     if (!el) return;
     const ro = new ResizeObserver(() => setResizeTick((v) => v + 1));
     ro.observe(el);
-    // 主题切换改的是 CSS 变量，canvas 需强制重绘才能读到新颜色
-    const mo = new MutationObserver(() => setResizeTick((v) => v + 1));
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => {
       ro.disconnect();
-      mo.disconnect();
     };
   }, []);
 
@@ -134,8 +132,8 @@ export function Ruler({ axis }: { axis: 'x' | 'y' }) {
       }
       ctx.stroke();
     }
-    // resizeTick 仅为触发重绘，绘制本身不消费它
-  }, [viewport, pointer, axis, resizeTick]);
+    // resizeTick/theme 仅为触发重绘，绘制本身不消费它们
+  }, [viewport, pointer, axis, resizeTick, theme]);
 
   return (
     <canvas

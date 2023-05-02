@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react';
 import { Download, FileText, Moon, Redo2, Sun, Undo2 } from 'lucide-react';
-import { useEditorStore, useEditorStoreApi } from '../editor/context';
+import { useEditorConfig, useEditorStore, useEditorStoreApi, useEditorTheme } from '../editor/context';
 import { importJSON } from '../persistence/export';
 import { insertImageFile } from '../canvas/insertImage';
-import { toggleTheme, type Theme } from './theme';
 import { exportJSONFile, exportPNGFile, exportSVGFile } from './commands';
 import { IconButton } from './primitives/IconButton';
 import { Menu } from './primitives/Menu';
@@ -22,12 +21,10 @@ export function TopBar() {
   const redo = useEditorStore((s) => s.redo);
   const dispatch = useEditorStore((s) => s.dispatch);
   const docName = useEditorStore((s) => s.state.doc.name);
-  const setDrawerOpen = useEditorStore((s) => s.setDrawerOpen);
   const api = useEditorStoreApi();
+  const { onOpenDocuments, onThemeChange } = useEditorConfig();
+  const theme = useEditorTheme();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [theme, setThemeState] = useState<Theme>(() =>
-    document.documentElement.classList.contains('dark') ? 'dark' : 'light',
-  );
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
 
@@ -58,16 +55,19 @@ export function TopBar() {
         color: 'var(--text)',
       }}
     >
-      <button
-        type="button"
-        data-testid="doc-name-button"
-        title="文档列表 (Cmd+O)"
-        onClick={() => setDrawerOpen(true)}
-        className="flex h-7 max-w-40 items-center gap-1.5 overflow-hidden rounded-[var(--radius-m)] px-2 text-xs font-medium whitespace-nowrap hover:bg-[var(--hover-bg)]"
-      >
-        <FileText size={14} className="shrink-0" />
-        <span className="overflow-hidden text-ellipsis">{docName}</span>
-      </button>
+      {/* 文档名按钮 = 文档列表入口；宿主未接 onOpenDocuments 时不渲染 */}
+      {onOpenDocuments && (
+        <button
+          type="button"
+          data-testid="doc-name-button"
+          title="文档列表 (Cmd+O)"
+          onClick={onOpenDocuments}
+          className="flex h-7 max-w-40 items-center gap-1.5 overflow-hidden rounded-[var(--radius-m)] px-2 text-xs font-medium whitespace-nowrap hover:bg-[var(--hover-bg)]"
+        >
+          <FileText size={14} className="shrink-0" />
+          <span className="overflow-hidden text-ellipsis">{docName}</span>
+        </button>
+      )}
       <div className="min-w-0 flex-1" />
       <div className="flex items-center gap-1">
         <IconButton
@@ -93,7 +93,7 @@ export function TopBar() {
         label={theme === 'dark' ? '切换为浅色主题' : '切换为暗色主题'}
         testid="theme-toggle"
         active={theme === 'dark'}
-        onClick={() => setThemeState(toggleTheme())}
+        onClick={() => onThemeChange?.(theme === 'dark' ? 'light' : 'dark')}
       />
       <div className="relative">
         <IconButton
