@@ -4,7 +4,7 @@
    显式注册本包 src 为候选类来源，避免 utilities 缺失导致布局塌陷 */
 @source ".";
 
-:root {
+.xdraw-root {
   --grid-line: #e8e8e8;
   --grid-line-strong: #d4d4d4;
   --canvas-bg: #fafafa;
@@ -42,7 +42,7 @@
   --anim-fast: 100ms;
   --anim-med: 150ms;
 }
-.dark {
+.xdraw-root.dark {
   --grid-line: #2c2c2c;
   --grid-line-strong: #383838;
   --canvas-bg: #1e1e1e;

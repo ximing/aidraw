@@ -36,6 +36,8 @@ export interface AidrawEditorProps {
 export function AidrawEditor(props: AidrawEditorProps) {
   const [store] = useState(() => createEditorStore(props.initialDoc));
   const [theme, setTheme] = useState<'light' | 'dark'>(props.theme ?? 'light');
+  // 根 div 元素作浮层 portal 容器：首帧 null，ref 回调写 state 触发一次重渲染后可用
+  const [rootEl, setRootEl] = useState<HTMLElement | null>(null);
   // props 经 ref 消费：订阅/回调闭包不因 props 变化重挂
   const propsRef = useRef(props);
   useEffect(() => {
@@ -76,20 +78,30 @@ export function AidrawEditor(props: AidrawEditorProps) {
   );
 
   return (
-    <EditorProvider value={{ store, config, theme, portalContainer: null }}>
-      <EditorShell theme={theme} />
+    <EditorProvider value={{ store, config, theme, portalContainer: rootEl }}>
+      <EditorShell theme={theme} rootRef={setRootEl} />
     </EditorProvider>
   );
 }
 
-function EditorShell({ theme }: { theme: 'light' | 'dark' }) {
+function EditorShell({
+  theme,
+  rootRef,
+}: {
+  theme: 'light' | 'dark';
+  rootRef: (el: HTMLElement | null) => void;
+}) {
   useKeyboard();
   const contextMenu = useContextMenu();
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);
   return (
-    // 主题 class 挂编辑器根 div：CSS `.dark` 选择器不绑 documentElement，挂此即生效；
-    // `:root` 浅色默认仍在 documentElement，天然级联
-    <div className={`flex h-screen w-screen overflow-hidden${theme === 'dark' ? ' dark' : ''}`}>
+    // xdraw-root 承载全部设计 token（CSS 作用域选择器，不污染宿主页面）；
+    // 暗色为 .xdraw-root.dark 映射。h-full/w-full 填满宿主容器，尺寸由宿主决定
+    <div
+      ref={rootRef}
+      className={`xdraw-root${theme === 'dark' ? ' dark' : ''} flex h-full w-full overflow-hidden`}
+      style={{ background: 'var(--canvas-bg)' }}
+    >
       <ErrorBoundary>
         <ToolRail
           libraryCollapsed={libraryCollapsed}

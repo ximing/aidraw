@@ -11,7 +11,7 @@ interface EditorContextValue {
   store: EditorStoreApi;
   config: EditorConfig;
   theme: 'light' | 'dark';
-  portalContainer: HTMLElement | null; // M3 Task 7 才接线，当前一律 null
+  portalContainer: HTMLElement | null; // 编辑器根 div（浮层 portal 目标）；首帧为 null
 }
 const Ctx = createContext<EditorContextValue | null>(null);
 
@@ -43,6 +43,7 @@ export function useEditorTheme(): 'light' | 'dark' {
   return useCtx().theme;
 }
 
+/** 浮层 portal 容器；Provider 外（primitive 独立测试）返回 null，调用方自行 fallback */
 export function usePortalContainer(): HTMLElement | null {
-  return useCtx().portalContainer;
+  return useContext(Ctx)?.portalContainer ?? null;
 }

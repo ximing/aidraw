@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { usePortalContainer } from '../../editor/context';
 import { TooltipOpenContext } from './tooltipContext';
 
 const SHOW_DELAY_MS = 400;
@@ -66,6 +67,8 @@ export function Tooltip({ label, side = 'top', children }: TooltipProps) {
   const triggerRef = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // portal 进编辑器根（可嵌入：浮层不逃逸到宿主 body）；Provider 外 fallback document.body
+  const portalContainer = usePortalContainer();
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -123,7 +126,7 @@ export function Tooltip({ label, side = 'top', children }: TooltipProps) {
           >
             {label}
           </div>,
-          document.body,
+          portalContainer ?? document.body,
         )}
     </TooltipOpenContext.Provider>
   );

@@ -60,6 +60,10 @@ export function App() {
   const onReady = useCallback((h: AidrawHandle) => {
     handleRef.current = h;
     installBridge(h);
+    // 防御性冲刷：正常切换路径（switchDocument/删除回落）在 setDocId 前已 flushSave，
+    // 此处恒为 no-op；仅兜住未来「未 flush 即重挂载」的路径——新编辑器就绪时立即落盘
+    // pending 写入，胜过放任 800ms 防抖定时器在重挂载后才触发
+    void flushSave();
   }, []);
 
   // 切换文档：flush 旧文档防抖挂起写入 → 读新文档 → 换 key 重挂载；

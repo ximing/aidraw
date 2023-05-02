@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useEditorStore } from '../editor/context';
+import { useEditorStore, usePortalContainer } from '../editor/context';
 import { currentPage } from '../core/state/initial';
 import { nodeBBox, unionBBox, type BBox } from '../core/geometry/bbox';
 import { fitViewport, zoomAtPoint } from '../store/viewport';
@@ -22,9 +22,14 @@ export function ZoomControls() {
   const viewport = useEditorStore((s) => s.viewport);
   const setViewport = useEditorStore((s) => s.setViewport);
   const [menuOpen, setMenuOpen] = useState(false);
+  // 画布查询限定本编辑器根内（多实例正确）；首帧容器未就绪时 fallback document（单实例行为不变）
+  const portalContainer = usePortalContainer();
 
   const viewSize = () => {
-    const r = document.querySelector('[data-testid="canvas"]')?.getBoundingClientRect();
+    const r = (
+      portalContainer?.querySelector('[data-testid="canvas"]') ??
+      document.querySelector('[data-testid="canvas"]')
+    )?.getBoundingClientRect();
     return r ? { width: r.width, height: r.height } : null;
   };
 

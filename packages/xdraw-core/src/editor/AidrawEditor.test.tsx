@@ -55,14 +55,22 @@ describe('AidrawEditor', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('theme prop 受控：根 div 挂 .dark，prop 变化即跟随', () => {
+  it('theme prop 受控：根 div 挂 xdraw-root(.dark)，prop 变化即跟随', () => {
     const { container, rerender } = render(
       <AidrawEditor theme="dark" />,
     );
     const root = container.firstElementChild!;
+    expect(root.className).toContain('xdraw-root');
     expect(root.className).toContain('dark');
     rerender(<AidrawEditor theme="light" />);
+    expect(root.className).toContain('xdraw-root');
     expect(root.className).not.toContain('dark');
+  });
+
+  it('根 div 浅色态 className 为 xdraw-root + 布局类（无 dark）', () => {
+    const { container } = render(<AidrawEditor />);
+    const root = container.firstElementChild!;
+    expect(root.className).toBe('xdraw-root flex h-full w-full overflow-hidden');
   });
 
   it('theme 缺省为 light；主题按钮经 config.onThemeChange 内部切换并透传', () => {
@@ -83,5 +91,17 @@ describe('AidrawEditor', () => {
     renderEditor({ onOpenDocuments });
     fireEvent.click(screen.getByTestId('doc-name-button'));
     expect(onOpenDocuments).toHaveBeenCalledTimes(1);
+  });
+
+  it('浮层 portal 进编辑器根：tooltip 渲染在根 div 内而非 document.body', () => {
+    vi.useFakeTimers();
+    const { container } = renderEditor();
+    fireEvent.mouseEnter(screen.getByTestId('rail-select'));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    const root = container.firstElementChild!;
+    expect(root.querySelector('[role=tooltip]')).not.toBeNull();
+    vi.useRealTimers();
   });
 });
