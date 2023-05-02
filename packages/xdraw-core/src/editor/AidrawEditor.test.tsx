@@ -9,6 +9,10 @@ import type { EditorState } from '../core/model/types';
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 afterEach(cleanup);
+// fake timers 统一恢复：用例内 useFakeTimers 后无需各自 useRealTimers
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function renderEditor(props: AidrawEditorProps = {}) {
   let handle: AidrawHandle | null = null;
@@ -48,10 +52,9 @@ describe('AidrawEditor', () => {
 
   it('onChange：视口变化不触发', () => {
     const onChange = vi.fn();
-    const { getHandle } = renderEditor({ onChange });
-    act(() => {
-      getHandle().api.getState().setViewport({ x: 10, y: 20, zoom: 2 });
-    });
+    renderEditor({ onChange });
+    // 经 UI 改视口（zoom-in 走 setViewport）：doc 引用不变 → onChange 不触发
+    fireEvent.click(screen.getByTestId('zoom-in'));
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -102,6 +105,5 @@ describe('AidrawEditor', () => {
     });
     const root = container.firstElementChild!;
     expect(root.querySelector('[role=tooltip]')).not.toBeNull();
-    vi.useRealTimers();
   });
 });

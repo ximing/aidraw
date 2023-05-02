@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useEditorConfig, useEditorStore, useEditorStoreApi, useEditorTheme } from '../editor/context';
+import { useEditorConfig, useEditorStore, useEditorStoreApi, useEditorTheme, usePortalContainer } from '../editor/context';
 import { buildCommands, filterCommands, type Command } from './commands';
 
 /**
@@ -13,13 +13,18 @@ export function CommandPalette() {
   const api = useEditorStoreApi();
   const config = useEditorConfig();
   const theme = useEditorTheme();
+  // 画布中心定位类命令的画布查询限定本编辑器根（多实例正确）
+  const portalContainer = usePortalContainer();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   // 仅打开期间构建一次命令表（run 闭包执行时才读 store，不存在过期闭包；主题取打开时快照）
-  const commands = useMemo(() => (open ? buildCommands(api, config, theme) : []), [open, api, config, theme]);
+  const commands = useMemo(
+    () => (open ? buildCommands(api, config, theme, portalContainer) : []),
+    [open, api, config, theme, portalContainer],
+  );
   const filtered = useMemo(() => filterCommands(commands, query), [commands, query]);
   // 过滤结果收缩时钳位选中下标
   const activeIndex = Math.min(active, Math.max(filtered.length - 1, 0));

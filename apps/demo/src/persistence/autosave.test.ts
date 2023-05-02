@@ -16,15 +16,15 @@ import {
   loadDocumentById,
   setCurrentDocId,
 } from './documents';
+import { createEditorStore } from '@gmi/xdraw-core';
 import {
   createDoc,
-  createEditorStore,
   createInitialState,
   createNode,
   DOC_VERSION,
   type DiagramDoc,
   type EditorState,
-} from '@gmi/xdraw-core';
+} from '@gmi/xdraw-core/core';
 
 /** scheduleSave 的最小入参：只消费 state.doc（meta.currentPageId 指向默认 doc 的 page，无碍） */
 function stateWith(doc: DiagramDoc): EditorState {

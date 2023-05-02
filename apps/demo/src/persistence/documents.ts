@@ -1,6 +1,6 @@
 import { db, type DocMeta } from './db';
 import { validateDoc, backupCorruptDoc } from './autosave';
-import { createId, type DiagramDoc } from '@gmi/xdraw-core';
+import { createId, type DiagramDoc } from '@gmi/xdraw-core/core';
 
 export type { DocMeta } from './db';
 

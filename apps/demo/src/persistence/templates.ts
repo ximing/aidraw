@@ -6,7 +6,7 @@ import {
   type Edge,
   type Page,
   type ShapeNode,
-} from '@gmi/xdraw-core';
+} from '@gmi/xdraw-core/core';
 
 /** 新建文档模板：make() 产出能过 importJSON 校验的 v2 文档（每次调用返回全新对象）。 */
 export interface Template {

@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AidrawEditor,
   ErrorBoundary,
-  createDoc,
   type AidrawHandle,
   type DiagramDoc,
 } from '@gmi/xdraw-core';
+import { createDoc } from '@gmi/xdraw-core/core';
 import { installBridge } from './dev/bridge';
 import { flushSave, loadCurrentDocument, scheduleSave } from './persistence/autosave';
 import { createDocument, loadDocumentById, setCurrentDocId } from './persistence/documents';

@@ -8,7 +8,7 @@ import {
   PanelLeftOpen,
   Type,
 } from 'lucide-react';
-import { useEditorStore, useEditorStoreApi } from '../editor/context';
+import { useEditorStore, useEditorStoreApi, usePortalContainer } from '../editor/context';
 import { currentPage } from '../core/state/initial';
 import { pickStyle } from '../core/model/style';
 import { insertImageFile } from '../canvas/insertImage';
@@ -39,6 +39,8 @@ export function ToolRail({ libraryCollapsed = false, onToggleLibrary }: ToolRail
   const selection = useEditorStore((s) => s.state.selection);
   const page = useEditorStore((s) => currentPage(s.state));
   const api = useEditorStoreApi();
+  // 文本按钮「画布中心插入」的画布查询限定本编辑器根（多实例正确）
+  const portalContainer = usePortalContainer();
   const imageRef = useRef<HTMLInputElement>(null);
 
   // 格式刷来源：恰有单选节点或单选边时可吸取（与 TopBar 同一判定）
@@ -87,7 +89,7 @@ export function ToolRail({ libraryCollapsed = false, onToggleLibrary }: ToolRail
         tooltipSide="right"
         onClick={() => {
           exitHand();
-          insertTextAtCenter(api);
+          insertTextAtCenter(api, portalContainer);
         }}
       />
       <IconButton

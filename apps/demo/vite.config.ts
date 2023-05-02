@@ -6,7 +6,13 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // M1 过渡：demo 经公共 barrel 引用包源码（M4 切 dist）；精确文件映射，禁止深路径
-  resolve: { alias: { '@gmi/xdraw-core': path.resolve(__dirname, '../../packages/xdraw-core/src/index.ts') } },
+  // demo 经公共 barrel 引用包源码（M4 切 dist）；精确文件映射，禁止深路径。
+  // '/core' 纯逻辑子路径须列在前：rollup alias 字符串键按顺序首个命中（前缀 + '/' 也命中）
+  resolve: {
+    alias: {
+      '@gmi/xdraw-core/core': path.resolve(__dirname, '../../packages/xdraw-core/src/core/index.ts'),
+      '@gmi/xdraw-core': path.resolve(__dirname, '../../packages/xdraw-core/src/index.ts'),
+    },
+  },
   test: { environment: 'node', include: ['src/**/*.test.{ts,tsx}'] },
 });

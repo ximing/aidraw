@@ -86,20 +86,24 @@ export function dispatchNewPage(api: EditorStoreApi): void {
   });
 }
 
-/** 视口中心的画布世界坐标：取 canvas 元素矩形中心；找不到（测试环境）退化为窗口中心 */
-function canvasCenterWorld(api: EditorStoreApi): Point {
+/** 视口中心的画布世界坐标：取 canvas 元素矩形中心；找不到（测试环境）退化为窗口中心。
+ *  画布查询限定本编辑器根内（多实例正确）；容器未就绪时 fallback document（单实例行为不变） */
+function canvasCenterWorld(api: EditorStoreApi, portalContainer?: HTMLElement | null): Point {
   const { viewport } = api.getState();
-  const rect = document.querySelector('[data-testid="canvas"]')?.getBoundingClientRect();
+  const rect = (
+    portalContainer?.querySelector('[data-testid="canvas"]') ??
+    document.querySelector('[data-testid="canvas"]')
+  )?.getBoundingClientRect();
   const sx = rect && rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
   const sy = rect && rect.height > 0 ? rect.top + rect.height / 2 : window.innerHeight / 2;
   return screenToWorld(viewport, sx, sy);
 }
 
 /** 与 Canvas.onDrop 同一形状插入路径：默认尺寸、中心落点、网格吸附（GRID_SIZE=10）、插入后选中 */
-function insertShapeAtCenter(api: EditorStoreApi, def: ShapeDef): void {
+function insertShapeAtCenter(api: EditorStoreApi, def: ShapeDef, portalContainer?: HTMLElement | null): void {
   const store = api.getState();
   const snap = (v: number) => (store.snapToGrid ? Math.round(v / GRID_SIZE) * GRID_SIZE : v);
-  const w = canvasCenterWorld(api);
+  const w = canvasCenterWorld(api, portalContainer);
   const d = def.defaults;
   const node = createNode(def.type, snap(w.x - d.width / 2), snap(w.y - d.height / 2));
   store.dispatch({
@@ -112,8 +116,8 @@ function insertShapeAtCenter(api: EditorStoreApi, def: ShapeDef): void {
 }
 
 /** 与命令面板 insert:text 同效：画布中心插入文本节点（ToolRail 文本按钮入口） */
-export function insertTextAtCenter(api: EditorStoreApi): void {
-  insertShapeAtCenter(api, getShape('text'));
+export function insertTextAtCenter(api: EditorStoreApi, portalContainer?: HTMLElement | null): void {
+  insertShapeAtCenter(api, getShape('text'), portalContainer);
 }
 
 /** image 节点必须带 dataUrl（同 ShapeLibrary 不出现在库中的原因）：走 insertImageFile 既有文件选择路径 */
@@ -139,6 +143,7 @@ export function buildCommands(
   api: EditorStoreApi,
   config: EditorConfig = {},
   theme: 'light' | 'dark' = 'light',
+  portalContainer?: HTMLElement | null,
 ): Command[] {
   // 面板打开时构建一次：禁用条件取此刻选区快照
   const selectedCount = api.getState().state.selection.nodeIds.length;
@@ -147,7 +152,7 @@ export function buildCommands(
     id: `insert:${def.type}`,
     title: `插入${def.label}`,
     keywords: `${def.type} ${def.group} insert shape 插入`,
-    run: def.type === 'image' ? () => pickImageFile(api) : () => insertShapeAtCenter(api, def),
+    run: def.type === 'image' ? () => pickImageFile(api) : () => insertShapeAtCenter(api, def, portalContainer),
   }));
 
   const actions: Command[] = [

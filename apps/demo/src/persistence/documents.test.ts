@@ -10,7 +10,7 @@ import {
   loadDocumentById,
   getCurrentDocId,
 } from './documents';
-import { createDoc } from '@gmi/xdraw-core';
+import { createDoc } from '@gmi/xdraw-core/core';
 
 beforeEach(async () => {
   localStorage.clear();

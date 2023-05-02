@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, act, fireEvent, waitFor } from '@testing-library/react';
-import { createDoc, createNode, type EditorState, type Transaction } from '@gmi/xdraw-core';
+import { createDoc, createNode, type EditorState, type Transaction } from '@gmi/xdraw-core/core';
 import { App } from './App';
 
 // persistence 全 mock：本文件只断言 App 的受控接线（恢复/保存调度/切换重挂载），db 语义在 persistence 自有测试覆盖

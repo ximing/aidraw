@@ -1,22 +1,19 @@
-// M1 过渡公共 barrel：导出 demo 当前消费的全部符号；Task 8 收窄为受控 API。
-// demo 经 alias 消费本包源码，CSS 随入口副作用加载（替代原 main.tsx 的深路径 css import）。
+// 公共 API：受控编辑器组件 + 命令式 handle + store 工厂（高级宿主）+ 文档 JSON 导入导出 + model 类型。
+// 纯逻辑（工厂/迁移/Transaction/几何/形状注册表）经 '@gmi/xdraw-core/core' 子路径导出。
+// CSS 随入口副作用加载（demo 经 alias 消费源码的既有约定；打包形态在 M4 调整）。
 import './index.css';
 
 export { AidrawEditor } from './editor/AidrawEditor';
 export type { AidrawEditorProps } from './editor/AidrawEditor';
 export { createHandle } from './editor/handle';
-export type { AidrawHandle } from './editor/handle';
-export { useEditorStore, useEditorStoreApi, EditorProvider } from './editor/context';
-export type { EditorConfig } from './editor/context';
+export type { AidrawHandle, HistorySnapshot } from './editor/handle';
 export { createEditorStore } from './store/editorStore';
-export type { EditorStore, EditorStoreApi } from './store/editorStore';
-export { useStore } from 'zustand'; // M2 过渡：demo DocDrawer 经 api 订阅（M3 受控 API 后移除）
-export { createInitialState, currentPage } from './core/state/initial';
-export { createId, createDoc, createEdge, createNode } from './core/model/factories';
-export { DOC_VERSION } from './core/model/migrate';
-export { exportJSON, importJSON, renderPageSVG } from './persistence/export';
-export { renderPagePNG } from './persistence/png';
+export type { EditorStore, EditorStoreApi, ToolState } from './store/editorStore';
+export type { Viewport } from './store/viewport';
+export { exportJSON, importJSON } from './persistence/export';
+// ErrorBoundary：宿主在编辑器外渲染配套 UI（如 demo DocDrawer）时的崩溃横幅兜底，属合理公共面
 export { ErrorBoundary } from './ui/ErrorBoundary';
-export { errors, pushError } from './dev/errors'; // demo dev bridge 的 getErrors 单一错误槽
-export * from './core/model/types'; // Doc/EditorState/Page/ShapeNode/Edge/...
+// demo dev bridge 的 getErrors 单一错误槽（ErrorBoundary 也写入此处）
+export { errors, pushError } from './dev/errors';
+export * from './core/model/types'; // DiagramDoc/EditorState/Page/ShapeNode/Edge/Selection/...
 export type { Transaction } from './core/state/transaction';

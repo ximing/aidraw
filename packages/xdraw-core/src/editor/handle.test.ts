@@ -8,11 +8,6 @@ import { currentPage } from '../core/state/initial';
 import { exportJSON } from '../persistence/export';
 
 describe('createHandle（store api 薄封装）', () => {
-  it('暴露过渡 api 字段（Task 8 收窄时决定去留）', () => {
-    const api = createEditorStore();
-    expect(createHandle(api).api).toBe(api);
-  });
-
   it('getState 返回 EditorState（store.state）', () => {
     const api = createEditorStore();
     const h = createHandle(api);
@@ -73,5 +68,34 @@ describe('createHandle（store api 薄封装）', () => {
     off();
     api.getState().dispatch({ steps: [{ kind: 'renameDoc', name: '再改' }], label: '重命名' });
     expect(seen).toEqual(['新名']);
+  });
+
+  it('getViewport/getTool/getSpaceDown 读 store 轻量字段（替代已删除的 api 直取）', () => {
+    const api = createEditorStore();
+    const h = createHandle(api);
+    expect(h.getViewport()).toEqual({ x: 0, y: 0, zoom: 1 });
+    expect(h.getTool()).toEqual({ name: 'idle' });
+    expect(h.getSpaceDown()).toBe(false);
+    api.getState().setViewport({ x: 10, y: 20, zoom: 2 });
+    api.getState().setSpaceDown(true);
+    expect(h.getViewport()).toEqual({ x: 10, y: 20, zoom: 2 });
+    expect(h.getSpaceDown()).toBe(true);
+  });
+
+  it('getHistory 返回 past/future 标签与 transient 挂起标记', () => {
+    const api = createEditorStore();
+    const h = createHandle(api);
+    expect(h.getHistory()).toEqual({ past: [], future: [], transient: false });
+    h.dispatch({
+      steps: [{ kind: 'insertNode', pageId: h.getState().meta.currentPageId, node: createNode('rect', 0, 0, 'n1') }],
+      label: '插入',
+    });
+    expect(h.getHistory()).toEqual({ past: ['插入'], future: [], transient: false });
+    h.undo();
+    expect(h.getHistory()).toEqual({ past: [], future: ['插入'], transient: false });
+    api.getState().beginTransient('拖动');
+    expect(h.getHistory().transient).toBe(true);
+    api.getState().endTransient();
+    expect(h.getHistory().transient).toBe(false);
   });
 });
