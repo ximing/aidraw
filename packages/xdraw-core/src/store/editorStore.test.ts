@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createEditorStore, HISTORY_LIMIT, type EditorStoreApi } from './editorStore';
 import { createDoc, createNode } from '../core/model/factories';
+import { DOC_VERSION } from '../core/model/migrate';
+import type { DiagramDoc } from '../core/model/types';
 import { currentPage } from '../core/state/initial';
 
 let store: EditorStoreApi;
@@ -15,6 +17,40 @@ describe('editorStore', () => {
     const doc = createDoc('seeded');
     const s = createEditorStore(doc);
     expect(s.getState().state.doc).toBe(doc);
+    expect(currentPage(s.getState().state)).toBe(doc.pages[0]);
+  });
+
+  it('initialDoc 为 v1 旧 schema 时经 migrateDoc 迁移到当前 DOC_VERSION', () => {
+    const v1 = {
+      version: 1,
+      name: '旧文档',
+      pages: [{
+        id: 'p1', name: 'Page 1',
+        nodes: {
+          n1: { id: 'n1', type: 'rect', x: 0, y: 0, width: 100, height: 60, fill: '#fff',
+            stroke: '#000', strokeWidth: 2, text: '', fontSize: 14, groupId: null },
+        },
+        edges: {},
+        nodeOrder: ['n1'], edgeOrder: [],
+      }],
+    } as unknown as DiagramDoc;
+    const s = createEditorStore(v1);
+    const doc = s.getState().state.doc;
+    expect(doc.version).toBe(DOC_VERSION);
+    expect(doc.pages[0].nodes['n1']!.rotation).toBe(0);
+    expect(doc.pages[0].nodes['n1']!.textAlign).toBe('center');
+    expect(doc.pages[0].nodes['n1']!.textStyles).toEqual([]);
+    expect(s.getState().state.meta.currentPageId).toBe('p1');
+    expect(currentPage(s.getState().state)).toBe(doc.pages[0]);
+  });
+
+  it('initialDoc 为空 pages 数组时回退 createInitialState() 缺省 doc（不抛错）', () => {
+    const empty = { version: DOC_VERSION, name: '空文档', pages: [] } as unknown as DiagramDoc;
+    const s = createEditorStore(empty);
+    const doc = s.getState().state.doc;
+    expect(doc).not.toBe(empty);
+    expect(doc.pages.length).toBeGreaterThan(0);
+    expect(s.getState().state.meta.currentPageId).toBe(doc.pages[0].id);
     expect(currentPage(s.getState().state)).toBe(doc.pages[0]);
   });
 

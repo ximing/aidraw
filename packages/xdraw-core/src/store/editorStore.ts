@@ -1,6 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import { applyPatches, type Patch } from 'immer';
 import type { DiagramDoc, EditorState } from '../core/model/types';
+import { migrateDoc } from '../core/model/migrate';
 import { applyTransaction, type Transaction } from '../core/state/transaction';
 import { createInitialState } from '../core/state/initial';
 import type { Point, Viewport } from './viewport';
@@ -61,10 +62,13 @@ export interface EditorStore {
 
 /** store 工厂：每个 EditorProvider（或测试用例）持独立实例；action 实现与旧单例逐字一致 */
 export function createEditorStore(initialDoc?: DiagramDoc) {
+  // initialDoc 统一过 migrateDoc（旧 schema 补默认字段）；migrateDoc 对空 pages 原样通过（map 空数组），
+  // 此时回退 createInitialState() 的缺省 doc，避免 meta.currentPageId 无从指认导致 currentPage 抛错
+  const seed = initialDoc ? migrateDoc(initialDoc) : undefined;
   return createStore<EditorStore>()((set, get) => ({
   // initialDoc 存在时 meta.currentPageId 必须指向其 pages[0]（否则 currentPage 抛错）
-  state: initialDoc
-    ? { ...createInitialState(), doc: initialDoc, meta: { currentPageId: initialDoc.pages[0].id } }
+  state: seed && seed.pages.length > 0
+    ? { ...createInitialState(), doc: seed, meta: { currentPageId: seed.pages[0].id } }
     : createInitialState(),
   viewport: { x: 0, y: 0, zoom: 1 },
   past: [],

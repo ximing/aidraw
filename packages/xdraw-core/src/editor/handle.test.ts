@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { createHandle } from './handle';
 import { createEditorStore } from '../store/editorStore';
 import { createNode } from '../core/model/factories';
+import { DOC_VERSION } from '../core/model/migrate';
 import type { DiagramDoc } from '../core/model/types';
 import { currentPage } from '../core/state/initial';
 import { exportJSON } from '../persistence/export';
@@ -44,6 +45,37 @@ describe('createHandle（store api 薄封装）', () => {
     h.loadDoc(doc);
     expect(api.getState().past).toHaveLength(0);
     expect(h.getState().doc.name).toBe('loaded');
+  });
+
+  it('loadDoc 传入 v1 旧 schema 文档后经 migrateDoc 迁移到当前 DOC_VERSION', () => {
+    const h = createHandle(createEditorStore());
+    // v1：version=1；节点缺 rotation/textAlign/textStyles，边缺 waypoints/lineStyle/dash/arrowStart
+    const v1 = {
+      version: 1,
+      name: '旧文档',
+      pages: [{
+        id: 'p1', name: 'Page 1',
+        nodes: {
+          n1: { id: 'n1', type: 'rect', x: 0, y: 0, width: 100, height: 60, fill: '#fff',
+            stroke: '#000', strokeWidth: 2, text: '', fontSize: 14, groupId: null },
+        },
+        edges: {
+          e1: { id: 'e1', source: { nodeId: 'n1', anchor: 'e' }, target: { nodeId: 'n1', anchor: 'w' },
+            stroke: '#1e1e1e', strokeWidth: 2, arrowEnd: true, label: '' },
+        },
+        nodeOrder: ['n1'], edgeOrder: ['e1'],
+      }],
+    } as unknown as DiagramDoc;
+    h.loadDoc(v1);
+    const doc = h.getState().doc;
+    expect(doc.version).toBe(DOC_VERSION);
+    expect(doc.name).toBe('旧文档');
+    expect(doc.pages[0].nodes['n1']!.rotation).toBe(0);
+    expect(doc.pages[0].nodes['n1']!.textAlign).toBe('center');
+    expect(doc.pages[0].nodes['n1']!.textStyles).toEqual([]);
+    expect(doc.pages[0].edges['e1']!.waypoints).toEqual([]);
+    expect(doc.pages[0].edges['e1']!.lineStyle).toBe('orthogonal');
+    expect(h.getState().meta.currentPageId).toBe('p1');
   });
 
   it('exportJSON 与 persistence.exportJSON 输出一致', () => {

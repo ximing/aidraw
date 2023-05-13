@@ -1,5 +1,6 @@
 import type { DiagramDoc, EditorState } from '../core/model/types';
 import type { Transaction } from '../core/state/transaction';
+import { migrateDoc } from '../core/model/migrate';
 import { currentPage } from '../core/state/initial';
 import { exportJSON, renderPageSVG } from '../persistence/export';
 import { renderPagePNG } from '../persistence/png';
@@ -20,7 +21,7 @@ export interface AidrawHandle {
   dispatch(tr: Transaction): void;
   undo(): void;
   redo(): void;
-  /** 整文档替换：走 replaceDoc（重置历史/选区/工具态），非历史条目 */
+  /** 整文档替换：走 replaceDoc（重置历史/选区/工具态），非历史条目；含 migrateDoc 迁移（旧 schema 补默认字段） */
   loadDoc(doc: DiagramDoc): void;
   exportJSON(): string;
   exportSVG(): string;
@@ -42,7 +43,7 @@ export function createHandle(api: EditorStoreApi): AidrawHandle {
     dispatch: (tr) => api.getState().dispatch(tr),
     undo: () => api.getState().undo(),
     redo: () => api.getState().redo(),
-    loadDoc: (doc) => api.getState().replaceDoc(doc),
+    loadDoc: (doc) => api.getState().replaceDoc(migrateDoc(doc)),
     exportJSON: () => exportJSON(api.getState().state.doc),
     exportSVG: () => renderPageSVG(currentPage(api.getState().state)),
     exportPNG: (scale) => renderPagePNG(currentPage(api.getState().state), scale),
