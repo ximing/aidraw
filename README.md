@@ -1,32 +1,28 @@
-# React + TypeScript + Vite
+# AIDraw
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + TypeScript 的画图组件库与演示应用（pnpm workspace）。
 
-Currently, two official plugins are available:
+## Workspace 结构
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- `packages/xdraw-core` — `@gmi/xdraw-core`：可发布的画图组件库（受控 `<AidrawEditor>` + 命令式 handle + `/core` 纯逻辑子路径）。**安装、示例、API 与宿主集成注意事项见 [packages/xdraw-core/README.md](packages/xdraw-core/README.md)**
+- `apps/demo` — 演示宿主：消费库构建产物，自带 IndexedDB 自动保存、文档列表与模板
 
-## React Compiler
+## 快速开始
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+pnpm install
+pnpm dev        # 先构建库，再启动 demo → http://localhost:5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## 常用命令
+
+| 命令 | 说明 |
+| --- | --- |
+| `pnpm dev` | 构建库并启动 demo（开发主流程） |
+| `pnpm -r test` | 全 workspace 测试（vitest） |
+| `pnpm -r typecheck` | 全 workspace 类型检查 |
+| `pnpm -r lint` | 全 workspace Lint（oxlint） |
+| `pnpm -r build` | 构建库 + demo |
+| `pnpm --filter @gmi/xdraw-core build` | 只构建库（ESM + d.ts + style.css → `packages/xdraw-core/dist/`） |
+
+

@@ -8,7 +8,7 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "lint": "oxlint",
-    "build": "tsc -b"
+    "build": "tsc -b && vite build"
   },
   "dependencies": {
     "@gmi/xdraw-core": "workspace:*",
