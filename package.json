@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "pnpm --filter @gmi/xdraw-core build && pnpm --filter demo dev",
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "test": "pnpm --filter @gmi/xdraw-core build && pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint"
   },
