@@ -1,0 +1,4 @@
+/* demo 自有样式：库预编译样式（token/utilities）+ demo 自身组件的 Tailwind 扫描 */
+/* 库样式在前，demo utilities 在后；preflight 与 lib css 重复属已知可接受（Task 10 fix 裁决） */
+@import '@gmi/xdraw-core/styles.css';
+@import 'tailwindcss';
