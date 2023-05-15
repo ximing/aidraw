@@ -158,9 +158,12 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: Edi
       return;
     }
     case 'docDrawer': {
-      // Cmd+O 打开文档列表（宿主回调；库内已无抽屉状态）；preventDefault 拦截浏览器「打开文件」对话框
-      e.preventDefault();
-      config.onOpenDocuments?.();
+      // Cmd+O 打开文档列表（宿主回调；库内已无抽屉状态）。
+      // 仅在宿主接了回调时才 preventDefault：嵌入宿主未接时放行浏览器默认「打开文件」对话框
+      if (config.onOpenDocuments) {
+        e.preventDefault();
+        config.onOpenDocuments();
+      }
       return;
     }
     case 'help': {

@@ -100,6 +100,8 @@ export interface DocDrawerProps {
 export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: DocDrawerProps) {
   const [docs, setDocs] = useState<DocMeta[]>([]);
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  // 待确认删除的文档：应用内确认弹窗（替代 window.confirm，后者阻塞 CDP 自动化）
+  const [deleting, setDeleting] = useState<DocMeta | null>(null);
 
   const refresh = useCallback(async () => {
     setDocs(await listDocuments());
@@ -138,7 +140,7 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
   };
 
   const remove = async (meta: DocMeta) => {
-    if (!window.confirm(`删除文档「${meta.name}」？此操作不可恢复。`)) return;
+    setDeleting(null);
     const wasCurrent = meta.id === currentId;
     // 先冲刷防抖挂起的写入：pending 定时器落盘到旧 id 后被一并删除，
     // 避免删除当前文档后定时器触发把旧内容写进回落 id（幽灵复活）
@@ -256,7 +258,7 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
                       aria-label={`删除 ${m.name}`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        void remove(m);
+                        setDeleting(m);
                       }}
                       className="invisible rounded bg-transparent px-0.5 leading-none text-[var(--text)] group-hover:visible"
                     >
@@ -269,6 +271,44 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
           })}
         </div>
       </div>
+
+      {/* 删除确认弹窗：应用内实现（window.confirm 会阻塞 CDP 自动化）；点遮罩/取消关闭，确认才执行删除 */}
+      {deleting && (
+        <div
+          data-testid="doc-delete-confirm"
+          role="alertdialog"
+          aria-label="删除文档"
+          className="absolute inset-0 z-10 flex items-center justify-center bg-black/40"
+          onPointerDown={() => setDeleting(null)}
+        >
+          <div
+            className="w-64 rounded-[var(--radius-l)] border border-[var(--panel-border)] bg-[var(--panel-bg)] p-4 shadow-[var(--shadow-3)]"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <p className="text-sm text-[var(--text)]">
+              删除文档「{deleting.name}」？此操作不可恢复。
+            </p>
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                data-testid="doc-delete-cancel"
+                onClick={() => setDeleting(null)}
+                className="rounded-[var(--radius-m)] border border-[var(--panel-border)] bg-transparent px-2 py-1 text-xs text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)]"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                data-testid="doc-delete-ok"
+                onClick={() => void remove(deleting)}
+                className="rounded-[var(--radius-m)] border border-[var(--panel-border)] bg-transparent px-2 py-1 text-xs text-red-500 transition-colors duration-100 hover:bg-[var(--hover-bg)]"
+              >
+                删除
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

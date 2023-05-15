@@ -82,6 +82,19 @@ async function saveNow(doc: DiagramDoc): Promise<void> {
 // 防抖挂起的写入定时器与最新待写 doc（模块级，供 flushSave 取消/冲刷）
 let pendingTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingDoc: DiagramDoc | null = null;
+// 在途 saveNow 的 promise：定时器已触发、IDB put 尚未落盘的窄窗，
+// flushSave 必须一并 await，否则「删除当前文档 → put 晚于 delete 落盘」会幽灵复活
+let inflightSave: Promise<void> | null = null;
+
+/** 发起一次落盘并记录在途 promise（saveNow 内部已 catch，不会 reject） */
+function runSave(doc: DiagramDoc): Promise<void> {
+  const p = saveNow(doc);
+  inflightSave = p;
+  void p.finally(() => {
+    if (inflightSave === p) inflightSave = null;
+  });
+  return p;
+}
 
 /** AidrawEditor onChange 直挂入口：doc 变更后防抖 800ms 写入 IndexedDB（当前文档 id，并同步 meta）。 */
 export function scheduleSave(state: EditorState): void {
@@ -91,20 +104,22 @@ export function scheduleSave(state: EditorState): void {
     pendingTimer = null;
     const doc = pendingDoc;
     pendingDoc = null;
-    if (doc) void saveNow(doc);
+    if (doc) void runSave(doc);
   }, AUTOSAVE_DELAY);
 }
 
 /**
- * 冲刷防抖挂起的写入：有 pending 定时器则取消并立即落盘到**当前**文档 id。
+ * 冲刷防抖挂起的写入 + 等待在途落盘完成。
  * 切换/删除文档前必须调用：否则 800ms 窗口内最后一笔编辑丢失，
- * 或删除当前文档后定时器触发把旧内容写进回落 id（幽灵复活）。
+ * 或删除当前文档后定时器触发/在途 put 把旧内容写进回落 id（幽灵复活）。
  */
 export async function flushSave(): Promise<void> {
-  if (!pendingTimer) return;
-  clearTimeout(pendingTimer);
-  pendingTimer = null;
-  const doc = pendingDoc;
-  pendingDoc = null;
-  if (doc) await saveNow(doc);
+  if (pendingTimer) {
+    clearTimeout(pendingTimer);
+    pendingTimer = null;
+    const doc = pendingDoc;
+    pendingDoc = null;
+    if (doc) await runSave(doc);
+  }
+  await inflightSave;
 }

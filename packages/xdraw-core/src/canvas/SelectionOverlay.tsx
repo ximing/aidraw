@@ -24,9 +24,14 @@ export function SelectionOverlay() {
   const selection = useEditorStore((s) => s.state.selection);
   const nodes = useEditorStore((s) => currentPage(s.state).nodes);
   const zoom = useEditorStore((s) => s.viewport.zoom);
+  const toolName = useEditorStore((s) => s.tool.name);
 
   const selected = selection.nodeIds.map((id) => nodes[id]).filter((n) => n !== undefined);
   if (selected.length === 0) return null;
+
+  // 连线/重连期间隐藏 resize/rotate handle：n/e/s/w handle 与锚点同位（边中点），
+  // 叠在锚点上层会抢走连线吸附命中；此时工具态也不可能有 resize 操作
+  const handlesVisible = toolName !== 'connecting' && toolName !== 'reconnecting';
 
   const box = unionBBox(selected.map(nodeBBox));
   const hs = 8 / zoom;
@@ -45,7 +50,7 @@ export function SelectionOverlay() {
         strokeDasharray={`${4 / zoom} ${4 / zoom}`}
         pointerEvents="none"
       />
-      {selected.length === 1 && (
+      {handlesVisible && selected.length === 1 && (
         <g>
           <line
             x1={box.x + box.width / 2}
@@ -68,7 +73,7 @@ export function SelectionOverlay() {
           />
         </g>
       )}
-      {HANDLES.map(({ pos, cursor }) => {
+      {handlesVisible && HANDLES.map(({ pos, cursor }) => {
         const c = handleCenter(box, pos);
         return (
           <rect

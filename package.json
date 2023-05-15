@@ -2,6 +2,7 @@
   "name": "aidraw",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=20.11" },
   "scripts": {
     "dev": "pnpm --filter @gmi/xdraw-core build && pnpm --filter demo dev",
     "build": "pnpm -r build",

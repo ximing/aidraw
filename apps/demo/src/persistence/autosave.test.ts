@@ -199,4 +199,15 @@ describe('scheduleSave / flushSave', () => {
     expect(await db.docs.get(a)).toBeUndefined();
     expect(await db.docs.get('main')).toBeUndefined();
   });
+
+  it('flushSave 等待在途落盘：定时器已触发、put 在途时同样冲刷干净', async () => {
+    const a = await createDocument('A', createDoc('A'));
+    setCurrentDocId(a);
+    scheduleSave(stateWith(docWithNode('A', 'n1')));
+    await vi.advanceTimersByTimeAsync(800); // 防抖定时器触发，saveNow 在途
+    await flushSave(); // 无 pending 定时器，但必须 await 在途 put
+    expect(Object.keys((await db.docs.get(a))!.doc.pages[0].nodes)).toEqual(['n1']);
+    await deleteDocument(a);
+    expect(await db.docs.get(a)).toBeUndefined();
+  });
 });

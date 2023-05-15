@@ -14,5 +14,6 @@ export { exportJSON, importJSON } from './persistence/export';
 export { ErrorBoundary } from './ui/ErrorBoundary';
 // demo dev bridge 的 getErrors 单一错误槽（ErrorBoundary 也写入此处）
 export { errors, pushError } from './dev/errors';
-export * from './core/model/types'; // DiagramDoc/EditorState/Page/ShapeNode/Edge/Selection/...
+// model 类型仅作 type 再导出（types.ts 纯类型零运行时）；运行时值走 './core' 子路径，避免双 barrel 值面重复
+export type * from './core/model/types'; // DiagramDoc/EditorState/Page/ShapeNode/Edge/Selection/...
 export type { Transaction } from './core/state/transaction';

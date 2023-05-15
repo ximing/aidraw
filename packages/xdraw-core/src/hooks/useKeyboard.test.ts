@@ -289,7 +289,7 @@ describe('handleKeyDown', () => {
     expect(api.getState().paletteOpen).toBe(false);
   });
 
-  it('Cmd+O 经 config.onOpenDocuments 打开文档列表；无回调则 no-op', () => {
+  it('Cmd+O 经 config.onOpenDocuments 打开文档列表；无回调则 no-op 且不拦截浏览器默认行为', () => {
     const onOpenDocuments = vi.fn();
     config = { onOpenDocuments };
     press({ key: 'o', metaKey: true });
@@ -297,9 +297,11 @@ describe('handleKeyDown', () => {
     press({ key: 'o', metaKey: true });
     expect(onOpenDocuments).toHaveBeenCalledTimes(2);
     config = {};
-    // 无回调不抛错
-    press({ key: 'o', metaKey: true });
+    // 无回调不抛错、不 preventDefault（放行浏览器「打开文件」对话框）
+    const e = new KeyboardEvent('keydown', { key: 'o', metaKey: true, bubbles: true, cancelable: true });
+    window.dispatchEvent(e);
     expect(onOpenDocuments).toHaveBeenCalledTimes(2);
+    expect(e.defaultPrevented).toBe(false);
   });
 
   it('速查浮层打开时 Esc 只关浮层，不清选区', () => {

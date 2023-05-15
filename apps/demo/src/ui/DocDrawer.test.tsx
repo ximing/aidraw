@@ -62,4 +62,28 @@ describe('DocDrawer（受控：切换经 onSwitch 由宿主完成）', () => {
     expect((await db.meta.get('a'))?.name).toBe('New');
     expect((await db.docs.get('a'))?.doc.name).toBe('New');
   });
+
+  it('删除走应用内确认弹窗：取消不删，确认才删', async () => {
+    const doc = { version: 2, name: 'B', pages: [{ id: 'p1', name: 'P1', nodes: {}, nodeOrder: [], edges: {}, edgeOrder: [] }] };
+    await db.docs.put({ id: 'b', doc: doc as never, updatedAt: 2 });
+    await db.meta.put({ id: 'a', name: 'A', updatedAt: 1 });
+    await db.meta.put({ id: 'b', name: 'B', updatedAt: 2 });
+    renderDrawer();
+
+    fireEvent.click(await screen.findByTestId('doc-delete-b'));
+    const dialog = await screen.findByTestId('doc-delete-confirm');
+    // 取消：文档仍在，弹窗关闭
+    fireEvent.click(screen.getByTestId('doc-delete-cancel'));
+    await waitFor(() => expect(screen.queryByTestId('doc-delete-confirm')).toBeNull());
+    expect(await db.docs.get('b')).toBeDefined();
+
+    // 确认：文档双表删除
+    fireEvent.click(screen.getByTestId('doc-delete-b'));
+    await screen.findByTestId('doc-delete-confirm');
+    fireEvent.click(screen.getByTestId('doc-delete-ok'));
+    await waitFor(() => expect(screen.queryByTestId('doc-delete-confirm')).toBeNull());
+    expect(await db.docs.get('b')).toBeUndefined();
+    expect(await db.meta.get('b')).toBeUndefined();
+    expect(dialog).toBeTruthy();
+  });
 });

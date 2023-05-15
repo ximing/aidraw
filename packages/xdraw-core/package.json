@@ -2,6 +2,7 @@
   "name": "@gmi/xdraw-core",
   "version": "0.4.0",
   "type": "module",
+  "engines": { "node": ">=20.11" },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -11,12 +12,17 @@
     "./styles.css": "./dist/style.css"
   },
   "files": ["dist"],
-  "sideEffects": ["**/*.css", "**/core/shapes/basic.ts", "**/core/shapes/flow.ts"],
+  "sideEffects": [
+    "**/*.css",
+    "**/core/shapes/basic.ts",
+    "**/core/shapes/flow.ts",
+    "./dist/transaction-*.js"
+  ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -b",
     "lint": "oxlint",
-    "build": "vite build && tsc -p tsconfig.build.json",
+    "build": "vite build && tsc -p tsconfig.build.json && rm -f dist/styles.js",
     "prepack": "pnpm build"
   },
   "dependencies": {

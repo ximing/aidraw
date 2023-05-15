@@ -8,7 +8,8 @@ export default defineConfig({
     // 注意：lib build 按 package.json sideEffects 树摇副作用模块；basic/flow 形状注册（factories.ts 副作用导入）
     // 已在 package.json sideEffects 白名单中，删除会导致 dist 运行时 unregistered shape type（Task 10 复验发现）
     lib: {
-      // styles 入口仅用于把 src/index.css 拉入构建图以产出 dist/style.css（barrel 不注入样式）
+      // styles 入口仅用于把 src/index.css 拉入构建图以产出 dist/style.css（barrel 不注入样式）；
+      // 其 JS 产物是 0B 空 stub，build 脚本末尾 rm 掉（exports 无映射，不随包发布）
       entry: { index: 'src/index.ts', core: 'src/core/index.ts', styles: 'src/styles.ts' },
       formats: ['es'],
       cssFileName: 'style',
