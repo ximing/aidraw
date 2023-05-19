@@ -10,7 +10,6 @@ import {
   instantiateClipboard,
   writeClipboard,
   readClipboard,
-  nextPasteOffset,
 } from '../store/clipboard';
 
 export interface MenuItem {
@@ -54,10 +53,11 @@ export function normalizeMenuTarget(raw: HitTarget, selectedNodeId: string | nul
 // 这些动作同时被命令面板（commands.ts）消费，保持唯一实现
 
 export function doCopy(api: EditorStoreApi): void {
-  const { state } = api.getState();
-  if (state.selection.nodeIds.length === 0) return;
-  const json = serializeSelection(state);
+  const store = api.getState();
+  if (store.state.selection.nodeIds.length === 0) return;
+  const json = serializeSelection(store.state);
   writeClipboard(json);
+  store.resetPasteCount();
   navigator.clipboard?.writeText(json).catch(() => {});
 }
 
@@ -65,7 +65,7 @@ export function doPaste(api: EditorStoreApi): void {
   const store = api.getState();
   const json = readClipboard();
   if (!json) return;
-  const steps = instantiateClipboard(json, nextPasteOffset(), store.state.meta.currentPageId);
+  const steps = instantiateClipboard(json, store.nextPasteOffset(), store.state.meta.currentPageId);
   if (steps.length > 0) store.dispatch({ steps, label: '粘贴' });
 }
 

@@ -113,8 +113,8 @@ import { createNode, migrateDoc, applyTransaction, registerShape } from '@gmi/xd
 4. **`onChange` 在拖动手势（transient）期间逐帧触发**，且 `info.label` 取**上一条已提交事务**的标签（手势未提交时不更新；无历史条目时为 `undefined`）。宿主持久化应自行防抖，勿按 label 判重。
 5. **`theme` 为乐观混合受控**：编辑器内部先跟随 `onThemeChange` 切换再透传回调；接入 `onThemeChange` 的宿主应把新值回传 `theme` prop 保持一致。
 6. **`sideEffects` 声明勿删**：package.json 中 `sideEffects` 白名单（`*.css`、`core/shapes/basic.ts`、`core/shapes/flow.ts`）标记了形状注册的副作用模块，删除会导致宿主 tree-shaking 丢掉内置形状。
-7. **剪贴板为跨实例共享**：剪贴板内容是模块级单例，同页挂载多个 `AidrawEditor` 实例时，A 实例复制的内容可在 B 实例粘贴（跨实例复制粘贴属有意保留的桌面应用惯例），但连续粘贴的偏移计数也会互相累加。实例隔离后续版本评估。
-8. **键盘/粘贴等输入事件为 window 作用域**：快捷键、撤销/重做、图片粘贴等监听挂在 window 上，同页多实例会同时响应（如一次 Ctrl+Z 在两个编辑器里各撤销一步）。如需隔离请自行控制挂载（同一时间只挂载一个实例，或对非活动实例不做键盘可达）。实例隔离后续版本评估。
+7. **剪贴板 payload 为跨实例共享（有意）**：同页挂载多个 `AidrawEditor` 实例时，A 实例复制的内容可在 B 实例粘贴（桌面应用惯例）；连续粘贴的偏移阶梯按实例各自累计。
+8. **多实例输入按「活动实例」分发**：快捷键/撤销/图片粘贴等 window 级监听只作用于最后交互（pointerdown/focus）过的实例；从未交互过任何实例时快捷键不响应（安全默认），仅挂载一个实例时行为与旧版一致。
 
 ## 高级用法
 

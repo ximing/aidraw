@@ -9,8 +9,8 @@ import {
   instantiateClipboard,
   writeClipboard,
   readClipboard,
-  nextPasteOffset,
 } from '../store/clipboard';
+import { isActiveInstance } from '../editor/activeInstance';
 
 export type ShortcutCommand =
   | { type: 'undo' }
@@ -130,6 +130,7 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: Edi
       e.preventDefault();
       const json = serializeSelection(state);
       writeClipboard(json);
+      store.resetPasteCount();
       // 系统剪贴板为尽力而为：无权限/无 API 时静默忽略
       navigator.clipboard?.writeText(json).catch(() => {});
       return;
@@ -138,7 +139,7 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: Edi
       const json = readClipboard();
       if (!json) return;
       e.preventDefault();
-      const steps = instantiateClipboard(json, nextPasteOffset(), pageId);
+      const steps = instantiateClipboard(json, store.nextPasteOffset(), pageId);
       if (steps.length > 0) store.dispatch({ steps, label: '粘贴' });
       return;
     }
@@ -245,13 +246,21 @@ export function handleKeyUp(api: EditorStoreApi, e: KeyboardEvent): void {
   if (e.code === 'Space') api.getState().setSpaceDown(false);
 }
 
-/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Cmd+K 面板、Cmd+O 文档列表、? 速查、Escape、方向键微移、Space 抓手 */
+/** 全局快捷键：undo/redo、删除、复制/粘贴/副本、全选、Cmd+K 面板、Cmd+O 文档列表、? 速查、Escape、方向键微移、Space 抓手。
+ *  多实例：window 监听各实例一份，经 isActiveInstance 门控只有活动实例响应
+ *  （门控只加在监听闭包上——导出的 handleKeyDown/Up 保持可直测） */
 export function useKeyboard(): void {
   const api = useEditorStoreApi();
   const config = useEditorConfig();
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => handleKeyDown(api, e, config);
-    const onKeyUp = (e: KeyboardEvent) => handleKeyUp(api, e);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!isActiveInstance(api)) return;
+      handleKeyDown(api, e, config);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (!isActiveInstance(api)) return;
+      handleKeyUp(api, e);
+    };
     // 窗口失焦兜底复位（按住 Space 切窗会丢 keyup）
     const onBlur = () => api.getState().setSpaceDown(false);
     window.addEventListener('keydown', onKeyDown);

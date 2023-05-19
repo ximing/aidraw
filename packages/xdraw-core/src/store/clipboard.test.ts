@@ -4,9 +4,9 @@ import {
   instantiateClipboard,
   writeClipboard,
   readClipboard,
-  nextPasteOffset,
   resetClipboard,
 } from './clipboard';
+import { createEditorStore } from './editorStore';
 import { createInitialState } from '../core/state/initial';
 import { applyTransaction } from '../core/state/transaction';
 import { createNode, createEdge } from '../core/model/factories';
@@ -130,10 +130,16 @@ describe('模块级剪贴板与粘贴偏移', () => {
     expect(readClipboard()).toBe('{"nodes":[],"edges":[]}');
   });
 
-  it('nextPasteOffset 每次累加 16，writeClipboard 后重置', () => {
-    expect(nextPasteOffset()).toBe(16);
-    expect(nextPasteOffset()).toBe(32);
-    writeClipboard('x');
-    expect(nextPasteOffset()).toBe(16);
+  it('粘贴偏移计数按实例持有：每次累加 16，resetPasteCount 后归零', () => {
+    // payload 是跨实例共享单例，但阶梯计数在 store 上（多实例输入隔离）
+    const a = createEditorStore();
+    const b = createEditorStore();
+    expect(a.getState().nextPasteOffset()).toBe(16);
+    expect(a.getState().nextPasteOffset()).toBe(32);
+    // B 的计数不受 A 影响
+    expect(b.getState().nextPasteOffset()).toBe(16);
+    a.getState().resetPasteCount();
+    expect(a.getState().nextPasteOffset()).toBe(16);
+    expect(b.getState().nextPasteOffset()).toBe(32);
   });
 });

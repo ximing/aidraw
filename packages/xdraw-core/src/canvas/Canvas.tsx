@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore, useEditorStoreApi } from '../editor/context';
+import { isActiveInstance } from '../editor/activeInstance';
 import { GRID_SIZE, screenToWorld, zoomAtPoint } from '../store/viewport';
 import { currentPage } from '../core/state/initial';
 import { createNode } from '../core/model/factories';
@@ -120,9 +121,11 @@ export function Canvas({
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
 
   // 粘贴图片：window 级监听（真实 Ctrl+V 的 paste 事件落在 body 上，不经过 svg；
-  // 内部节点粘贴已在 useKeyboard keydown 阶段 preventDefault，不会到达这里）
+  // 内部节点粘贴已在 useKeyboard keydown 阶段 preventDefault，不会到达这里）。
+  // 多实例门控：仅活动实例消费（与 useKeyboard 同一判定）
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
+      if (!isActiveInstance(api)) return;
       if (isEditableTarget(e.target)) return;
       const file = clipboardImageFile(e.clipboardData);
       if (!file) return;

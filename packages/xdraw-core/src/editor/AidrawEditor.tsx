@@ -16,8 +16,9 @@ import { useKeyboard } from '../hooks/useKeyboard';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { createEditorStore } from '../store/editorStore';
 import type { DiagramDoc, EditorState } from '../core/model/types';
-import { EditorProvider, type EditorConfig } from './context';
+import { EditorProvider, useEditorStoreApi, type EditorConfig } from './context';
 import { createHandle, type AidrawHandle } from './handle';
+import { registerInstance, updateInstanceRoot, activateInstance } from './activeInstance';
 
 export interface AidrawEditorProps {
   /** 仅首帧消费；后续换文档走 key 重挂载或 handle.loadDoc */
@@ -53,6 +54,14 @@ export function AidrawEditor(props: AidrawEditorProps) {
   useEffect(() => {
     propsRef.current.onReady?.(createHandle(store));
   }, [store]);
+
+  // 多实例注册：键盘/粘贴等 window 级输入只作用于活动实例（见 activeInstance.ts）
+  useEffect(() => registerInstance(store), [store]);
+
+  // 根 div 就绪后回写注册表（首帧 null → 元素；卸载回 null）
+  useEffect(() => {
+    updateInstanceRoot(store, rootEl);
+  }, [store, rootEl]);
 
   // onChange：仅 doc 引用变化时触发（视口/工具态等轻量字段不触发）；
   // label 取最近历史条目标签（无历史条目时 undefined）
@@ -92,15 +101,19 @@ function EditorShell({
   rootRef: (el: HTMLElement | null) => void;
 }) {
   useKeyboard();
+  const api = useEditorStoreApi();
   const contextMenu = useContextMenu();
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);
   return (
     // xdraw-root 承载全部设计 token（CSS 作用域选择器，不污染宿主页面）；
-    // 暗色为 .xdraw-root.dark 映射。h-full/w-full 填满宿主容器，尺寸由宿主决定
+    // 暗色为 .xdraw-root.dark 映射。h-full/w-full 填满宿主容器，尺寸由宿主决定。
+    // pointerdown/focus 捕获即激活本实例（多实例输入隔离的「最后交互者」判定）
     <div
       ref={rootRef}
       className={`xdraw-root${theme === 'dark' ? ' dark' : ''} flex h-full w-full overflow-hidden`}
       style={{ background: 'var(--canvas-bg)' }}
+      onPointerDownCapture={() => activateInstance(api)}
+      onFocusCapture={() => activateInstance(api)}
     >
       <ErrorBoundary>
         <ToolRail

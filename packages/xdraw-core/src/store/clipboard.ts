@@ -8,29 +8,21 @@ export interface ClipboardPayload {
   edges: Edge[];
 }
 
-// 模块级剪贴板（state 之外的可序列化字段）+ 连续粘贴偏移计数
+// 模块级剪贴板 payload：跨实例共享是有意的（A 复制 B 粘贴属预期）；
+// 连续粘贴偏移计数按实例持有（editorStore.pasteCount），不在此模块。
 let clipboardJson: string | null = null;
-let pasteCount = 0;
 
 export function writeClipboard(json: string): void {
   clipboardJson = json;
-  pasteCount = 0;
 }
 
 export function readClipboard(): string | null {
   return clipboardJson;
 }
 
-/** 连续粘贴偏移：每次累加 16；writeClipboard 后重置 */
-export function nextPasteOffset(): number {
-  pasteCount += 1;
-  return pasteCount * 16;
-}
-
-/** 测试与重启用：清空剪贴板与计数 */
+/** 测试与重启用：清空剪贴板 */
 export function resetClipboard(): void {
   clipboardJson = null;
-  pasteCount = 0;
 }
 
 /** 序列化当前选区为 {nodes, edges} JSON；edges 仅含两端节点都在选中的内部边 */

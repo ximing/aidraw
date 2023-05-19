@@ -1,5 +1,6 @@
 import type { EditorStoreApi } from '../store/editorStore';
 import type { EditorConfig } from '../editor/context';
+import { getInstanceRoot } from '../editor/activeInstance';
 import { currentPage } from '../core/state/initial';
 import { createNode, createPage } from '../core/model/factories';
 import { getShape, listShapes } from '../core/shapes/registry';
@@ -87,12 +88,12 @@ export function dispatchNewPage(api: EditorStoreApi): void {
 }
 
 /** 视口中心的画布世界坐标：取 canvas 元素矩形中心；找不到（测试环境）退化为窗口中心。
- *  画布查询限定本编辑器根内（多实例正确）；容器未就绪时 fallback document（单实例行为不变） */
+ *  画布查询限定本编辑器根内（多实例正确）：portal 容器优先，实例注册表根兜底 */
 function canvasCenterWorld(api: EditorStoreApi, portalContainer?: HTMLElement | null): Point {
   const { viewport } = api.getState();
   const rect = (
     portalContainer?.querySelector('[data-testid="canvas"]') ??
-    document.querySelector('[data-testid="canvas"]')
+    getInstanceRoot(api)?.querySelector('[data-testid="canvas"]')
   )?.getBoundingClientRect();
   const sx = rect && rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
   const sy = rect && rect.height > 0 ? rect.top + rect.height / 2 : window.innerHeight / 2;

@@ -40,6 +40,9 @@ export interface EditorStore {
   guides: Guide[];
   /** 最近一次格式刷应用成功的时间戳（0=从未；双击抑制窗口用，不入历史） */
   lastStyleAppliedAt: number;
+  /** 连续粘贴计数（粘贴偏移阶梯；轻量字段，不入历史。剪贴板 payload 是跨实例共享的
+   *  模块单例，计数按实例持有——A 复制 B 连贴，B 的阶梯从 16 起） */
+  pasteCount: number;
   dispatch: (tr: Transaction) => void;
   /** 整文档替换（启动恢复）：走 loadDoc 事务路径，重置 state/past/future/transient */
   replaceDoc: (doc: DiagramDoc) => void;
@@ -57,6 +60,9 @@ export interface EditorStore {
   setHelpOpen: (v: boolean) => void;
   setSpaceDown: (v: boolean) => void;
   setGuides: (g: Guide[]) => void;
+  /** 连续粘贴偏移：每次累加 16；复制时经 resetPasteCount 清零 */
+  nextPasteOffset: () => number;
+  resetPasteCount: () => void;
   applyMachineResult: (r: MachineResult) => void;
 }
 
@@ -84,6 +90,7 @@ export function createEditorStore(initialDoc?: DiagramDoc) {
   spaceDown: false,
   guides: [],
   lastStyleAppliedAt: 0,
+  pasteCount: 0,
 
   dispatch: (tr) => {
     const { state, past, transient } = get();
@@ -168,6 +175,12 @@ export function createEditorStore(initialDoc?: DiagramDoc) {
   setHelpOpen: (v) => set({ helpOpen: v }),
   setSpaceDown: (v) => set({ spaceDown: v }),
   setGuides: (g) => set({ guides: g }),
+  nextPasteOffset: () => {
+    const n = get().pasteCount + 1;
+    set({ pasteCount: n });
+    return n * 16;
+  },
+  resetPasteCount: () => set({ pasteCount: 0 }),
 
   applyMachineResult: (r) => {
     if (r.beginTransient) get().beginTransient(r.beginTransient);

@@ -1,11 +1,21 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, act, fireEvent, within } from '@testing-library/react';
 import { AidrawEditor, type AidrawEditorProps } from './AidrawEditor';
 import type { AidrawHandle } from './handle';
 import { createNode } from '../core/model/factories';
+import { resetClipboard } from '../store/clipboard';
+import { insertImageFile } from '../canvas/insertImage';
+
+// 图片插入探测：粘贴隔离用例只断言「是否消费」，不走真实 FileReader/解码
+vi.mock('../canvas/insertImage', () => ({ insertImageFile: vi.fn() }));
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+beforeEach(() => {
+  resetClipboard();
+  vi.mocked(insertImageFile).mockClear();
+});
 
 afterEach(cleanup);
 afterEach(() => vi.restoreAllMocks());
@@ -171,5 +181,91 @@ describe('多实例：同页两个 AidrawEditor', () => {
     expect(h.b().getViewport()).toEqual({ x: -40, y: -10, zoom: 1 });
     // A 视口保持初始值
     expect(h.a().getViewport()).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+});
+
+describe('多实例输入隔离：键盘/剪贴板/图片粘贴按活动实例分发', () => {
+  const keydown = (init: KeyboardEventInit) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+
+  const insertNode = (hh: () => AidrawHandle, id: string) => {
+    act(() => {
+      hh().dispatch({
+        steps: [{ kind: 'insertNode', pageId: hh().getState().meta.currentPageId, node: createNode('rect', 0, 0, id) }],
+        label: '插入',
+      });
+    });
+  };
+
+  const nodeCount = (hh: () => AidrawHandle) => Object.keys(hh().getState().doc.pages[0].nodes).length;
+
+  it('键盘：两实例均未激活时快捷键不响应；pointerdown 激活后仅活动实例响应', () => {
+    const { h, rootA, rootB } = renderTwo();
+    insertNode(h.a, 'a1');
+    insertNode(h.b, 'b1');
+
+    // 安全默认：从未交互过任何实例 → Ctrl+Z 谁都不撤
+    keydown({ key: 'z', ctrlKey: true });
+    expect(nodeCount(h.a)).toBe(1);
+    expect(nodeCount(h.b)).toBe(1);
+
+    // 激活 A → 撤销只落在 A
+    fireEvent.pointerDown(rootA);
+    keydown({ key: 'z', ctrlKey: true });
+    expect(nodeCount(h.a)).toBe(0);
+    expect(nodeCount(h.b)).toBe(1);
+
+    // 激活 B → 撤销只落在 B
+    fireEvent.pointerDown(rootB);
+    keydown({ key: 'z', ctrlKey: true });
+    expect(nodeCount(h.b)).toBe(0);
+  });
+
+  it('剪贴板：payload 跨实例共享（A 复制 B 粘贴），偏移阶梯按实例各自累计', () => {
+    const { h, rootA, rootB } = renderTwo();
+    insertNode(h.a, 'a1');
+    act(() => {
+      h.a().dispatch({
+        steps: [{ kind: 'setSelection', selection: { nodeIds: ['a1'], edgeIds: [] } }],
+        addToHistory: false,
+      });
+    });
+
+    fireEvent.pointerDown(rootA);
+    keydown({ key: 'c', ctrlKey: true });
+
+    // B 连贴两次：偏移 16 / 32
+    fireEvent.pointerDown(rootB);
+    keydown({ key: 'v', ctrlKey: true });
+    keydown({ key: 'v', ctrlKey: true });
+    const xsB = Object.values(h.b().getState().doc.pages[0].nodes).map((n) => n.x).sort((x, y) => x - y);
+    expect(xsB).toEqual([16, 32]);
+
+    // A 再贴：A 自己的计数从 16 起（复制时已清零）
+    fireEvent.pointerDown(rootA);
+    keydown({ key: 'v', ctrlKey: true });
+    const xsA = Object.values(h.a().getState().doc.pages[0].nodes).map((n) => n.x).sort((x, y) => x - y);
+    expect(xsA).toEqual([0, 16]);
+  });
+
+  it('图片粘贴：仅活动实例消费 paste 事件', () => {
+    const { rootA } = renderTwo();
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    const firePaste = () => {
+      const e = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'clipboardData', {
+        value: { items: [{ kind: 'file', type: 'image/png', getAsFile: () => file }] },
+      });
+      window.dispatchEvent(e);
+    };
+
+    // 未激活任何实例 → 不消费
+    firePaste();
+    expect(insertImageFile).not.toHaveBeenCalled();
+
+    // 激活 A → A 消费
+    fireEvent.pointerDown(rootA);
+    firePaste();
+    expect(insertImageFile).toHaveBeenCalledTimes(1);
   });
 });
