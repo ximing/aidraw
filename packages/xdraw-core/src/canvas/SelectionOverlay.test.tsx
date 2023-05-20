@@ -27,11 +27,11 @@ afterEach(() => {
 });
 
 /** 插入一个选中节点并渲染选区浮层 */
-function renderOverlay() {
+function renderOverlay(nodeAttrs: Record<string, unknown> = {}) {
   const s = store.getState();
   s.dispatch({
     steps: [
-      { kind: 'insertNode', pageId: s.state.meta.currentPageId, node: createNode('rect', 10, 20, 'n1') },
+      { kind: 'insertNode', pageId: s.state.meta.currentPageId, node: { ...createNode('rect', 10, 20, 'n1'), ...nodeAttrs } },
       { kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } },
     ],
     addToHistory: false,
@@ -73,5 +73,17 @@ describe('SelectionOverlay resize handle 与锚点层叠', () => {
       });
     });
     expect(container.querySelectorAll('[data-handle]').length).toBe(0);
+  });
+
+  it('锁定节点：隐藏全部 handle 与 rotate，渲染锁定徽标', () => {
+    renderOverlay({ locked: true });
+    expect(container.querySelectorAll('[data-handle]').length).toBe(0);
+    expect(container.querySelector('[data-rotate-handle]')).toBeNull();
+    expect(container.querySelector('[data-testid="lock-badge"]')).not.toBeNull();
+  });
+
+  it('未锁定节点无锁定徽标', () => {
+    renderOverlay();
+    expect(container.querySelector('[data-testid="lock-badge"]')).toBeNull();
   });
 });

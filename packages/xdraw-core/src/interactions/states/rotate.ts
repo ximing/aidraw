@@ -19,7 +19,8 @@ export function rotateOnDown(ctx: MachineContext, evt: PointerEvt): MachineResul
   const ids = state.selection.nodeIds;
   if (ids.length !== 1) return { setEditing };
   const node = currentPage(state).nodes[ids[0]];
-  if (!node) return { setEditing };
+  // 锁定节点不可旋转（rotateHandle 已对锁定节点隐藏，此处纵深防御）
+  if (!node || node.locked) return { setEditing };
   const center = { x: node.x + node.width / 2, y: node.y + node.height / 2 };
   return {
     tool: {

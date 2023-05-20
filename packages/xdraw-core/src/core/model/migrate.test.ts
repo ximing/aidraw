@@ -13,7 +13,7 @@ const v1Doc = {
 } as unknown as DiagramDoc;
 
 describe('migrateDoc', () => {
-  it('v1 → v2:补默认值', () => {
+  it('v1 → v3:补默认值（含 v3 新增 locked/lineHeight/listType）', () => {
     const d = migrateDoc(v1Doc);
     expect(d.version).toBe(DOC_VERSION);
     expect(d.name).toBe('未命名文档');
@@ -21,15 +21,36 @@ describe('migrateDoc', () => {
     expect(n.rotation).toBe(0);
     expect(n.textAlign).toBe('center');
     expect(n.textStyles).toEqual([]);
+    expect(n.locked).toBe(false);
+    expect(n.lineHeight).toBe(1.2);
+    expect(n.listType).toBe('none');
     const e = d.pages[0].edges.e1;
     expect(e.waypoints).toEqual([]);
     expect(e.lineStyle).toBe('orthogonal');
     expect(e.dash).toBe(false);
     expect(e.arrowStart).toBe(false);
   });
-  it('幂等:v2 输入原样返回(引用相等字段值不变)', () => {
+  it('v2 文档（有 rotation 等，无 v3 字段）→ v3:新字段补默认、旧值保留', () => {
+    const v2Doc = {
+      version: 2, name: 'd',
+      pages: [{
+        id: 'p1', name: 'Page 1',
+        nodes: { n1: { id: 'n1', type: 'rect', x: 0, y: 0, width: 120, height: 80, fill: '#fff', stroke: '#1e1e1e', strokeWidth: 2, text: 'hi', fontSize: 14, groupId: null, rotation: 45, textAlign: 'left', textStyles: [] } },
+        edges: {}, nodeOrder: ['n1'], edgeOrder: [],
+      }],
+    } as unknown as DiagramDoc;
+    const d = migrateDoc(v2Doc);
+    expect(d.version).toBe(3);
+    const n = d.pages[0].nodes.n1;
+    expect(n.rotation).toBe(45);
+    expect(n.textAlign).toBe('left');
+    expect(n.locked).toBe(false);
+    expect(n.lineHeight).toBe(1.2);
+    expect(n.listType).toBe('none');
+  });
+  it('幂等:v3 输入原样返回(引用相等)', () => {
     const once = migrateDoc(v1Doc);
     const twice = migrateDoc(once);
-    expect(twice).toEqual(once);
+    expect(twice).toBe(once);
   });
 });

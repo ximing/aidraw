@@ -83,7 +83,8 @@ function pathUnits(cmds: Cmd[]): (n: ShapeNode) => ShapeRenderSpec {
 /** icon 用虚拟节点：仅需几何字段，其余补默认值 */
 function iconNode(x: number, y: number, w: number, h: number): ShapeNode {
   return { id: 'icon', type: '', x, y, width: w, height: h, fill: '', stroke: '', strokeWidth: 0,
-    text: '', fontSize: 0, groupId: null, rotation: 0, textAlign: 'center', textStyles: [] };
+    text: '', fontSize: 0, groupId: null, rotation: 0, textAlign: 'center', textStyles: [],
+    locked: false, lineHeight: 1.2, listType: 'none' };
 }
 
 /** 32×24 内的 icon 盒：宽形 30×20、方形 20×20 */

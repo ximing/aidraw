@@ -18,6 +18,7 @@ import {
   doDelete,
   doDistribute,
   doGroup,
+  doLock,
   doPaste,
   doReorder,
   doSelectAll,
@@ -164,6 +165,8 @@ export function buildCommands(
     { id: 'delete', title: '删除', keywords: 'delete remove backspace 删除', run: () => doDelete(api) },
     { id: 'select-all', title: '全选', keywords: 'select all ctrl+a 全选', run: () => doSelectAll(api) },
     { id: 'group', title: '组合', keywords: 'group ctrl+g 组合', run: () => doGroup(api) },
+    { id: 'lock', title: '锁定', keywords: 'lock 锁定 固定', disabled: selectedCount === 0, run: () => doLock(api, true) },
+    { id: 'unlock', title: '解锁', keywords: 'unlock 解锁 解除锁定', disabled: selectedCount === 0, run: () => doLock(api, false) },
     ...ALIGN_ITEMS.map((a) => ({
       id: `align-${a.mode}`,
       title: a.label,

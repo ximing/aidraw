@@ -22,6 +22,8 @@ export function stylePickStartOnDown(ctx: MachineContext, evt: PointerEvt): Mach
 export function stylePickOnDown(ctx: MachineContext, tool: StylePickTool, evt: PointerEvt): MachineResult {
   const pageId = ctx.state.meta.currentPageId;
   if (evt.target.kind === 'node') {
+    // 锁定节点不可改样式：取消格式刷（与未命中同路径）
+    if (currentPage(ctx.state).nodes[evt.target.id]?.locked) return CANCEL;
     const steps = applyStyleSteps(pageId, [evt.target.id], tool.style);
     const first = steps[0];
     if (!first || first.kind !== 'updateNode' || Object.keys(first.attrs).length === 0) return CANCEL;

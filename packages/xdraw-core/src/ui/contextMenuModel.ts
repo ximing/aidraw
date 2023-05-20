@@ -5,6 +5,7 @@ import type { LineStyle, ShapeNode } from '../core/model/types';
 import type { Step } from '../core/state/transaction';
 import type { HitTarget } from '../interactions/machine';
 import { alignNodes, distributeNodes, type AlignMode } from '../core/geometry/align';
+import { lockSteps, unlockedOnly } from '../core/model/lock';
 import {
   serializeSelection,
   instantiateClipboard,
@@ -74,9 +75,12 @@ export function doDelete(api: EditorStoreApi): void {
   const { nodeIds, edgeIds } = store.state.selection;
   if (nodeIds.length === 0 && edgeIds.length === 0) return;
   const pageId = store.state.meta.currentPageId;
+  // 锁定节点不可删（边不受节点锁定影响）
+  const deletable = unlockedOnly(currentPage(store.state), nodeIds);
+  if (deletable.length === 0 && edgeIds.length === 0) return;
   store.dispatch({
     steps: [
-      { kind: 'deleteNodes', pageId, ids: nodeIds },
+      { kind: 'deleteNodes', pageId, ids: deletable },
       { kind: 'deleteEdges', pageId, ids: edgeIds },
     ],
     label: '删除',
@@ -94,11 +98,12 @@ export function doSelectAll(api: EditorStoreApi): void {
 
 export function doGroup(api: EditorStoreApi): void {
   const store = api.getState();
-  const { nodeIds } = store.state.selection;
-  if (nodeIds.length < 2) return;
+  // 锁定节点不可改 groupId（组合即修改）
+  const groupable = unlockedOnly(currentPage(store.state), store.state.selection.nodeIds);
+  if (groupable.length < 2) return;
   const pageId = store.state.meta.currentPageId;
   const groupId = createId();
-  const steps: Step[] = nodeIds.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId } }));
+  const steps: Step[] = groupable.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId } }));
   store.dispatch({ steps, label: '组合' });
 }
 
@@ -106,10 +111,17 @@ function doUngroup(api: EditorStoreApi): void {
   const store = api.getState();
   const pageId = store.state.meta.currentPageId;
   const page = currentPage(store.state);
-  const grouped = store.state.selection.nodeIds.filter((id) => page.nodes[id]?.groupId != null);
+  const grouped = unlockedOnly(page, store.state.selection.nodeIds).filter((id) => page.nodes[id]?.groupId != null);
   if (grouped.length === 0) return;
   const steps: Step[] = grouped.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId: null } }));
   store.dispatch({ steps, label: '取消组合' });
+}
+
+/** 锁定/解锁当前选区（组成员批量；单条历史） */
+export function doLock(api: EditorStoreApi, locked: boolean): void {
+  const store = api.getState();
+  const steps = lockSteps(currentPage(store.state), store.state.selection.nodeIds, locked);
+  if (steps.length > 0) store.dispatch({ steps, label: locked ? '锁定' : '解锁' });
 }
 
 export function doReorder(api: EditorStoreApi, to: 'front' | 'back' | 'forward' | 'backward', label: string): void {
@@ -125,9 +137,10 @@ export function doReorder(api: EditorStoreApi, to: 'front' | 'back' | 'forward' 
 function selectedNodes(api: EditorStoreApi): { pageId: string; nodes: ShapeNode[] } {
   const store = api.getState();
   const page = currentPage(store.state);
+  // 对齐/分布是位置修改：锁定节点不参与（其余节点照常对齐）
   const nodes = store.state.selection.nodeIds
     .map((id) => page.nodes[id])
-    .filter((n): n is ShapeNode => n !== undefined);
+    .filter((n): n is ShapeNode => n !== undefined && !n.locked);
   return { pageId: store.state.meta.currentPageId, nodes };
 }
 
@@ -241,6 +254,16 @@ export function buildMenu(api: EditorStoreApi, ctx: MenuBuildContext): MenuItem[
         { id: 'distribute-v', label: '垂直分布', disabled: ctx.multiCount < 3, action: () => doDistribute(api, 'v') },
       ],
     });
+  }
+  // 锁定/解锁：选区含未锁节点给「锁定」，含已锁节点给「解锁」（混合选区两者都出现）
+  {
+    const store = api.getState();
+    const page = currentPage(store.state);
+    const selected = store.state.selection.nodeIds
+      .map((id) => page.nodes[id])
+      .filter((n): n is ShapeNode => n !== undefined);
+    if (selected.some((n) => !n.locked)) items.push({ id: 'lock', label: '锁定', action: () => doLock(api, true) });
+    if (selected.some((n) => n.locked)) items.push({ id: 'unlock', label: '解锁', action: () => doLock(api, false) });
   }
   items.push(del);
   return items;

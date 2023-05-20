@@ -15,6 +15,7 @@ import {
   type PointerEvt,
   type ToolState,
 } from '../machine';
+import { unlockedOnly } from '../../core/model/lock';
 
 type MaybeMoveTool = Extract<ToolState, { name: 'maybeMove' }>;
 type MovingTool = Extract<ToolState, { name: 'moving' }>;
@@ -66,8 +67,11 @@ export function maybeMoveOnMove(ctx: MachineContext, tool: MaybeMoveTool, evt: P
   const dy = evt.world.y - tool.startWorld.y;
   if (Math.hypot(dx, dy) <= MOVE_THRESHOLD) return {};
   const page = currentPage(state);
+  // 锁定过滤：混合选区只动未锁成员；全部锁定时永不进入 moving（停在 maybeMove，抬起回 idle）
+  const movable = unlockedOnly(page, state.selection.nodeIds);
+  if (movable.length === 0) return {};
   const originals: Record<string, Point> = {};
-  for (const id of state.selection.nodeIds) {
+  for (const id of movable) {
     const n = page.nodes[id];
     if (n) originals[id] = { x: n.x, y: n.y };
   }

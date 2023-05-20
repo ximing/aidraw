@@ -31,7 +31,9 @@ export function SelectionOverlay() {
 
   // 连线/重连期间隐藏 resize/rotate handle：n/e/s/w handle 与锚点同位（边中点），
   // 叠在锚点上层会抢走连线吸附命中；此时工具态也不可能有 resize 操作
-  const handlesVisible = toolName !== 'connecting' && toolName !== 'reconnecting';
+  const anyLocked = selected.some((n) => n.locked);
+  // 含锁定节点的选区不可缩放/旋转（resize/rotate 入口同样拒绝），handle 直接不渲染
+  const handlesVisible = toolName !== 'connecting' && toolName !== 'reconnecting' && !anyLocked;
 
   const box = unionBBox(selected.map(nodeBBox));
   const hs = 8 / zoom;
@@ -50,6 +52,24 @@ export function SelectionOverlay() {
         strokeDasharray={`${4 / zoom} ${4 / zoom}`}
         pointerEvents="none"
       />
+      {anyLocked && (
+        // 锁定标记：选框右上角徽标（scale(1/zoom) 下用固定像素尺寸，视觉恒定）
+        <g
+          data-testid="lock-badge"
+          transform={`translate(${box.x + box.width}, ${box.y}) scale(${1 / zoom})`}
+          pointerEvents="none"
+        >
+          <circle r={8} fill="var(--panel-bg)" stroke="var(--accent)" strokeWidth={1} />
+          <path
+            d="M -2.4 0.4 v -1.8 a 2.4 2.4 0 0 1 4.8 0 v 1.8 M -3.4 0.4 h 6.8 v 5 h -6.8 Z"
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth={1.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </g>
+      )}
       {handlesVisible && selected.length === 1 && (
         <g>
           <line

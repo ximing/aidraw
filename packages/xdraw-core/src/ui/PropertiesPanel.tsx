@@ -44,6 +44,21 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
 
   return (
     <>
+      <SectionTitle>锁定</SectionTitle>
+      <Row label="状态">
+        <button
+          type="button"
+          data-testid="lock-toggle"
+          aria-pressed={node.locked}
+          onClick={() => update({ locked: !node.locked })}
+          className={alignBtnClass}
+          style={alignBtnStyle}
+        >
+          {node.locked ? '🔒 已锁定' : '未锁定'}
+        </button>
+      </Row>
+      {/* 锁定 = 可选中不可改：其余属性控件整体禁用（fieldset disabled 原生禁用所有表单元素） */}
+      <fieldset disabled={node.locked} className="contents" style={{ opacity: node.locked ? 0.5 : 1 }}>
       <SectionTitle>位置尺寸</SectionTitle>
       <Row label="位置">
         <NumberInput value={node.x} onValue={(n) => update({ x: n })} />
@@ -86,6 +101,7 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
         {/* 任意有限数均归一到 [0,360)；NaN/Infinity 由 NumberInput 拒绝 */}
         <NumberInput value={node.rotation} onValue={(n) => update({ rotation: normalizeAngle(n) })} />
       </Row>
+      </fieldset>
     </>
   );
 }

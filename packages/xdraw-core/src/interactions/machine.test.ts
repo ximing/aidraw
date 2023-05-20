@@ -560,3 +560,67 @@ describe('idle 状态', () => {
     expect(handlePointerUp(ctx, evt(5, 5, { kind: 'canvas' }))).toEqual({});
   });
 });
+
+describe('锁定节点守卫（可选中不可改）', () => {
+  const lockedNode = (id: string, x = 0) => ({ ...createNode('rect', x, 0, id), locked: true });
+
+  it('锁定节点可选中（pointerdown 正常进入 maybeMove）', () => {
+    const state = makeState([lockedNode('n1')]);
+    const r = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
+    expect(r.tool).toEqual({ name: 'maybeMove', startWorld: { x: 5, y: 5 } });
+    expect(r.transactions).toEqual([selectionTr({ nodeIds: ['n1'], edgeIds: [] })]);
+  });
+
+  it('全锁选区拖动：永不进入 moving，不产生移动事务', () => {
+    const state = makeState([lockedNode('n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const down = handlePointerDown(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
+    const move = handlePointerMove(ctxWith(state, down.tool!), evt(50, 50, { kind: 'node', id: 'n1' }));
+    expect(move.tool?.name).not.toBe('moving');
+    expect(move.transactions).toBeUndefined();
+    expect(move.beginTransient).toBeUndefined();
+  });
+
+  it('混合选区拖动：originals 只含未锁成员（锁定节点原地不动）', () => {
+    const state = makeState(
+      [lockedNode('n1'), createNode('rect', 200, 0, 'n2')],
+      { nodeIds: ['n1', 'n2'], edgeIds: [] },
+    );
+    const down = handlePointerDown(ctxWith(state), evt(205, 5, { kind: 'node', id: 'n2' }));
+    const move = handlePointerMove(ctxWith(state, down.tool!), evt(250, 50, { kind: 'node', id: 'n2' }));
+    expect(move.tool?.name).toBe('moving');
+    const originals = (move.tool as { originals: Record<string, unknown> }).originals;
+    expect(Object.keys(originals)).toEqual(['n2']);
+  });
+
+  it('任一选中节点锁定 → 不进入 resizing', () => {
+    const state = makeState(
+      [lockedNode('n1'), createNode('rect', 200, 0, 'n2')],
+      { nodeIds: ['n1', 'n2'], edgeIds: [] },
+    );
+    const r = handlePointerDown(ctxWith(state), evt(0, 0, { kind: 'handle', handle: 'se' }));
+    expect(r.tool?.name).not.toBe('resizing');
+    expect(r.transactions).toBeUndefined();
+  });
+
+  it('锁定节点 → 不进入 rotating', () => {
+    const state = makeState([lockedNode('n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const r = handlePointerDown(ctxWith(state), evt(60, -20, { kind: 'rotateHandle' }));
+    expect(r.tool?.name).not.toBe('rotating');
+  });
+
+  it('双击锁定节点不进入文字编辑', () => {
+    const state = makeState([lockedNode('n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const r = handleDoubleClick(ctxWith(state), evt(5, 5, { kind: 'node', id: 'n1' }));
+    expect(r).toEqual({});
+  });
+
+  it('格式刷作用于锁定节点：取消且不产事务', () => {
+    const state = makeState([lockedNode('n1')], { nodeIds: ['n1'], edgeIds: [] });
+    const r = handlePointerDown(
+      ctxWith(state, { name: 'stylePick', style: { fill: '#f00' } }),
+      evt(5, 5, { kind: 'node', id: 'n1' }),
+    );
+    expect(r.tool).toEqual({ name: 'idle' });
+    expect(r.transactions).toBeUndefined();
+  });
+});

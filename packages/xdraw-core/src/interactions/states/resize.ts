@@ -50,6 +50,8 @@ export function resizeOnDown(ctx: MachineContext, handle: HandlePosition): Machi
   const ids = state.selection.nodeIds;
   if (ids.length === 0) return { setEditing };
   const page = currentPage(state);
+  // 任一选中节点锁定即整体禁止缩放（混合选区的 handle 已隐藏，此处纵深防御）
+  if (ids.some((id) => page.nodes[id]?.locked)) return { setEditing };
   const originals: Record<string, ShapeNode> = {};
   for (const id of ids) {
     const n = page.nodes[id];

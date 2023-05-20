@@ -11,6 +11,7 @@ import {
   readClipboard,
 } from '../store/clipboard';
 import { isActiveInstance } from '../editor/activeInstance';
+import { unlockedOnly } from '../core/model/lock';
 
 export type ShortcutCommand =
   | { type: 'undo' }
@@ -116,9 +117,12 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: Edi
     case 'delete': {
       if (nodeIds.length === 0 && edgeIds.length === 0) return;
       e.preventDefault();
+      // 锁定节点不可删（边不受节点锁定影响）
+      const deletable = unlockedOnly(currentPage(state), nodeIds);
+      if (deletable.length === 0 && edgeIds.length === 0) return;
       store.dispatch({
         steps: [
-          { kind: 'deleteNodes', pageId, ids: nodeIds },
+          { kind: 'deleteNodes', pageId, ids: deletable },
           { kind: 'deleteEdges', pageId, ids: edgeIds },
         ],
         label: '删除',
@@ -185,17 +189,19 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: Edi
       return;
     }
     case 'group': {
-      if (nodeIds.length < 2) return;
+      // 锁定节点不可改 groupId（组合即修改）
+      const groupable = unlockedOnly(currentPage(state), nodeIds);
+      if (groupable.length < 2) return;
       e.preventDefault();
       const groupId = createId();
-      const steps: Step[] = nodeIds.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId } }));
+      const steps: Step[] = groupable.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId } }));
       store.dispatch({ steps, label: '组合' });
       return;
     }
     case 'ungroup': {
       if (nodeIds.length === 0) return;
       const page = currentPage(state);
-      const grouped = nodeIds.filter((id) => page.nodes[id]?.groupId != null);
+      const grouped = unlockedOnly(page, nodeIds).filter((id) => page.nodes[id]?.groupId != null);
       if (grouped.length === 0) return;
       e.preventDefault();
       const steps: Step[] = grouped.map((id) => ({ kind: 'updateNode', pageId, id, attrs: { groupId: null } }));
@@ -226,10 +232,12 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: Edi
       return;
     }
     case 'nudge': {
-      if (nodeIds.length === 0) return;
-      e.preventDefault();
       const page = currentPage(state);
-      const steps: Step[] = nodeIds.map((id) => {
+      // 锁定节点不微移
+      const movable = unlockedOnly(page, nodeIds);
+      if (movable.length === 0) return;
+      e.preventDefault();
+      const steps: Step[] = movable.map((id) => {
         const n = page.nodes[id]!;
         return { kind: 'updateNode', pageId, id, attrs: { x: n.x + cmd.dx, y: n.y + cmd.dy } };
       });

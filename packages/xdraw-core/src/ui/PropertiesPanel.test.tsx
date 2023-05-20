@@ -171,3 +171,24 @@ describe('PropertiesPanel image 节点', () => {
     expect(container.querySelector('input[inputmode="decimal"]')).not.toBeNull();
   });
 });
+
+describe('PropertiesPanel 锁定', () => {
+  it('lock-toggle 切换 locked（updateNode 入历史），锁定后其余控件禁用', () => {
+    const toggle = container.querySelector<HTMLButtonElement>('[data-testid="lock-toggle"]')!;
+    expect(toggle).not.toBeNull();
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    act(() => toggle.click());
+    const node = store.getState().state.doc.pages[0].nodes['n1'];
+    expect(node.locked).toBe(true);
+    expect(store.getState().past[store.getState().past.length - 1]!.label).toBe('修改属性');
+    // 锁定后：fieldset disabled 禁用属性控件（表单元素经 fieldset 继承禁用，非自身 disabled）
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    const fieldset = container.querySelector('fieldset')!;
+    expect(fieldset.disabled).toBe(true);
+    expect(fieldset.contains(xInput())).toBe(true);
+    // 再点解锁（toggle 在 fieldset 外，不受 disabled 影响）
+    act(() => toggle.click());
+    expect(store.getState().state.doc.pages[0].nodes['n1'].locked).toBe(false);
+    expect(fieldset.disabled).toBe(false);
+  });
+});

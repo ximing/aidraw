@@ -404,3 +404,66 @@ describe('Space 抓手开关', () => {
     spaceUp();
   });
 });
+
+describe('锁定节点键盘守卫', () => {
+  beforeEach(() => {
+    reset();
+    window.addEventListener('keydown', onKeyDown);
+  });
+  afterEach(() => {
+    window.removeEventListener('keydown', onKeyDown);
+  });
+
+  function insertLockedPair() {
+    const s = api.getState();
+    s.dispatch({
+      steps: [
+        { kind: 'insertNode', pageId: pid(), node: { ...createNode('rect', 0, 0, 'n1'), locked: true } },
+        { kind: 'insertNode', pageId: pid(), node: createNode('rect', 100, 0, 'n2') },
+        { kind: 'setSelection', selection: { nodeIds: ['n1', 'n2'], edgeIds: [] } },
+      ],
+      label: '插入',
+    });
+  }
+
+  it('Delete 只删未锁节点（锁定节点保留）', () => {
+    insertLockedPair();
+    press({ key: 'Delete' });
+    const page = currentPage(api.getState().state);
+    expect(page.nodes['n1']).toBeDefined();
+    expect(page.nodes['n2']).toBeUndefined();
+  });
+
+  it('全部锁定时 Delete 不产生历史', () => {
+    const s = api.getState();
+    s.dispatch({
+      steps: [
+        { kind: 'insertNode', pageId: pid(), node: { ...createNode('rect', 0, 0, 'n1'), locked: true } },
+        { kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } },
+      ],
+      label: '插入',
+    });
+    const pastLen = api.getState().past.length;
+    press({ key: 'Delete' });
+    expect(api.getState().past.length).toBe(pastLen);
+    expect(currentPage(api.getState().state).nodes['n1']).toBeDefined();
+  });
+
+  it('方向键微移跳过锁定节点', () => {
+    insertLockedPair();
+    press({ key: 'ArrowRight' });
+    const page = currentPage(api.getState().state);
+    expect(page.nodes['n1']!.x).toBe(0);
+    expect(page.nodes['n2']!.x).toBe(101);
+  });
+
+  it('Ctrl+G 过滤锁定节点：剩余不足 2 个时不产生历史', () => {
+    insertLockedPair();
+    const pastLen = api.getState().past.length;
+    press({ key: 'g', ctrlKey: true });
+    const page = currentPage(api.getState().state);
+    expect(page.nodes['n1']!.groupId).toBeNull();
+    expect(page.nodes['n2']!.groupId).toBeNull();
+    expect(api.getState().past.length).toBe(pastLen);
+  });
+});

@@ -69,11 +69,51 @@ describe('exportJSON / importJSON', () => {
     expect(() => importJSON(JSON.stringify(doc))).toThrow(/type/);
   });
 
-  it('v1 JSON 导入自动迁移到 v2', () => {
+  it('v1 JSON 导入自动迁移到 v3', () => {
     const v1 = JSON.stringify({ pages: [{ id: 'p1', name: 'P1', nodes: { n1: { id: 'n1', type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#fff', stroke: '#000', strokeWidth: 1, text: '', fontSize: 14, groupId: null } }, edges: {}, nodeOrder: ['n1'], edgeOrder: [] }] });
     const doc = importJSON(v1);
-    expect(doc.version).toBe(2);
+    expect(doc.version).toBe(3);
     expect(doc.pages[0].nodes.n1.rotation).toBe(0);
+    expect(doc.pages[0].nodes.n1.locked).toBe(false);
+    expect(doc.pages[0].nodes.n1.lineHeight).toBe(1.2);
+    expect(doc.pages[0].nodes.n1.listType).toBe('none');
+  });
+
+  it('v2 JSON（无 v3 字段）导入可加载，新字段补默认', () => {
+    const v2 = JSON.stringify({ version: 2, name: 'd', pages: [{ id: 'p1', name: 'P1', nodes: { n1: { id: 'n1', type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#fff', stroke: '#000', strokeWidth: 1, text: '', fontSize: 14, groupId: null, rotation: 0, textAlign: 'center', textStyles: [] } }, edges: {}, nodeOrder: ['n1'], edgeOrder: [] }] });
+    const doc = importJSON(v2);
+    expect(doc.version).toBe(3);
+    expect(doc.pages[0].nodes.n1.locked).toBe(false);
+  });
+
+  it('v3 字段 round-trip：locked/lineHeight/listType/image.crop', () => {
+    const doc = sampleDoc();
+    const a = doc.pages[0].nodes['a'];
+    a.locked = true;
+    a.lineHeight = 2;
+    a.listType = 'bullet';
+    a.image = { dataUrl: 'data:image/png;base64,AAA', naturalWidth: 100, naturalHeight: 50, crop: { x: 0.1, y: 0.2, width: 0.5, height: 0.5 } };
+    const restored = importJSON(exportJSON(doc));
+    const ra = restored.pages[0].nodes['a'];
+    expect(ra.locked).toBe(true);
+    expect(ra.lineHeight).toBe(2);
+    expect(ra.listType).toBe('bullet');
+    expect(ra.image?.crop).toEqual({ x: 0.1, y: 0.2, width: 0.5, height: 0.5 });
+  });
+
+  it('拒绝非法 listType 与非法 crop（缺字段/超界/零宽）', () => {
+    const doc = sampleDoc();
+    (doc.pages[0].nodes['a'] as { listType: unknown }).listType = 'roman';
+    expect(() => importJSON(JSON.stringify(doc))).toThrow(/listType/);
+
+    const bad = (crop: unknown) => {
+      const d = sampleDoc();
+      d.pages[0].nodes['a'].image = { dataUrl: 'data:image/png;base64,AAA', naturalWidth: 10, naturalHeight: 10, crop: crop as never };
+      expect(() => importJSON(JSON.stringify(d))).toThrow(/crop/);
+    };
+    bad({ x: 0, y: 0, width: 1 }); // 缺 height
+    bad({ x: -0.1, y: 0, width: 1, height: 1 }); // 超界
+    bad({ x: 0, y: 0, width: 0, height: 1 }); // 零宽
   });
 
   it('未知 shape type 不再拒绝(注册表接管渲染)', () => {

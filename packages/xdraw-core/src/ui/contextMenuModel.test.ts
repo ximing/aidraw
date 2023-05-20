@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { buildMenu, normalizeMenuTarget } from './contextMenuModel';
+import { buildMenu, doDelete, doLock, normalizeMenuTarget } from './contextMenuModel';
 import { createEditorStore, type EditorStoreApi } from '../store/editorStore';
+import { createNode } from '../core/model/factories';
+import { currentPage } from '../core/state/initial';
 
 let api: EditorStoreApi;
 beforeEach(() => {
@@ -73,5 +75,67 @@ describe('buildMenu', () => {
     const dist3 = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 3 })
       .find((i) => i.id === 'align')?.children?.filter((c) => c.id.startsWith('distribute-'));
     expect(dist3?.map((c) => c.disabled ?? false)).toEqual([false, false]);
+  });
+});
+
+describe('锁定/解锁菜单与动作', () => {
+  const insertAndSelect = (nodes: { id: string; locked?: boolean; groupId?: string }[]) => {
+    const s = api.getState();
+    const pageId = s.state.meta.currentPageId;
+    s.dispatch({
+      steps: [
+        ...nodes.map((n) => ({
+          kind: 'insertNode' as const,
+          pageId,
+          node: { ...createNode('rect', 0, 0, n.id), locked: n.locked ?? false, groupId: n.groupId ?? null },
+        })),
+        { kind: 'setSelection', selection: { nodeIds: nodes.map((n) => n.id), edgeIds: [] } },
+      ],
+      label: '插入',
+    });
+  };
+  const pageNodes = () => currentPage(api.getState().state).nodes;
+
+  it('选区含未锁节点显示「锁定」，含已锁节点显示「解锁」', () => {
+    insertAndSelect([{ id: 'n1' }]);
+    let ids = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }).map((i) => i.id);
+    expect(ids).toContain('lock');
+    expect(ids).not.toContain('unlock');
+
+    insertAndSelect([{ id: 'n1', locked: true }]);
+    ids = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }).map((i) => i.id);
+    expect(ids).not.toContain('lock');
+    expect(ids).toContain('unlock');
+  });
+
+  it('doLock(true) 锁定选区，单条历史 label 锁定；doLock(false) 解锁', () => {
+    insertAndSelect([{ id: 'n1' }, { id: 'n2' }]);
+    const pastLen = api.getState().past.length;
+    doLock(api, true);
+    expect(pageNodes()['n1']!.locked).toBe(true);
+    expect(pageNodes()['n2']!.locked).toBe(true);
+    expect(api.getState().past[pastLen]!.label).toBe('锁定');
+    doLock(api, false);
+    expect(pageNodes()['n1']!.locked).toBe(false);
+    expect(api.getState().past[pastLen + 1]!.label).toBe('解锁');
+  });
+
+  it('组锁定：选中任一成员 → 全组成员锁定', () => {
+    insertAndSelect([{ id: 'n1', groupId: 'g' }]);
+    // 手工补一个同组未选中成员
+    const s = api.getState();
+    s.dispatch({
+      steps: [{ kind: 'insertNode', pageId: s.state.meta.currentPageId, node: { ...createNode('rect', 50, 0, 'n9'), groupId: 'g' } }],
+      addToHistory: false,
+    });
+    doLock(api, true);
+    expect(pageNodes()['n9']!.locked).toBe(true);
+  });
+
+  it('doDelete 只删未锁节点', () => {
+    insertAndSelect([{ id: 'n1', locked: true }, { id: 'n2' }]);
+    doDelete(api);
+    expect(pageNodes()['n1']).toBeDefined();
+    expect(pageNodes()['n2']).toBeUndefined();
   });
 });

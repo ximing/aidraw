@@ -3,6 +3,7 @@ import type { Transaction } from '../core/state/transaction';
 import type { Point, Viewport } from '../store/viewport';
 import type { BBox } from '../core/geometry/bbox';
 import type { Guide } from '../core/geometry/guides';
+import { currentPage } from '../core/state/initial';
 import { connectOnDown, connectOnMove, connectOnUp } from './states/connect';
 import { marqueeOnDown, marqueeOnMove, marqueeOnUp } from './states/marquee';
 import { maybeMoveOnMove, maybeMoveOnUp, moveOnDown, moveOnMove, moveOnUp } from './states/move';
@@ -204,8 +205,11 @@ export function handleDoubleClick(ctx: MachineContext, evt: PointerEvt): Machine
   // 格式刷双击序列：第一次 pointerdown 应用样式后 tool 已回 idle，
   // 紧随的 dblclick 凭「刚刚应用样式」信号同样抑制（stylePick 双击 = 应用样式，不进编辑）
   if (ctx.recentStyleApplied) return {};
-  // 节点/边编辑互斥：进入一方即清另一方
-  if (evt.target.kind === 'node') return { setEditing: evt.target.id, setEditingEdge: null };
+  // 节点/边编辑互斥：进入一方即清另一方；锁定节点不进入文字编辑
+  if (evt.target.kind === 'node') {
+    if (currentPage(ctx.state).nodes[evt.target.id]?.locked) return {};
+    return { setEditing: evt.target.id, setEditingEdge: null };
+  }
   if (evt.target.kind === 'edge') return { setEditing: null, setEditingEdge: evt.target.id };
   if (evt.target.kind === 'waypoint') return waypointOnDoubleClick(ctx, evt.target.edgeId, evt.target.index);
   return {};

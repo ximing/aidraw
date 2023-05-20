@@ -1,4 +1,4 @@
-import type { AnchorPosition, DiagramDoc, Edge, EdgeEndpoint, LineStyle, Page, Point, ShapeNode, ShapeType, TextRange } from '../core/model/types';
+import type { AnchorPosition, CropRect, DiagramDoc, Edge, EdgeEndpoint, LineStyle, Page, Point, ShapeNode, ShapeType, TextRange } from '../core/model/types';
 import { migrateDoc } from '../core/model/migrate';
 import { segmentTextLines } from '../core/model/textstyle';
 import { endpointFloat, nodeBBox, unionBBox } from '../core/geometry/bbox';
@@ -16,6 +16,7 @@ export function exportJSON(doc: DiagramDoc): string {
 
 const ANCHORS: readonly AnchorPosition[] = ['top', 'right', 'bottom', 'left'];
 const TEXT_ALIGNS = ['left', 'center', 'right'] as const;
+const LIST_TYPES = ['none', 'bullet', 'number'] as const;
 const LINE_STYLES: readonly LineStyle[] = ['orthogonal', 'straight', 'curved'];
 
 function fail(msg: string): never {
@@ -52,6 +53,12 @@ function parseTextAlign(v: unknown, what: string): ShapeNode['textAlign'] {
   return v as ShapeNode['textAlign'];
 }
 
+function parseListType(v: unknown, what: string): ShapeNode['listType'] {
+  if (v === undefined) return 'none';
+  if (typeof v !== 'string' || !(LIST_TYPES as readonly string[]).includes(v)) fail(`${what} invalid: ${String(v)}`);
+  return v as ShapeNode['listType'];
+}
+
 function parseLineStyle(v: unknown, what: string): LineStyle {
   if (v === undefined) return 'orthogonal';
   if (typeof v !== 'string' || !LINE_STYLES.includes(v as LineStyle)) fail(`${what} invalid: ${v}`);
@@ -80,11 +87,28 @@ function parseImage(v: unknown, what: string): ShapeNode['image'] {
   if (!isObj(v)) fail(`${what} must be an object`);
   const dataUrl = reqStr(v.dataUrl, `${what}.dataUrl`);
   if (!dataUrl.startsWith('data:image/')) fail(`${what}.dataUrl must start with data:image/`);
+  const crop = parseCrop(v.crop, `${what}.crop`);
   return {
     dataUrl,
     naturalWidth: reqNum(v.naturalWidth, `${what}.naturalWidth`),
     naturalHeight: reqNum(v.naturalHeight, `${what}.naturalHeight`),
+    ...(crop !== undefined ? { crop } : {}),
   };
+}
+
+// crop：可选；存在时四字段齐全且在 [0,1]，width/height > 0（v3 起）
+function parseCrop(v: unknown, what: string): CropRect | undefined {
+  if (v === undefined) return undefined;
+  if (!isObj(v)) fail(`${what} must be an object`);
+  const x = optUnit(v.x, `${what}.x`);
+  const y = optUnit(v.y, `${what}.y`);
+  const width = optUnit(v.width, `${what}.width`);
+  const height = optUnit(v.height, `${what}.height`);
+  if (x === undefined || y === undefined || width === undefined || height === undefined) {
+    fail(`${what} requires x/y/width/height in [0,1]`);
+  }
+  if (width <= 0 || height <= 0) fail(`${what}.width/height must be > 0`);
+  return { x, y, width, height };
 }
 
 function parseWaypoints(v: unknown, what: string): Point[] {
@@ -120,6 +144,10 @@ function parseNode(key: string, raw: unknown): ShapeNode {
     rotation: reqNum(raw.rotation, `node ${key}.rotation`),
     textAlign: parseTextAlign(raw.textAlign, `node ${key}.textAlign`),
     textStyles: parseTextStyles(raw.textStyles, `node ${key}.textStyles`),
+    // v3 字段：旧导出缺省走默认（migrateDoc 通常已补齐，此处兜底伪报版本的数据）
+    locked: optBool(raw.locked, false, `node ${key}.locked`),
+    lineHeight: raw.lineHeight === undefined ? 1.2 : reqNum(raw.lineHeight, `node ${key}.lineHeight`),
+    listType: parseListType(raw.listType, `node ${key}.listType`),
     ...(image !== undefined ? { image } : {}),
   };
 }
