@@ -9,5 +9,7 @@ export function canvasCursor(tool: ToolState, spaceDown: boolean): string | unde
   if (tool.name === 'panning') return 'grabbing';
   if (spaceDown && (tool.name === 'idle' || tool.name === 'stylePick')) return 'grab';
   if (tool.name === 'stylePick') return 'copy';
+  // 连线工具/连线拖拽中：十字线（Space 优先——spaceDown 吞掉一切手势进抓手）
+  if (!spaceDown && (tool.name === 'connector' || tool.name === 'connecting')) return 'crosshair';
   return undefined;
 }

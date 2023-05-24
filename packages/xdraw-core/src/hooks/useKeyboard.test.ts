@@ -183,6 +183,18 @@ describe('handleKeyDown', () => {
     expect(api.getState().editingNodeId).toBeNull();
   });
 
+  it('Escape 在 connector 态先退连线工具（保留选区），再按一次才清选区', () => {
+    insertTwoNodesOneEdge();
+    const s = api.getState();
+    s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
+    s.setTool({ name: 'connector' });
+    press({ key: 'Escape' });
+    expect(api.getState().tool).toEqual({ name: 'idle' });
+    expect(api.getState().state.selection.nodeIds).toEqual(['n1']);
+    press({ key: 'Escape' });
+    expect(api.getState().state.selection).toEqual({ nodeIds: [], edgeIds: [] });
+  });
+
   it('Escape 在 stylePick 态先取消格式刷（保留选区），再按一次才清选区', () => {
     insertTwoNodesOneEdge();
     const s = api.getState();

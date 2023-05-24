@@ -21,3 +21,17 @@ describe('canvasCursor（光标不撒谎）', () => {
     expect(canvasCursor(moving, false)).toBeUndefined();
   });
 });
+
+describe('连线工具光标', () => {
+  it('connector / connecting 为 crosshair；spaceDown 时不覆盖', () => {
+    expect(canvasCursor({ name: 'connector' }, false)).toBe('crosshair');
+    expect(
+      canvasCursor(
+        { name: 'connecting', sourceNodeId: 'n1', sourceAnchor: 'top', currentWorld: { x: 0, y: 0 } },
+        false,
+      ),
+    ).toBe('crosshair');
+    // Space 抓手吞掉连线手势：不显示 crosshair（光标不撒谎）
+    expect(canvasCursor({ name: 'connector' }, true)).not.toBe('crosshair');
+  });
+});

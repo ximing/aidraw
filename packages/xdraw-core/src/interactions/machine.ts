@@ -5,6 +5,7 @@ import type { BBox } from '../core/geometry/bbox';
 import type { Guide } from '../core/geometry/guides';
 import { currentPage } from '../core/state/initial';
 import { connectOnDown, connectOnMove, connectOnUp } from './states/connect';
+import { connectorOnDown } from './states/connector';
 import { marqueeOnDown, marqueeOnMove, marqueeOnUp } from './states/marquee';
 import { maybeMoveOnMove, maybeMoveOnUp, moveOnDown, moveOnMove, moveOnUp } from './states/move';
 import { reconnectOnDown, reconnectOnMove, reconnectOnUp } from './states/reconnect';
@@ -44,12 +45,22 @@ export type ToolState =
   | { name: 'moving'; startWorld: Point; originals: Record<string, Point> }
   | { name: 'resizing'; handle: HandlePosition; originals: Record<string, ShapeNode>; groupBBox: BBox }
   | { name: 'marquee'; startWorld: Point; currentWorld: Point }
-  | { name: 'connecting'; sourceNodeId: string; sourceAnchor: AnchorPosition; currentWorld: Point }
+  | {
+      name: 'connecting';
+      sourceNodeId: string;
+      sourceAnchor: AnchorPosition;
+      /** 从节点本体发起的浮动端点（连线工具拖拽；锚点发起时缺省） */
+      sourceFloat?: { fx: number; fy: number };
+      /** 完成/取消后返回的工具（连线工具停留连线模式） */
+      returnTo?: 'connector';
+      currentWorld: Point;
+    }
   | { name: 'dragWaypoint'; edgeId: string; index: number; originals: Point[] }
   | { name: 'reconnecting'; edgeId: string; end: 'source' | 'target'; currentWorld: Point }
   | { name: 'rotating'; center: Point; startAngle: number; originals: Record<string, number> }
   | { name: 'panning'; startWorld: Point; startViewport: Viewport }
-  | { name: 'stylePick'; style: Record<string, unknown> };
+  | { name: 'stylePick'; style: Record<string, unknown> }
+  | { name: 'connector' };
 export interface MachineResult {
   tool?: ToolState;
   transactions?: Transaction[];
@@ -110,6 +121,8 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
   const setEditing: null = null;
   // 格式刷激活态：任何 pointerdown 都由 stylePick 处理（命中应用样式，否则取消）
   if (ctx.tool.name === 'stylePick') return stylePickOnDown(ctx, ctx.tool, evt);
+  // 连线工具激活态：节点本体/锚点发起连线，其余落空保持连线模式
+  if (ctx.tool.name === 'connector') return connectorOnDown(ctx, evt);
   // Alt+点击节点/边：吸取样式进入格式刷（Alt 不参与其他手势，无冲突）
   if (evt.altKey) {
     const picked = stylePickStartOnDown(ctx, evt);
@@ -168,6 +181,7 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
       return panOnMove(ctx, tool, evt);
     case 'idle':
     case 'stylePick':
+    case 'connector':
       return {};
   }
 }
@@ -195,6 +209,7 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
       return panOnUp();
     case 'idle':
     case 'stylePick':
+    case 'connector':
       return {};
   }
 }
@@ -202,6 +217,8 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
 export function handleDoubleClick(ctx: MachineContext, evt: PointerEvt): MachineResult {
   // 格式刷激活态：双击不进入文本编辑（与单击应用样式区分开，避免误进编辑）
   if (ctx.tool.name === 'stylePick') return {};
+  // 连线工具激活态：双击不进入文本编辑（连点两下画线不炸出编辑浮层）
+  if (ctx.tool.name === 'connector') return {};
   // 格式刷双击序列：第一次 pointerdown 应用样式后 tool 已回 idle，
   // 紧随的 dblclick 凭「刚刚应用样式」信号同样抑制（stylePick 双击 = 应用样式，不进编辑）
   if (ctx.recentStyleApplied) return {};

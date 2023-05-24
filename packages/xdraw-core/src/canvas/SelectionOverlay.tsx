@@ -30,10 +30,12 @@ export function SelectionOverlay() {
   if (selected.length === 0) return null;
 
   // 连线/重连期间隐藏 resize/rotate handle：n/e/s/w handle 与锚点同位（边中点），
-  // 叠在锚点上层会抢走连线吸附命中；此时工具态也不可能有 resize 操作
+  // 叠在锚点上层会抢走连线吸附命中；连线工具（connector）期间同理——
+  // 此时工具态也不可能有 resize 操作
   const anyLocked = selected.some((n) => n.locked);
   // 含锁定节点的选区不可缩放/旋转（resize/rotate 入口同样拒绝），handle 直接不渲染
-  const handlesVisible = toolName !== 'connecting' && toolName !== 'reconnecting' && !anyLocked;
+  const handlesVisible =
+    toolName !== 'connecting' && toolName !== 'reconnecting' && toolName !== 'connector' && !anyLocked;
 
   const box = unionBBox(selected.map(nodeBBox));
   const hs = 8 / zoom;

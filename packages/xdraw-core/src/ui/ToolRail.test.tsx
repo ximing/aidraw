@@ -28,13 +28,27 @@ function selectedState(): EditorState {
 afterEach(cleanup);
 
 describe('ToolRail', () => {
-  it('渲染 5 个按钮：选择/抓手/文本/图片/格式刷', () => {
+  it('渲染 6 个按钮：选择/连线/抓手/文本/图片/格式刷', () => {
     renderWithStore(<ToolRail />);
     expect(screen.getByTestId('rail-select')).not.toBeNull();
+    expect(screen.getByTestId('rail-connector')).not.toBeNull();
     expect(screen.getByTestId('rail-hand')).not.toBeNull();
     expect(screen.getByTestId('rail-text')).not.toBeNull();
     expect(screen.getByTestId('rail-image')).not.toBeNull();
     expect(screen.getByTestId('rail-brush')).not.toBeNull();
+  });
+
+  it('连线按钮：点击进入 connector 模式（零历史），再点/点选择退出 idle', () => {
+    const { store } = renderWithStore(<ToolRail />);
+    const pastLen = store.getState().past.length;
+    fireEvent.click(screen.getByTestId('rail-connector'));
+    expect(store.getState().tool.name).toBe('connector');
+    expect(store.getState().past.length).toBe(pastLen); // 模式工具进出零历史
+    fireEvent.click(screen.getByTestId('rail-connector'));
+    expect(store.getState().tool.name).toBe('idle');
+    fireEvent.click(screen.getByTestId('rail-connector'));
+    fireEvent.click(screen.getByTestId('rail-select'));
+    expect(store.getState().tool.name).toBe('idle');
   });
 
   it('文本按钮：点击 dispatch insertNode（text 节点插入并选中）', () => {

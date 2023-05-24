@@ -7,6 +7,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Type,
+  Workflow,
 } from 'lucide-react';
 import { useEditorStore, useEditorStoreApi, usePortalContainer } from '../editor/context';
 import { currentPage } from '../core/state/initial';
@@ -72,6 +73,18 @@ export function ToolRail({ libraryCollapsed = false, onToggleLibrary }: ToolRail
         onClick={() => {
           exitHand();
           setTool({ name: 'idle' });
+        }}
+      />
+      <IconButton
+        icon={<Workflow size={16} />}
+        label="连线"
+        title="连线工具：从节点本体或锚点拖出连线，可连续画多条（Esc 或点「选择」退出）"
+        testid="rail-connector"
+        tooltipSide="right"
+        active={tool.name === 'connector'}
+        onClick={() => {
+          exitHand();
+          setTool(tool.name === 'connector' ? { name: 'idle' } : { name: 'connector' });
         }}
       />
       <IconButton

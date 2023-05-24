@@ -259,8 +259,9 @@ export function Canvas({
   const cursor = canvasCursor(tool, spaceDown);
   const connecting = tool.name === 'connecting' ? tool : null;
   const connectingFrom = connecting ? page.nodes[connecting.sourceNodeId] : undefined;
+  // 连线工具从节点本体发起时带浮动端点：预览起点吸附到按下点的贴边位置
   const connectingStart = connectingFrom
-    ? anchorPoint(nodeBBox(connectingFrom), connecting!.sourceAnchor)
+    ? anchorPoint(nodeBBox(connectingFrom), connecting!.sourceAnchor, connecting!.sourceFloat)
     : null;
   // 重连预览：固定端（被拖端的另一端）锚点 → currentWorld，复用 connecting 虚线渲染
   const reconnecting = tool.name === 'reconnecting' ? tool : null;
@@ -315,7 +316,9 @@ export function Canvas({
           <NodeView
             key={id}
             node={page.nodes[id]}
-            showAnchors={connecting !== null || reconnecting !== null || hoverNodeId === id}
+            showAnchors={
+              connecting !== null || reconnecting !== null || tool.name === 'connector' || hoverNodeId === id
+            }
           />
         ))}
         <SelectionOverlay />

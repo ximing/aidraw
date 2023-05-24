@@ -12,11 +12,23 @@ import {
 
 type ConnectingTool = Extract<ToolState, { name: 'connecting' }>;
 
-export function connectOnDown(nodeId: string, anchor: AnchorPosition, evt: PointerEvt): MachineResult {
+export function connectOnDown(
+  nodeId: string,
+  anchor: AnchorPosition,
+  evt: PointerEvt,
+  opts: { float?: { fx: number; fy: number }; returnTo?: 'connector' } = {},
+): MachineResult {
   // 任何 pointerdown 都结束文本编辑（浮层在画布外，命中这里的点击必然落在编辑节点之外）
   const setEditing: null = null;
   return {
-    tool: { name: 'connecting', sourceNodeId: nodeId, sourceAnchor: anchor, currentWorld: evt.world },
+    tool: {
+      name: 'connecting',
+      sourceNodeId: nodeId,
+      sourceAnchor: anchor,
+      currentWorld: evt.world,
+      ...(opts.float ? { sourceFloat: opts.float } : {}),
+      ...(opts.returnTo ? { returnTo: opts.returnTo } : {}),
+    },
     setEditing,
   };
 }
@@ -32,6 +44,8 @@ export function connectOnMove(tool: ConnectingTool, evt: PointerEvt): MachineRes
 export function connectOnUp(ctx: MachineContext, tool: ConnectingTool, evt: PointerEvt): MachineResult {
   const { state } = ctx;
   const target = evt.target;
+  // 连线工具发起的连线完成后回到连线模式；锚点发起的维持旧行为回 idle
+  const exit: ToolState = tool.returnTo === 'connector' ? { name: 'connector' } : { name: 'idle' };
   let endpoint: EdgeEndpoint | null = null;
   if (target.kind === 'anchor' && target.nodeId !== tool.sourceNodeId) {
     endpoint = { nodeId: target.nodeId, anchor: target.anchor };
@@ -39,10 +53,13 @@ export function connectOnUp(ctx: MachineContext, tool: ConnectingTool, evt: Poin
     const n = currentPage(state).nodes[target.id];
     if (n) endpoint = { nodeId: n.id, ...snapToBorder(nodeBBox(n), evt.world) };
   }
-  if (!endpoint) return { tool: { name: 'idle' } };
-  const edge = createEdge({ nodeId: tool.sourceNodeId, anchor: tool.sourceAnchor }, endpoint);
+  if (!endpoint) return { tool: exit };
+  const edge = createEdge(
+    { nodeId: tool.sourceNodeId, anchor: tool.sourceAnchor, ...tool.sourceFloat },
+    endpoint,
+  );
   return {
-    tool: { name: 'idle' },
+    tool: exit,
     transactions: [
       { steps: [{ kind: 'insertEdge', pageId: state.meta.currentPageId, edge }], label: '连线' },
       selectionTr({ nodeIds: [], edgeIds: [edge.id] }),
