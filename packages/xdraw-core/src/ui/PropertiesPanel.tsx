@@ -85,6 +85,23 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
       <Row label="字号">
         <NumberInput value={node.fontSize} onValue={(n) => update({ fontSize: n })} />
       </Row>
+      <Row label="行高">
+        <NumberInput value={node.lineHeight} onValue={(n) => update({ lineHeight: Math.max(0.5, n) })} />
+      </Row>
+      <Row label="对齐">
+        <SelectRow
+          value={node.textAlign}
+          options={TEXT_ALIGN_OPTIONS}
+          onValue={(v) => update({ textAlign: v })}
+        />
+      </Row>
+      <Row label="列表">
+        <SelectRow
+          value={node.listType}
+          options={LIST_TYPE_OPTIONS}
+          onValue={(v) => update({ listType: v })}
+        />
+      </Row>
       <div className="px-3 py-1">
         <div className="mb-0.5 text-xs opacity-70">文本</div>
         <textarea
@@ -110,6 +127,18 @@ const LINE_STYLE_OPTIONS: { value: LineStyle; label: string }[] = [
   { value: 'orthogonal', label: '正交' },
   { value: 'straight', label: '直线' },
   { value: 'curved', label: '曲线' },
+];
+
+const TEXT_ALIGN_OPTIONS: { value: ShapeNode['textAlign']; label: string }[] = [
+  { value: 'left', label: '左对齐' },
+  { value: 'center', label: '居中' },
+  { value: 'right', label: '右对齐' },
+];
+
+const LIST_TYPE_OPTIONS: { value: ShapeNode['listType']; label: string }[] = [
+  { value: 'none', label: '无' },
+  { value: 'bullet', label: '项目符号' },
+  { value: 'number', label: '编号' },
 ];
 
 function SingleEdgeEditor({ edge, pageId }: { edge: Edge; pageId: string }) {

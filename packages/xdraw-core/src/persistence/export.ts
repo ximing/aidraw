@@ -1,6 +1,7 @@
 import type { AnchorPosition, CropRect, DiagramDoc, Edge, EdgeEndpoint, LineStyle, Page, Point, ShapeNode, ShapeType, TextRange } from '../core/model/types';
 import { migrateDoc } from '../core/model/migrate';
 import { segmentTextLines } from '../core/model/textstyle';
+import { lineDy, linePrefix } from '../core/model/textlayout';
 import { endpointFloat, nodeBBox, unionBBox } from '../core/geometry/bbox';
 import { edgePath, pathMidpoint, routeWithWaypoints } from '../core/geometry/waypoints';
 import { getShape, hasShape } from '../core/shapes/registry';
@@ -307,20 +308,25 @@ function spanStyleAttrs(s: Partial<TextRange>): string {
 }
 
 /**
- * 节点文本 → <text> 字符串。与 NodeView 共用 core 的 segmentTextLines：
- * 行首 tspan 带 x/dy（dy = fontSize*1.2 行高，同 v0.1），行内续段仅带样式属性；
- * 空行补占位 tspan 保持行高；空 textStyles 时输出与 v0.1 逐字一致。
+ * 节点文本 → <text> 字符串。与 NodeView 共用 core 的 segmentTextLines / lineDy / linePrefix：
+ * 行首 tspan 带 x/dy（dy = fontSize×lineHeight），行内续段仅带样式属性；
+ * 空行补占位 tspan 保持行高；listType 前缀为渲染态 tspan（不进 node.text）。
  */
 function textSpans(n: ShapeNode): string {
   const { x: ax, anchor } = textAnchor(n);
   const cy = n.y + n.height / 2;
   const spans = segmentTextLines(n.text, n.textStyles)
     .map((segs, i) => {
-      const pos = ` x="${num(ax)}" dy="${i === 0 ? 0 : num(n.fontSize * 1.2)}"`;
-      if (segs.length === 0) return `<tspan${pos}></tspan>`;
-      return segs
-        .map((s, j) => `<tspan${j === 0 ? pos : ''}${spanStyleAttrs(s.style)}>${esc(s.text)}</tspan>`)
-        .join('');
+      const pos = ` x="${num(ax)}" dy="${i === 0 ? 0 : num(lineDy(n))}"`;
+      const prefix = linePrefix(n.listType, i);
+      if (segs.length === 0 && !prefix) return `<tspan${pos}></tspan>`;
+      const head = prefix ? `<tspan${pos}>${esc(prefix)}</tspan>` : '';
+      return (
+        head +
+        segs
+          .map((s, j) => `<tspan${j === 0 && !prefix ? pos : ''}${spanStyleAttrs(s.style)}>${esc(s.text)}</tspan>`)
+          .join('')
+      );
     })
     .join('');
   return `<text x="${num(ax)}" y="${num(cy)}" text-anchor="${anchor}" dominant-baseline="central" font-size="${num(n.fontSize)}" font-family="sans-serif" fill="${TEXT_COLOR}">${spans}</text>`;

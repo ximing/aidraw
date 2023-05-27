@@ -336,3 +336,26 @@ describe('renderSpec', () => {
     expect(s).toBe('<image x="1" y="2" width="30" height="40" href="data:image/png;base64,AAA" preserveAspectRatio="none"/>');
   });
 });
+
+describe('renderPageSVG 行距与列表前缀（与画布同规）', () => {
+  it('listType bullet：每行前缀 • tspan；number：1. 2.', () => {
+    const page = samplePage();
+    page.nodes['t'].listType = 'bullet';
+    let svg = renderPageSVG(page);
+    expect(svg).toContain('>• </tspan>');
+
+    page.nodes['t'].listType = 'number';
+    svg = renderPageSVG(page);
+    expect(svg).toContain('>1. </tspan>');
+    expect(svg).toContain('>2. </tspan>');
+  });
+
+  it('lineHeight 2.0：后续行 dy = fontSize*2', () => {
+    const page = samplePage();
+    const t = page.nodes['t'];
+    t.fontSize = 10;
+    t.lineHeight = 2;
+    const svg = renderPageSVG(page);
+    expect(svg).toContain('dy="20"');
+  });
+});

@@ -2,6 +2,7 @@ import type { AnchorPosition, ShapeNode } from '../core/model/types';
 import { useEditorStore } from '../editor/context';
 import { anchorPoint, nodeBBox } from '../core/geometry/bbox';
 import { segmentTextLines } from '../core/model/textstyle';
+import { lineDy, linePrefix } from '../core/model/textlayout';
 import { getShape, hasShape } from '../core/shapes/registry';
 import { ShapeGlyph } from './ShapeGlyph';
 
@@ -46,7 +47,9 @@ function textAnchorOf(node: ShapeNode): { x: number; anchor: 'start' | 'middle' 
   return { x: node.x + node.width / 2, anchor: 'middle' };
 }
 
-/** 富文本：行首 tspan 带 x/dy（行高 fontSize*1.2，同 v0.1），行内续段仅带样式；空行补占位 tspan */
+/** 富文本：行首 tspan 带 x/dy（行高 fontSize×lineHeight），行内续段仅带样式；空行补占位 tspan。
+ *  listType 非 none 时每行加渲染态前缀 tspan（• / 1.）——不进 node.text，textStyles 区间不受影响；
+ *  居中/右对齐时前缀参与行宽（与导出 SVG 同规） */
 function NodeText({ node }: { node: ShapeNode }) {
   const { x: ax, anchor } = textAnchorOf(node);
   const cy = node.y + node.height / 2;
@@ -56,17 +59,25 @@ function NodeText({ node }: { node: ShapeNode }) {
       fill="var(--text)"
       pointerEvents={node.type === 'text' ? 'visiblePainted' : 'none'}>
       {segmentTextLines(node.text, node.textStyles).map((segs, i) => {
-        const pos = { x: ax, dy: i === 0 ? 0 : node.fontSize * 1.2 } as const;
-        if (segs.length === 0) return <tspan key={i} {...pos} />;
-        return segs.map((s, j) => (
-          <tspan key={`${i}:${j}`} {...(j === 0 ? pos : {})}
-            fontWeight={s.style.bold ? 'bold' : undefined}
-            fontStyle={s.style.italic ? 'italic' : undefined}
-            fontSize={s.style.fontSize}
-            fill={s.style.color}>
-            {s.text}
-          </tspan>
-        ));
+        const pos = { x: ax, dy: i === 0 ? 0 : lineDy(node) } as const;
+        const prefix = linePrefix(node.listType, i);
+        if (segs.length === 0 && !prefix) return <tspan key={i} {...pos} />;
+        return [
+          prefix ? (
+            <tspan key={`${i}:p`} {...pos} data-list-prefix>
+              {prefix}
+            </tspan>
+          ) : null,
+          ...segs.map((s, j) => (
+            <tspan key={`${i}:${j}`} {...(j === 0 && !prefix ? pos : {})}
+              fontWeight={s.style.bold ? 'bold' : undefined}
+              fontStyle={s.style.italic ? 'italic' : undefined}
+              fontSize={s.style.fontSize}
+              fill={s.style.color}>
+              {s.text}
+            </tspan>
+          )),
+        ];
       })}
     </text>
   );

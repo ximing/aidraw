@@ -198,9 +198,10 @@ function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewpor
   const width = node.width * zoom;
   const height = node.height * zoom;
   const fontSize = node.fontSize * zoom;
-  // 与 NodeView 的 tspan 排版一致（行高 1.2，整体垂直居中）
+  // 与 NodeView 的 tspan 排版一致（行高 node.lineHeight，整体垂直居中）；
+  // 编辑态显示纯文本行（无列表前缀），行数与画布 1:1，居中计算不受影响
   const lineCount = draft.split('\n').length;
-  const paddingTop = Math.max(0, (height - lineCount * fontSize * 1.2) / 2);
+  const paddingTop = Math.max(0, (height - lineCount * fontSize * node.lineHeight) / 2);
 
   return (
     <>
@@ -242,6 +243,7 @@ function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewpor
           width,
           height,
           fontSize,
+          lineHeight: node.lineHeight,
           paddingTop,
           paddingRight: 2,
           paddingBottom: 0,

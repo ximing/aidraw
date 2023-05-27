@@ -192,3 +192,35 @@ describe('PropertiesPanel 锁定', () => {
     expect(fieldset.disabled).toBe(false);
   });
 });
+
+describe('PropertiesPanel 文字增强控件', () => {
+  const node = () => store.getState().state.doc.pages[0].nodes['n1'];
+
+  it('行高 NumberInput → updateNode lineHeight（下限 0.5）', () => {
+    const inputs = container.querySelectorAll<HTMLInputElement>('input[inputmode="decimal"]');
+    // 顺序：位置x/位置y/宽/高/描边宽/字号/行高/角度
+    const lineHeightInput = inputs[6]!;
+    typeAndBlur(lineHeightInput, '2');
+    expect(node().lineHeight).toBe(2);
+    typeAndBlur(lineHeightInput, '0.1');
+    expect(node().lineHeight).toBe(0.5);
+  });
+
+  it('对齐/列表 SelectRow → updateNode textAlign/listType', () => {
+    const selects = container.querySelectorAll<HTMLSelectElement>('select');
+    expect(selects.length).toBeGreaterThanOrEqual(2);
+    const alignSel = selects[0]!;
+    const listSel = selects[1]!;
+    act(() => {
+      alignSel.value = 'left';
+      alignSel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(node().textAlign).toBe('left');
+    act(() => {
+      listSel.value = 'bullet';
+      listSel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(node().listType).toBe('bullet');
+    expect(store.getState().past[store.getState().past.length - 1]!.label).toBe('修改属性');
+  });
+});

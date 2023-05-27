@@ -70,3 +70,40 @@ describe('NodeView 未注册 shape type', () => {
     expect(container.querySelector('[data-shape-fallback]')).toBeNull();
   });
 });
+
+describe('NodeText 行距与列表前缀', () => {
+  const textNode = (attrs: Partial<ShapeNode>): ShapeNode => ({
+    ...createNode('text', 10, 10, 'n1'),
+    text: '甲\n乙\n丙',
+    ...attrs,
+  });
+
+  it('bullet：每行渲染 • 前缀（渲染态，不进 node.text）', () => {
+    renderNode(textNode({ listType: 'bullet' }));
+    const prefixes = container.querySelectorAll('[data-list-prefix]');
+    expect(prefixes).toHaveLength(3);
+    expect(prefixes[0]!.textContent).toBe('• ');
+    // 全文仍只含原始三行文本（前缀与内容同 tspan 树但 node.text 不变）
+    expect(container.textContent).toContain('甲');
+  });
+
+  it('number：前缀按行号 1. 2. 3.', () => {
+    renderNode(textNode({ listType: 'number' }));
+    const prefixes = Array.from(container.querySelectorAll('[data-list-prefix]')).map((t) => t.textContent);
+    expect(prefixes).toEqual(['1. ', '2. ', '3. ']);
+  });
+
+  it('none：无前缀 tspan（与旧渲染逐字一致）', () => {
+    renderNode(textNode({}));
+    expect(container.querySelectorAll('[data-list-prefix]')).toHaveLength(0);
+  });
+
+  it('行高 2.0：后续行 dy 为 fontSize*2', () => {
+    renderNode(textNode({ lineHeight: 2, fontSize: 10 }));
+    const tspans = container.querySelectorAll('text > tspan[x]');
+    // 第 2、3 行的行首 tspan dy = 20
+    const dys = Array.from(tspans).map((t) => t.getAttribute('dy'));
+    expect(dys).toContain('20');
+    expect(dys).not.toContain('12');
+  });
+});
