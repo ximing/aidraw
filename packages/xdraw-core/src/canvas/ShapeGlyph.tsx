@@ -19,11 +19,30 @@ export function ShapeGlyph({ spec, node, ...rest }: { spec: ShapeRenderSpec; nod
       return <polygon points={spec.points} {...attrs} />;
     case 'path':
       return <path d={spec.d} {...attrs} />;
-    case 'image':
+    case 'image': {
       // image 无 fill/stroke：hit 区域即元素本身，选中态由 SelectionOverlay 负责
-      return node?.image ? (
+      if (!node?.image) return null;
+      const { dataUrl, naturalWidth, naturalHeight, crop } = node.image;
+      // 裁剪：嵌套 svg viewBox 取原图局部填充节点显示矩形（节点 x/y/w/h 不变）；
+      // 命中落在带 data-node-id 的外层 svg 上（与 export.ts 的导出结构一致）
+      if (crop) {
+        return (
+          <svg
+            x={spec.x}
+            y={spec.y}
+            width={spec.width}
+            height={spec.height}
+            viewBox={`${crop.x * naturalWidth} ${crop.y * naturalHeight} ${crop.width * naturalWidth} ${crop.height * naturalHeight}`}
+            preserveAspectRatio="none"
+            data-node-id={node.id}
+          >
+            <image href={dataUrl} x={0} y={0} width={naturalWidth} height={naturalHeight} preserveAspectRatio="none" />
+          </svg>
+        );
+      }
+      return (
         <image
-          href={node.image.dataUrl}
+          href={dataUrl}
           x={spec.x}
           y={spec.y}
           width={spec.width}
@@ -31,6 +50,7 @@ export function ShapeGlyph({ spec, node, ...rest }: { spec: ShapeRenderSpec; nod
           preserveAspectRatio="none"
           data-node-id={node.id}
         />
-      ) : null;
+      );
+    }
   }
 }

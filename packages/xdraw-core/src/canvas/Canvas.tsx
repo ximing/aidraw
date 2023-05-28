@@ -26,9 +26,13 @@ import { EdgeView } from './EdgeView';
 import { SelectionOverlay } from './SelectionOverlay';
 import { EdgeWaypointOverlay } from './EdgeWaypointOverlay';
 import { AlignmentGuides } from './AlignmentGuides';
+import { CropOverlay } from './CropOverlay';
 
 function resolveHitAt(el: Element | null): HitTarget {
   if (!el) return { kind: 'canvas' };
+  // crop 手柄浮于一切之上（覆盖节点/选区 handle/锚点），最先判定
+  const cropHandle = el.closest('[data-crop-handle]');
+  if (cropHandle) return { kind: 'cropHandle', handle: cropHandle.getAttribute('data-crop-handle') as HandlePosition };
   const rotateHandle = el.closest('[data-rotate-handle]');
   if (rotateHandle) return { kind: 'rotateHandle' };
   const handle = el.closest('[data-handle]');
@@ -324,6 +328,7 @@ export function Canvas({
         <SelectionOverlay />
         <EdgeWaypointOverlay />
         <AlignmentGuides />
+        <CropOverlay />
         {connecting && connectingStart && (
           <line
             x1={connectingStart.x}

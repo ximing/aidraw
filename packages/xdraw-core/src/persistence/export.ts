@@ -336,11 +336,25 @@ function nodeSVG(n: ShapeNode): string {
   const cx = n.x + n.width / 2;
   const cy = n.y + n.height / 2;
   // 未注册 type 跳过形状（同 v0.1 宽容行为），仅输出文字
-  // image 无 fill/stroke：href 取节点 dataUrl，preserveAspectRatio 与 ShapeGlyph 一致
-  const extra: Record<string, unknown> = n.image
-    ? { href: n.image.dataUrl, preserveAspectRatio: 'none' }
-    : { fill: n.fill, stroke: n.stroke, 'stroke-width': num(n.strokeWidth) };
-  const shape = hasShape(n.type) ? renderSpec(getShape(n.type).render(n), extra) : '';
+  // image 无 fill/stroke：href 取节点 dataUrl，preserveAspectRatio 与 ShapeGlyph 一致；
+  // 有 crop 时与 ShapeGlyph 同构：嵌套 svg viewBox 取原图局部
+  let shape = '';
+  if (n.image?.crop && hasShape(n.type)) {
+    const s = getShape(n.type).render(n);
+    if (s.kind === 'image') {
+      const { dataUrl, naturalWidth: nw, naturalHeight: nh, crop } = n.image;
+      const vb = `${num(crop.x * nw)} ${num(crop.y * nh)} ${num(crop.width * nw)} ${num(crop.height * nh)}`;
+      shape =
+        `<svg x="${num(s.x)}" y="${num(s.y)}" width="${num(s.width)}" height="${num(s.height)}" viewBox="${vb}" preserveAspectRatio="none">` +
+        `<image href="${esc(dataUrl)}" x="0" y="0" width="${num(nw)}" height="${num(nh)}" preserveAspectRatio="none"/>` +
+        `</svg>`;
+    }
+  } else {
+    const extra: Record<string, unknown> = n.image
+      ? { href: n.image.dataUrl, preserveAspectRatio: 'none' }
+      : { fill: n.fill, stroke: n.stroke, 'stroke-width': num(n.strokeWidth) };
+    shape = hasShape(n.type) ? renderSpec(getShape(n.type).render(n), extra) : '';
+  }
   const text = n.text ? textSpans(n) : '';
   const inner = shape + text;
   // 与 NodeView 一致：rotation 绕节点中心旋转，0 时省略 transform

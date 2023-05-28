@@ -1,4 +1,4 @@
-import type { AnchorPosition, EditorState, HandlePosition, Page, Selection, ShapeNode } from '../core/model/types';
+import type { AnchorPosition, CropRect, EditorState, HandlePosition, Page, Selection, ShapeNode } from '../core/model/types';
 import type { Transaction } from '../core/state/transaction';
 import type { Point, Viewport } from '../store/viewport';
 import type { BBox } from '../core/geometry/bbox';
@@ -6,6 +6,7 @@ import type { Guide } from '../core/geometry/guides';
 import { currentPage } from '../core/state/initial';
 import { connectOnDown, connectOnMove, connectOnUp } from './states/connect';
 import { connectorOnDown } from './states/connector';
+import { cropDragOnMove, cropDragOnUp, croppingOnDown } from './states/crop';
 import { marqueeOnDown, marqueeOnMove, marqueeOnUp } from './states/marquee';
 import { maybeMoveOnMove, maybeMoveOnUp, moveOnDown, moveOnMove, moveOnUp } from './states/move';
 import { reconnectOnDown, reconnectOnMove, reconnectOnUp } from './states/reconnect';
@@ -31,7 +32,8 @@ export type HitTarget =
   | { kind: 'waypoint'; edgeId: string; index: number }
   | { kind: 'edgeMid'; edgeId: string; index: number }
   | { kind: 'edgeEndpoint'; edgeId: string; end: 'source' | 'target' }
-  | { kind: 'rotateHandle' };
+  | { kind: 'rotateHandle' }
+  | { kind: 'cropHandle'; handle: HandlePosition };
 export interface PointerEvt {
   world: Point;
   shiftKey: boolean;
@@ -60,7 +62,9 @@ export type ToolState =
   | { name: 'rotating'; center: Point; startAngle: number; originals: Record<string, number> }
   | { name: 'panning'; startWorld: Point; startViewport: Viewport }
   | { name: 'stylePick'; style: Record<string, unknown> }
-  | { name: 'connector' };
+  | { name: 'connector' }
+  | { name: 'cropping'; nodeId: string }
+  | { name: 'cropDragging'; nodeId: string; handle: HandlePosition; startWorld: Point; startCrop: CropRect };
 export interface MachineResult {
   tool?: ToolState;
   transactions?: Transaction[];
@@ -123,6 +127,8 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
   if (ctx.tool.name === 'stylePick') return stylePickOnDown(ctx, ctx.tool, evt);
   // 连线工具激活态：节点本体/锚点发起连线，其余落空保持连线模式
   if (ctx.tool.name === 'connector') return connectorOnDown(ctx, evt);
+  // 裁剪模式：cropHandle 发起裁剪拖拽；点自身节点保持；其余落点提交退出
+  if (ctx.tool.name === 'cropping') return croppingOnDown(ctx, ctx.tool, evt);
   // Alt+点击节点/边：吸取样式进入格式刷（Alt 不参与其他手势，无冲突）
   if (evt.altKey) {
     const picked = stylePickStartOnDown(ctx, evt);
@@ -145,6 +151,9 @@ export function handlePointerDown(ctx: MachineContext, evt: PointerEvt): Machine
       return edgeMidOnDown(ctx, target.edgeId, target.index, evt);
     case 'edgeEndpoint':
       return reconnectOnDown(ctx, target.edgeId, target.end, evt);
+    case 'cropHandle':
+      // 经 cropping 短路分支处理；非裁剪模式不应出现 cropHandle 浮层（防御兜底）
+      return { setEditing };
     case 'edge': {
       const cur = state.selection;
       if (evt.shiftKey) {
@@ -179,9 +188,12 @@ export function handlePointerMove(ctx: MachineContext, evt: PointerEvt): Machine
       return rotateOnMove(ctx, tool, evt);
     case 'panning':
       return panOnMove(ctx, tool, evt);
+    case 'cropDragging':
+      return cropDragOnMove(ctx, tool, evt);
     case 'idle':
     case 'stylePick':
     case 'connector':
+    case 'cropping':
       return {};
   }
 }
@@ -207,9 +219,12 @@ export function handlePointerUp(ctx: MachineContext, evt: PointerEvt): MachineRe
       return rotateOnUp();
     case 'panning':
       return panOnUp();
+    case 'cropDragging':
+      return cropDragOnUp(tool);
     case 'idle':
     case 'stylePick':
     case 'connector':
+    case 'cropping':
       return {};
   }
 }
@@ -219,6 +234,8 @@ export function handleDoubleClick(ctx: MachineContext, evt: PointerEvt): Machine
   if (ctx.tool.name === 'stylePick') return {};
   // 连线工具激活态：双击不进入文本编辑（连点两下画线不炸出编辑浮层）
   if (ctx.tool.name === 'connector') return {};
+  // 裁剪模式：双击提交退出（crop 已逐帧持久化，退出非回滚；回滚走 undo）
+  if (ctx.tool.name === 'cropping') return { tool: { name: 'idle' } };
   // 格式刷双击序列：第一次 pointerdown 应用样式后 tool 已回 idle，
   // 紧随的 dblclick 凭「刚刚应用样式」信号同样抑制（stylePick 双击 = 应用样式，不进编辑）
   if (ctx.recentStyleApplied) return {};

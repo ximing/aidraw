@@ -44,6 +44,9 @@ export function normalizeMenuTarget(raw: HitTarget, selectedNodeId: string | nul
     case 'handle':
     case 'rotateHandle':
       return selectedNodeId ? { kind: 'node', id: selectedNodeId } : { kind: 'canvas' };
+    case 'cropHandle':
+      // 裁剪手柄属于裁剪模式自身语境，右键不弹节点菜单，归画布
+      return { kind: 'canvas' };
     default:
       return raw;
   }

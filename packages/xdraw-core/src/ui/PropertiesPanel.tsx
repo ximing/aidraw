@@ -36,6 +36,7 @@ const alignBtnStyle = { borderColor: 'var(--panel-border)', color: 'var(--text)'
 
 function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string }) {
   const dispatch = useEditorStore((s) => s.dispatch);
+  const setTool = useEditorStore((s) => s.setTool);
   const transientProps = useTransientProps();
   const update = (attrs: NodeAttrs) =>
     dispatch({ steps: [{ kind: 'updateNode', pageId, id: node.id, attrs }], label: '修改属性' });
@@ -68,6 +69,23 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
         <NumberInput value={node.width} onValue={(n) => update({ width: n })} />
         <NumberInput value={node.height} onValue={(n) => update({ height: n })} />
       </Row>
+      {/* image 节点：裁剪入口（进入裁剪模式，画布上拖 crop 手柄；锁定节点经 fieldset disabled 禁掉） */}
+      {isImage && node.image && (
+        <>
+          <SectionTitle>裁剪</SectionTitle>
+          <Row label="图片">
+            <button
+              type="button"
+              data-testid="crop-enter"
+              onClick={() => setTool({ name: 'cropping', nodeId: node.id })}
+              className={alignBtnClass}
+              style={alignBtnStyle}
+            >
+              {node.image.crop ? '继续裁剪' : '裁剪图片'}
+            </button>
+          </Row>
+        </>
+      )}
       {/* image 节点无填充/描边概念：整个外观 section 隐藏 */}
       {!isImage && (
         <>

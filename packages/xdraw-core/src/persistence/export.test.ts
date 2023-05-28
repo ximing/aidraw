@@ -359,3 +359,26 @@ describe('renderPageSVG 行距与列表前缀（与画布同规）', () => {
     expect(svg).toContain('dy="20"');
   });
 });
+
+describe('renderPageSVG 图片裁剪（与 ShapeGlyph 同构）', () => {
+  it('image.crop → 嵌套 svg viewBox 取原图局部；无 crop 保持平铺 image', () => {
+    const page = samplePage();
+    const img = createNode('image', 0, 400, 'img');
+    img.width = 200;
+    img.height = 100;
+    img.image = { dataUrl: 'data:image/png;base64,AAA', naturalWidth: 400, naturalHeight: 200 };
+    page.nodes['img'] = img;
+    page.nodeOrder.push('img');
+
+    // 无 crop：平铺 <image>
+    let svg = renderPageSVG(page);
+    expect(svg).toContain('<image');
+    expect(svg).not.toContain('viewBox="50 0 200 200"');
+
+    // 有 crop：嵌套 svg viewBox
+    img.image = { ...img.image, crop: { x: 0.125, y: 0, width: 0.5, height: 1 } };
+    svg = renderPageSVG(page);
+    expect(svg).toContain('viewBox="50 0 200 200"');
+    expect(svg).toContain('preserveAspectRatio="none"');
+  });
+});

@@ -183,6 +183,18 @@ describe('handleKeyDown', () => {
     expect(api.getState().editingNodeId).toBeNull();
   });
 
+  it('Escape 在 cropping 态退裁剪模式（无历史、选区保留）', () => {
+    insertTwoNodesOneEdge();
+    const s = api.getState();
+    s.dispatch({ steps: [{ kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } }], addToHistory: false });
+    const pastLen = api.getState().past.length;
+    s.setTool({ name: 'cropping', nodeId: 'n1' });
+    press({ key: 'Escape' });
+    expect(api.getState().tool).toEqual({ name: 'idle' });
+    expect(api.getState().past.length).toBe(pastLen); // 模式进出零历史
+    expect(api.getState().state.selection.nodeIds).toEqual(['n1']);
+  });
+
   it('Escape 在 connector 态先退连线工具（保留选区），再按一次才清选区', () => {
     insertTwoNodesOneEdge();
     const s = api.getState();

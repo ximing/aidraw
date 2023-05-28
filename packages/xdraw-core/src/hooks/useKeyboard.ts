@@ -217,8 +217,10 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: Edi
         store.setHelpOpen(false);
         return;
       }
-      // 格式刷/连线工具优先：第一次 Esc 只退模式工具（保留选区），再按一次才走常规清空
-      if (store.tool.name === 'stylePick' || store.tool.name === 'connector') {
+      // 模式工具优先：第一次 Esc 只退模式（保留选区），再按一次才走常规清空。
+      // cropDragging 手势中不经此分支（pointerup 回 cropping 后再 Esc），
+      // 避免 transient 悬挂（beginTransient 后无 endTransient 会永久阻塞 undo）
+      if (store.tool.name === 'stylePick' || store.tool.name === 'connector' || store.tool.name === 'cropping') {
         store.setTool({ name: 'idle' });
         return;
       }
