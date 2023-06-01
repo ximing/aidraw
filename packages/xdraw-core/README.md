@@ -6,6 +6,16 @@ React 19 画图（白板/示意图）组件库：受控 `<AidrawEditor>` 组件 
 - 数据契约：`DiagramDoc` / `EditorState` 始终可 JSON 序列化，导入导出即 JSON
 - 无宿主环境副作用：不碰 IndexedDB / localStorage / window.location，持久化由宿主自行实现
 
+## 功能特性
+
+- 图形与连线：内置基础/流程图形状注册表、锚点连线与正交路由；连线工具为持久 connector 模式，可连续画线
+- 编辑：多选/对齐/分组、节点与分组锁定（可选中不可改）、撤销/重做（Immer patches）
+- 文本：行内编辑，行距与对齐控件、行级列表前缀
+- 图片：粘贴/拖入导入、双击进入裁剪模式
+- 画布：网格/标尺/对齐参考线、空格抓手、minimap 悬浮导航图（缩略 + 视口定位）
+- 多实例：同页多编辑器输入隔离（快捷键/粘贴按最后交互的实例分发，详见注意事项 7/8）
+- 导出：JSON / SVG / PNG
+
 ## 安装
 
 ```bash
@@ -114,7 +124,7 @@ import { createNode, migrateDoc, applyTransaction, registerShape } from '@gmi/xd
 5. **`theme` 为乐观混合受控**：编辑器内部先跟随 `onThemeChange` 切换再透传回调；接入 `onThemeChange` 的宿主应把新值回传 `theme` prop 保持一致。
 6. **`sideEffects` 声明勿删**：package.json 中 `sideEffects` 白名单（`*.css`、`core/shapes/basic.ts`、`core/shapes/flow.ts`）标记了形状注册的副作用模块，删除会导致宿主 tree-shaking 丢掉内置形状。
 7. **剪贴板 payload 为跨实例共享（有意）**：同页挂载多个 `AidrawEditor` 实例时，A 实例复制的内容可在 B 实例粘贴（桌面应用惯例）；连续粘贴的偏移阶梯按实例各自累计。
-8. **多实例输入按「活动实例」分发**：快捷键/撤销/图片粘贴等 window 级监听只作用于最后交互（pointerdown/focus）过的实例；从未交互过任何实例时快捷键不响应（安全默认），仅挂载一个实例时行为与旧版一致。
+8. **多实例输入按「活动实例」分发**：快捷键/撤销/图片粘贴等 window 级监听只作用于最后交互（pointerdown/focus）过的实例；从未交互过任何实例时快捷键不响应（安全默认），仅挂载一个实例时行为与旧版一致。minimap 开关等 UI 状态按实例各自隔离。
 
 ## 高级用法
 
