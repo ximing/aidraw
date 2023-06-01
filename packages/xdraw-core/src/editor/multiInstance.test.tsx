@@ -269,3 +269,12 @@ describe('多实例输入隔离：键盘/剪贴板/图片粘贴按活动实例�
     expect(insertImageFile).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('多实例输入隔离补充', () => {
+  it('minimap 开关按实例隔离：A 打开不影响 B', () => {
+    const { rootA, rootB } = renderTwo();
+    fireEvent.click(within(rootA).getByTestId('minimap-toggle'));
+    expect(within(rootA).getByTestId('minimap')).not.toBeNull();
+    expect(within(rootB).queryByTestId('minimap')).toBeNull();
+  });
+});

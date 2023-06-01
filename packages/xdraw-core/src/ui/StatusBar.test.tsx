@@ -10,6 +10,18 @@ import { renderWithStore } from '../test/renderWithStore';
 afterEach(cleanup);
 
 describe('StatusBar', () => {
+  it('minimap 开关：点击翻转 store.minimapOpen', () => {
+    const { store } = renderWithStore(<StatusBar />);
+    const btn = screen.getByTestId('minimap-toggle');
+    expect(btn.getAttribute('aria-pressed')).toBe('false');
+    expect(store.getState().minimapOpen).toBe(false);
+    fireEvent.click(btn);
+    expect(store.getState().minimapOpen).toBe(true);
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(btn);
+    expect(store.getState().minimapOpen).toBe(false);
+  });
+
   it('32px 底栏（h-8，--panel-bg），渲染三控件：ZoomControls / 网格吸附 / 速查', () => {
     renderWithStore(<StatusBar />);
     const bar = screen.getByTestId('status-bar');
@@ -20,7 +32,8 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('zoom-out')).not.toBeNull();
     expect(screen.getByTestId('zoom-in')).not.toBeNull();
     expect(screen.getByTestId('zoom-menu')).not.toBeNull();
-    // 右：网格吸附开关 + ? 速查按钮
+    // 右：minimap 开关 + 网格吸附开关 + ? 速查按钮
+    expect(screen.getByTestId('minimap-toggle')).not.toBeNull();
     expect(screen.getByTestId('snap-to-grid-toggle')).not.toBeNull();
     expect(screen.getByTestId('shortcut-help-button')).not.toBeNull();
   });

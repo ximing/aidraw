@@ -3,6 +3,7 @@ import { Canvas } from '../canvas/Canvas';
 import { CommandPalette } from '../ui/CommandPalette';
 import { ContextMenu } from '../ui/ContextMenu';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { Minimap } from '../ui/Minimap';
 import { PageTabs } from '../ui/PageTabs';
 import { PropertiesPanel } from '../ui/PropertiesPanel';
 import { Ruler, RULER_SIZE } from '../ui/Ruler';
@@ -148,6 +149,7 @@ function EditorShell({
               <Canvas onContextMenu={contextMenu.open} />
               <TextEditOverlay />
               <ContextMenu menu={contextMenu.menu} onClose={contextMenu.close} />
+              <Minimap />
             </div>
           </div>
           <PageTabs />
