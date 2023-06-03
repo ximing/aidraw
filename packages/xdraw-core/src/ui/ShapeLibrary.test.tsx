@@ -8,7 +8,7 @@ import { ShapeLibrary } from './ShapeLibrary';
 afterEach(cleanup);
 
 describe('ShapeLibrary', () => {
-  it('深色侧栏：aside 消费 --sidebar-bg / --sidebar-text token', () => {
+  it('侧栏：aside 消费 --sidebar-bg / --sidebar-text token（亮色浅底/暗色深底，v0.6）', () => {
     render(<ShapeLibrary />);
     const aside = screen.getByTestId('shape-library');
     expect(aside.style.background).toContain('var(--sidebar-bg)');

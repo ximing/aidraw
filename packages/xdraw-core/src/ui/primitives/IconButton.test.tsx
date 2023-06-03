@@ -45,7 +45,7 @@ describe('IconButton', () => {
   it('visualActive 只加高亮样式，不输出 aria-pressed（与 aria 解耦）', () => {
     render(<IconButton icon={<svg />} label="文件" testid="file" visualActive />);
     const btn = screen.getByTestId('file');
-    expect(btn.className).toContain('bg-[var(--sidebar-active)]');
+    expect(btn.className).toContain('bg-[var(--accent-muted)]');
     expect(btn.getAttribute('aria-pressed')).toBeNull();
   });
 

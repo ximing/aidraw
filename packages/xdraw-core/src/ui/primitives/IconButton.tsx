@@ -28,7 +28,7 @@ const SIZE_CLASS: Record<'md' | 'lg', string> = {
 
 /**
  * 全 app 统一的图标按钮：内建 Tooltip（hover 400ms 显示 label）。
- * 样式全走设计 token：`--radius-m`、hover `--hover-bg`、active `--sidebar-active`。
+ * 样式全走设计 token：`--radius-m`、hover `--hover-bg`、active `--accent-muted` + `--accent` 文字（v0.6 修复：浅底上原 `--sidebar-active` 几乎不可见）。
  * 原生 `title`（默认取 label）作为降级；tooltip 打开时移除以避免双提示。
  */
 export function IconButton({
@@ -52,7 +52,7 @@ export function IconButton({
     'transition-colors duration-[var(--anim-fast)]',
     SIZE_CLASS[size],
     active === true || visualActive === true
-      ? 'bg-[var(--sidebar-active)]'
+      ? 'bg-[var(--accent-muted)] text-[var(--accent)]'
       : 'hover:bg-[var(--hover-bg)]',
     disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
   ].join(' ');

@@ -31,7 +31,7 @@ function ListItem({ def }: { def: ShapeDef }) {
       draggable
       onDragStart={(e) => handleDragStart(e, def.type)}
       className="flex cursor-grab items-center gap-2 rounded-[var(--radius-l)] px-2 py-1.5 text-sm transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
-      style={{ border: '1px solid var(--panel-border)' }}
+      style={{ border: '1px solid var(--sidebar-border)' }}
     >
       <ShapeThumb def={def} />
       <span>{def.label}</span>
@@ -48,7 +48,7 @@ function IconItem({ def }: { def: ShapeDef }) {
       title={def.label}
       onDragStart={(e) => handleDragStart(e, def.type)}
       className="flex cursor-grab items-center justify-center rounded-[var(--radius-l)] p-1.5 transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
-      style={{ border: '1px solid var(--panel-border)' }}
+      style={{ border: '1px solid var(--sidebar-border)' }}
     >
       <ShapeThumb def={def} />
     </div>
