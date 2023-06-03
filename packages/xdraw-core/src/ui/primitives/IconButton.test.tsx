@@ -91,4 +91,24 @@ describe('IconButton', () => {
     render(<IconButton icon={<svg />} label="撤销" testid="t" title="Undo (Ctrl+Z)" />);
     expect(screen.getByTestId('t').getAttribute('title')).toBe('Undo (Ctrl+Z)');
   });
+
+  it('focus-visible 自定义焦点环（--focus-ring）且 outline-none', () => {
+    render(<IconButton icon={<svg />} label="撤销" testid="undo" />);
+    const cls = screen.getByTestId('undo').className;
+    expect(cls).toContain('focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]');
+    expect(cls).toContain('outline-none');
+  });
+
+  it(':active 按压态：普通按钮带 pressed 底，属性 active 态不叠加（accent 优先）', () => {
+    render(
+      <>
+        <IconButton icon={<svg />} label="动作" testid="plain" />
+        <IconButton icon={<svg />} label="选择" testid="toggle" active />
+      </>,
+    );
+    expect(screen.getByTestId('plain').className).toContain('enabled:active:bg-[var(--pressed-bg)]');
+    const toggleCls = screen.getByTestId('toggle').className;
+    expect(toggleCls).toContain('bg-[var(--accent-muted)]');
+    expect(toggleCls).not.toContain('pressed-bg');
+  });
 });

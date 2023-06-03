@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <aside
-      className={`flex h-full w-[260px] flex-col border-l${className ? ` ${className}` : ''}`}
+      className={`flex h-full w-[260px] flex-col overflow-y-auto border-l${className ? ` ${className}` : ''}`}
       style={{ background: 'var(--panel-bg)', borderColor: 'var(--panel-border)', color: 'var(--text)' }}
     >
       {children}
@@ -24,5 +24,12 @@ export function SectionTitle({ children }: { children: ReactNode }) {
     >
       {children}
     </div>
+  );
+}
+
+/** 分区间分隔线：1px --panel-border；Panel 本体无横向 padding（行内边距在 Row px-3），故天然拉通全宽 */
+export function SectionDivider() {
+  return (
+    <div role="separator" className="my-1 h-px w-full" style={{ background: 'var(--panel-border)' }} />
   );
 }

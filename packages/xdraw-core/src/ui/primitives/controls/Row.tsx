@@ -1,0 +1,11 @@
+import type { ReactNode } from 'react';
+
+/** 属性行：左 label（w-10，两字中文对齐）+ 右控件区 */
+export function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 px-3 py-1">
+      <span className="w-10 shrink-0 text-xs opacity-70">{label}</span>
+      <div className="flex flex-1 items-center gap-1">{children}</div>
+    </div>
+  );
+}

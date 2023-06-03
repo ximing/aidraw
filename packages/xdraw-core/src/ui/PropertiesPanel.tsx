@@ -5,12 +5,11 @@ import { alignNodes, distributeNodes, type AlignMode, type NodeUpdate } from '..
 import { normalizeAngle } from '../core/model/factories';
 import { Panel, SectionTitle } from './primitives/Panel';
 import {
-  ColorInput,
+  ColorField,
   NumberInput,
   Row,
   SelectRow,
-  inputClass,
-  inputStyle,
+  inputSurfaceClass,
   useTransientProps,
 } from './primitives/controls';
 
@@ -91,10 +90,10 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
         <>
           <SectionTitle>外观</SectionTitle>
           <Row label="填充">
-            <ColorInput value={node.fill} onValue={(v) => update({ fill: v })} />
+            <ColorField value={node.fill} onValue={(v) => update({ fill: v })} />
           </Row>
           <Row label="描边">
-            <ColorInput value={node.stroke} onValue={(v) => update({ stroke: v })} />
+            <ColorField value={node.stroke} onValue={(v) => update({ stroke: v })} />
             <NumberInput value={node.strokeWidth} onValue={(n) => update({ strokeWidth: n })} />
           </Row>
         </>
@@ -122,13 +121,13 @@ function SingleNodeEditor({ node, pageId }: { node: ShapeNode; pageId: string })
       </Row>
       <div className="px-3 py-1">
         <div className="mb-0.5 text-xs opacity-70">文本</div>
+        {/* 多行用 surface 样式（不带 --control-h 固定高），高度由 rows 决定 */}
         <textarea
           value={node.text}
           rows={3}
           {...transientProps}
           onChange={(e: ChangeEvent<HTMLTextAreaElement>) => update({ text: e.target.value })}
-          className={`${inputClass} resize-none`}
-          style={inputStyle}
+          className={`${inputSurfaceClass} resize-none py-1`}
         />
       </div>
       <SectionTitle>角度</SectionTitle>
@@ -207,7 +206,7 @@ function SingleEdgeEditor({ edge, pageId }: { edge: Edge; pageId: string }) {
         </label>
       </Row>
       <Row label="颜色">
-        <ColorInput value={edge.stroke} onValue={(v) => update({ stroke: v })} />
+        <ColorField value={edge.stroke} onValue={(v) => update({ stroke: v })} />
       </Row>
       <Row label="粗细">
         <NumberInput value={edge.strokeWidth} onValue={(n) => update({ strokeWidth: n })} />

@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { screen, fireEvent, cleanup } from '@testing-library/react';
-import { NumberInput, ColorInput, SelectRow } from './controls';
-import { renderWithStore } from '../../test/renderWithStore';
+import { NumberInput } from './NumberInput';
+import { renderWithStore } from '../../../test/renderWithStore';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-// transientProps 经 context 触碰所在 Provider 的 store transient 段；renderWithStore 每用例新实例，无需复位
+// transient 段经 context 触碰所在 Provider 的 store；renderWithStore 每用例新实例，无需复位
 afterEach(cleanup);
 
 describe('NumberInput', () => {
@@ -54,41 +54,16 @@ describe('NumberInput', () => {
     fireEvent.blur(input);
     expect(onValue).toHaveBeenCalledWith(42);
   });
-});
 
-describe('ColorInput', () => {
-  it('非法值回落 #ffffff', () => {
-    const { container } = renderWithStore(<ColorInput value="not-a-color" onValue={() => {}} />);
-    const input = container.querySelector<HTMLInputElement>('input[type="color"]')!;
-    expect(input.value).toBe('#ffffff');
-  });
-
-  it('合法 hex 原样透传，onChange 触发 onValue', () => {
-    const onValue = vi.fn();
-    const { container } = renderWithStore(<ColorInput value="#ff0000" onValue={onValue} />);
-    const input = container.querySelector<HTMLInputElement>('input[type="color"]')!;
-    expect(input.value).toBe('#ff0000');
-    fireEvent.change(input, { target: { value: '#00ff00' } });
-    expect(onValue).toHaveBeenCalledWith('#00ff00');
-  });
-});
-
-describe('SelectRow', () => {
-  it('切换选项触发 onValue（新值）', () => {
-    const onValue = vi.fn();
-    renderWithStore(
-      <SelectRow
-        value="a"
-        options={[
-          { value: 'a', label: '甲' },
-          { value: 'b', label: '乙' },
-        ]}
-        onValue={onValue}
-      />,
-    );
-    const select = screen.getByRole('combobox') as HTMLSelectElement;
-    expect(select.value).toBe('a');
-    fireEvent.change(select, { target: { value: 'b' } });
-    expect(onValue).toHaveBeenCalledWith('b');
+  it('共享输入样式：control 底/描边/固定高/focus-visible 环 token 类齐备', () => {
+    renderWithStore(<NumberInput value={1} onValue={() => {}} />);
+    const cls = screen.getByRole('textbox').className;
+    expect(cls).toContain('bg-[var(--control-bg)]');
+    expect(cls).toContain('border-[var(--input-border)]');
+    expect(cls).toContain('h-[var(--control-h)]');
+    expect(cls).toContain('rounded-[var(--radius-s)]');
+    expect(cls).toContain('hover:border-[var(--input-border-hover)]');
+    expect(cls).toContain('focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]');
+    expect(cls).toContain('outline-none');
   });
 });
