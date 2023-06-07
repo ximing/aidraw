@@ -78,6 +78,7 @@ export function CommandPalette() {
     <div
       data-testid="command-palette-backdrop"
       className="fixed inset-0 z-50"
+      style={{ background: 'var(--backdrop)' }}
       onPointerDown={close}
     >
       {/* 定位（含 -translate-x-1/2）放外层包裹：menu-pop 动画期间 transform 会覆盖位移 */}
@@ -114,9 +115,12 @@ export function CommandPalette() {
                 onPointerDown={(e) => e.preventDefault()}
                 onPointerEnter={() => setActive(i)}
                 onClick={() => runCommand(c)}
-                // 列表项视觉与 primitives/MenuItem 对齐：h-7、px-3、hover/active 同走 --hover-bg
+                // 列表项视觉与 primitives/MenuItem 对齐：h-7、px-3；
+                // 键盘选中 = --accent-muted 底 + --accent 文字（v0.6 M4，与 hover --hover-bg 区分）
                 className={`flex h-7 w-full cursor-pointer items-center px-3 text-left text-xs transition-colors duration-100 disabled:cursor-default disabled:opacity-40${
-                  i === activeIndex ? ' bg-[var(--hover-bg)]' : ' bg-transparent'
+                  i === activeIndex
+                    ? ' bg-[var(--accent-muted)] text-[var(--accent)]'
+                    : ' bg-transparent'
                 }`}
               >
                 {c.title}

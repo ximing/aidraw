@@ -25,6 +25,7 @@ interface PanSession {
  */
 export function Minimap() {
   const open = useEditorStore((s) => s.minimapOpen);
+  const setMinimapOpen = useEditorStore((s) => s.setMinimapOpen);
   const nodes = useEditorStore((s) => currentPage(s.state).nodes);
   const viewport = useEditorStore((s) => s.viewport);
   const setViewport = useEditorStore((s) => s.setViewport);
@@ -71,9 +72,21 @@ export function Minimap() {
         background: 'var(--panel-bg)',
         border: '1px solid var(--panel-border)',
         borderRadius: 'var(--radius-m)',
+        boxShadow: 'var(--shadow-2)',
         zIndex: 10,
       }}
     >
+      {/* 右上角关闭（v0.6 M4）：16×16 小按钮，等效底栏导航图 toggle 关 */}
+      <button
+        type="button"
+        data-testid="minimap-close"
+        aria-label="关闭导航图"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => setMinimapOpen(false)}
+        className="absolute top-1 right-1 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-[var(--radius-s)] border border-[var(--panel-border)] bg-[var(--panel-bg)] text-[10px] leading-none text-[var(--text)] opacity-60 transition-opacity duration-100 outline-none hover:opacity-100 focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]"
+      >
+        ×
+      </button>
       <svg
         width={W}
         height={H}

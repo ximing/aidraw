@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { buildMenu, doDelete, doLock, normalizeMenuTarget } from './contextMenuModel';
+import { buildMenu, doDelete, doLock, isSeparator, normalizeMenuTarget, type MenuEntry, type MenuItem } from './contextMenuModel';
 import { createEditorStore, type EditorStoreApi } from '../store/editorStore';
 import { createNode } from '../core/model/factories';
 import { currentPage } from '../core/state/initial';
@@ -8,6 +8,16 @@ let api: EditorStoreApi;
 beforeEach(() => {
   api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
 });
+
+/** 顶层条目 id 序列（separator 记为 '|'，便于断言分组位置） */
+function topIds(items: MenuEntry[]): string[] {
+  return items.map((e) => (isSeparator(e) ? '|' : e.id));
+}
+
+/** 仅普通项（滤掉 separator） */
+function menuItems(items: MenuEntry[]): MenuItem[] {
+  return items.filter((e): e is MenuItem => !isSeparator(e));
+}
 
 describe('normalizeMenuTarget', () => {
   it('右键锚点 → 所属节点的节点菜单', () => {
@@ -36,45 +46,68 @@ describe('normalizeMenuTarget', () => {
 
 describe('buildMenu', () => {
   it('节点菜单含层级与组合项', () => {
-    const items = buildMenu(api, { kind: 'node', canPaste: true, isGrouped: true, multiCount: 2 });
+    const items = menuItems(buildMenu(api, { kind: 'node', canPaste: true, isGrouped: true, multiCount: 2 }));
     const ids = items.map((i) => i.id);
     expect(ids).toEqual(expect.arrayContaining(['copy', 'paste', 'delete', 'ungroup', 'zorder', 'align']));
   });
   it('未组合不显示取消组合', () => {
-    expect(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }).map((i) => i.id)).not.toContain('ungroup');
+    expect(topIds(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }))).not.toContain('ungroup');
   });
   it('边菜单含线型子菜单', () => {
-    const z = buildMenu(api, { kind: 'edge', canPaste: false, isGrouped: false, multiCount: 0 });
+    const z = menuItems(buildMenu(api, { kind: 'edge', canPaste: false, isGrouped: false, multiCount: 0 }));
     expect(z.find((i) => i.id === 'lineStyle')?.children?.length).toBe(3);
   });
   it('无剪贴板时粘贴禁用', () => {
-    const items = buildMenu(api, { kind: 'canvas', canPaste: false, isGrouped: false, multiCount: 0 });
+    const items = menuItems(buildMenu(api, { kind: 'canvas', canPaste: false, isGrouped: false, multiCount: 0 }));
     expect(items.find((i) => i.id === 'paste')?.disabled).toBe(true);
-    expect(buildMenu(api, { kind: 'canvas', canPaste: true, isGrouped: false, multiCount: 0 })
+    expect(menuItems(buildMenu(api, { kind: 'canvas', canPaste: true, isGrouped: false, multiCount: 0 }))
       .find((i) => i.id === 'paste')?.disabled).toBeFalsy();
   });
   it('层级子菜单含四项', () => {
-    const items = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 });
+    const items = menuItems(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }));
     const z = items.find((i) => i.id === 'zorder');
     expect(z?.children?.map((c) => c.id)).toEqual(['front', 'forward', 'backward', 'back']);
     expect(z?.children?.map((c) => c.label)).toEqual(['置顶', '上移一层', '下移一层', '置底']);
   });
   it('单选不显示组合与对齐', () => {
-    const ids = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }).map((i) => i.id);
+    const ids = topIds(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }));
     expect(ids).not.toContain('group');
     expect(ids).not.toContain('align');
   });
-  it('画布菜单含粘贴与全选', () => {
-    const ids = buildMenu(api, { kind: 'canvas', canPaste: true, isGrouped: false, multiCount: 0 }).map((i) => i.id);
+  it('画布菜单含粘贴与全选（无分隔线）', () => {
+    const ids = topIds(buildMenu(api, { kind: 'canvas', canPaste: true, isGrouped: false, multiCount: 0 }));
     expect(ids).toEqual(['paste', 'selectAll']);
   });
   it('分布项在选中 <3 节点时禁用，>=3 可用', () => {
-    const dist2 = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 2 })
+    const dist2 = menuItems(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 2 }))
       .find((i) => i.id === 'align')?.children?.filter((c) => c.id.startsWith('distribute-'));
     expect(dist2?.map((c) => c.disabled)).toEqual([true, true]);
-    const dist3 = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 3 })
+    const dist3 = menuItems(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 3 }))
       .find((i) => i.id === 'align')?.children?.filter((c) => c.id.startsWith('distribute-'));
     expect(dist3?.map((c) => c.disabled ?? false)).toEqual([false, false]);
+  });
+});
+
+describe('buildMenu 分隔线（v0.6 M4）', () => {
+  it('节点菜单：复制/粘贴 | 组织项 | 锁定 | 删除', () => {
+    const s = api.getState();
+    s.dispatch({
+      steps: [
+        { kind: 'insertNode', pageId: s.state.meta.currentPageId, node: createNode('rect', 0, 0, 'n1') },
+        { kind: 'setSelection', selection: { nodeIds: ['n1'], edgeIds: [] } },
+      ],
+      addToHistory: false,
+    });
+    const ids = topIds(buildMenu(api, { kind: 'node', canPaste: true, isGrouped: false, multiCount: 1 }));
+    expect(ids).toEqual(['copy', 'paste', '|', 'zorder', '|', 'lock', '|', 'delete']);
+  });
+  it('边菜单：线型组与删除之间一条分隔线', () => {
+    const ids = topIds(buildMenu(api, { kind: 'edge', canPaste: false, isGrouped: false, multiCount: 0 }));
+    expect(ids).toEqual(['addLabel', 'lineStyle', '|', 'delete']);
+  });
+  it('多选节点菜单：组织组（组合/层级/对齐）不内插分隔线', () => {
+    const ids = topIds(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 2 }));
+    expect(ids).toEqual(['copy', 'paste', '|', 'group', 'zorder', 'align', '|', 'delete']);
   });
 });
 
@@ -98,12 +131,12 @@ describe('锁定/解锁菜单与动作', () => {
 
   it('选区含未锁节点显示「锁定」，含已锁节点显示「解锁」', () => {
     insertAndSelect([{ id: 'n1' }]);
-    let ids = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }).map((i) => i.id);
+    let ids = topIds(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }));
     expect(ids).toContain('lock');
     expect(ids).not.toContain('unlock');
 
     insertAndSelect([{ id: 'n1', locked: true }]);
-    ids = buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }).map((i) => i.id);
+    ids = topIds(buildMenu(api, { kind: 'node', canPaste: false, isGrouped: false, multiCount: 1 }));
     expect(ids).not.toContain('lock');
     expect(ids).toContain('unlock');
   });

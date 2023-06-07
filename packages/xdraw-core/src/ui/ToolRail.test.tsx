@@ -38,6 +38,19 @@ describe('ToolRail', () => {
     expect(screen.getByTestId('rail-brush')).not.toBeNull();
   });
 
+  it('语义分组：[选择/连线/抓手] | [文本/图片] | [格式刷]，组间各一条分隔线', () => {
+    renderWithStore(<ToolRail />);
+    const rail = screen.getByTestId('tool-rail');
+    const seps = rail.querySelectorAll('[data-rail-separator]');
+    expect(seps.length).toBe(2);
+    // 分隔线位置：hand 之后、image 之后（ToolTip 触发 span 包裹按钮，比对按钮父节点）
+    const parentOf = (testid: string) => screen.getByTestId(testid).parentElement!;
+    expect(seps[0]!.previousElementSibling).toBe(parentOf('rail-hand'));
+    expect(seps[0]!.nextElementSibling).toBe(parentOf('rail-text'));
+    expect(seps[1]!.previousElementSibling).toBe(parentOf('rail-image'));
+    expect(seps[1]!.nextElementSibling).toBe(parentOf('rail-brush'));
+  });
+
   it('连线按钮：点击进入 connector 模式（零历史），再点/点选择退出 idle', () => {
     const { store } = renderWithStore(<ToolRail />);
     const pastLen = store.getState().past.length;

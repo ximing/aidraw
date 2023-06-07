@@ -90,6 +90,7 @@ export function ShortcutHelp() {
     <div
       data-testid="shortcut-help-backdrop"
       className="fixed inset-0 z-50 flex items-center justify-center"
+      style={{ background: 'var(--backdrop)' }}
       onPointerDown={close}
     >
       <div

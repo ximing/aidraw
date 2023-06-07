@@ -53,6 +53,15 @@ describe('Minimap', () => {
     expect(screen.getByTestId('minimap-viewport')).not.toBeNull();
   });
 
+  it('容器带 --shadow-2；右上角 × 关闭（setMinimapOpen(false)）', () => {
+    const { store } = setup();
+    openMinimap(store);
+    const minimap = screen.getByTestId('minimap');
+    expect(minimap.style.boxShadow).toBe('var(--shadow-2)');
+    fireEvent.click(screen.getByTestId('minimap-close'));
+    expect(store.getState().minimapOpen).toBe(false);
+  });
+
   it('点击背景：视口居中到该点（zoom 不变）', () => {
     const { store } = setup();
     openMinimap(store);

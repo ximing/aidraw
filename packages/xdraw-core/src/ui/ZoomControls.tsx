@@ -4,12 +4,15 @@ import { getInstanceRoot } from '../editor/activeInstance';
 import { currentPage } from '../core/state/initial';
 import { nodeBBox, unionBBox, type BBox } from '../core/geometry/bbox';
 import { fitViewport, zoomAtPoint } from '../store/viewport';
+import { MenuSeparator } from './primitives/Menu';
+import { Tooltip } from './primitives/Tooltip';
 
 const ZOOM_STEP = 1.25;
 const PRESETS = [50, 100, 200, 400] as const;
 
+// focus-visible 环与 IconButton 同体系（--focus-ring 外发光，v0.6 M4）
 const btnClass =
-  'flex h-7 cursor-pointer items-center justify-center rounded-[var(--radius-m)] px-2 text-xs text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)]';
+  'flex h-7 cursor-pointer items-center justify-center rounded-[var(--radius-m)] px-2 text-xs text-[var(--text)] transition-colors duration-100 outline-none hover:bg-[var(--hover-bg)] focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]';
 const itemClass =
   'flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-xs whitespace-nowrap transition-colors duration-100 hover:bg-[var(--hover-bg)]';
 
@@ -77,21 +80,24 @@ export function ZoomControls() {
       className="flex items-center gap-0.5"
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <button type="button" data-testid="zoom-out" title="缩小" aria-label="缩小" onClick={() => zoomBy(1 / ZOOM_STEP)} className={btnClass}>
-        −
-      </button>
-      <div className="relative">
-        <button
-          type="button"
-          data-testid="zoom-menu"
-          title="缩放比例"
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((v) => !v)}
-          className={`${btnClass} w-14 tabular-nums`}
-        >
-          {Math.round(viewport.zoom * 100)}%
+      <Tooltip label="缩小">
+        <button type="button" data-testid="zoom-out" aria-label="缩小" onClick={() => zoomBy(1 / ZOOM_STEP)} className={btnClass}>
+          −
         </button>
+      </Tooltip>
+      <div className="relative">
+        <Tooltip label="缩放比例">
+          <button
+            type="button"
+            data-testid="zoom-menu"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+            className={`${btnClass} w-14 tabular-nums`}
+          >
+            {Math.round(viewport.zoom * 100)}%
+          </button>
+        </Tooltip>
         {menuOpen && (
           <div
             role="menu"
@@ -109,15 +115,18 @@ export function ZoomControls() {
                 {p}%
               </button>
             ))}
+            <MenuSeparator />
             <button type="button" data-testid="zoom-fit" onClick={fit} className={itemClass}>
               适应屏幕
             </button>
           </div>
         )}
       </div>
-      <button type="button" data-testid="zoom-in" title="放大" aria-label="放大" onClick={() => zoomBy(ZOOM_STEP)} className={btnClass}>
-        +
-      </button>
+      <Tooltip label="放大">
+        <button type="button" data-testid="zoom-in" aria-label="放大" onClick={() => zoomBy(ZOOM_STEP)} className={btnClass}>
+          +
+        </button>
+      </Tooltip>
     </div>
   );
 }

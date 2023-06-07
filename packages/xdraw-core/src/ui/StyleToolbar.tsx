@@ -1,5 +1,16 @@
-import { useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Italic,
+  type LucideIcon,
+} from 'lucide-react';
 import type { TextStylePatch } from '../core/model/textstyle';
+import { IconButton } from './primitives/IconButton';
+import { Tooltip } from './primitives/Tooltip';
+import { inputSurfaceClass } from './primitives/controls';
 
 export const FONT_SIZE_MIN = 12;
 export const FONT_SIZE_MAX = 72;
@@ -23,38 +34,29 @@ export interface StyleToolbarProps {
   onFontSizeCancel?: () => void;
 }
 
-const btnBase =
-  'flex h-6 w-6 cursor-pointer items-center justify-center rounded-[var(--radius-s)] text-xs select-none transition-colors duration-100 hover:bg-[var(--hover-bg)]';
-
+/** 24px 小档图标按钮（IconButton sm）：toggle 语义，active = --accent-muted + --accent */
 function ToolButton({
+  icon: Icon,
   label,
   active,
-  title,
+  testid,
   onClick,
-  style,
 }: {
+  icon: LucideIcon;
   label: string;
   active: boolean;
-  title: string;
+  testid: string;
   onClick: () => void;
-  style?: CSSProperties;
 }) {
   return (
-    <button
-      type="button"
-      title={title}
-      aria-pressed={active}
+    <IconButton
+      icon={<Icon size={14} />}
+      label={label}
+      testid={testid}
+      size="sm"
+      active={active}
       onClick={onClick}
-      className={btnBase}
-      style={{
-        ...style,
-        color: 'var(--text)',
-        background: active ? 'var(--hover-bg)' : 'transparent',
-        boxShadow: active ? 'inset 0 0 0 1px var(--accent)' : 'none',
-      }}
-    >
-      {label}
-    </button>
+    />
   );
 }
 
@@ -123,68 +125,71 @@ export function StyleToolbar({
       }}
     >
       <ToolButton
-        label="B"
-        title="加粗"
+        icon={Bold}
+        label="加粗"
+        testid="style-bold"
         active={uniform?.bold === true}
         onClick={() => onPatch({ bold: uniform?.bold === true ? undefined : true })}
-        style={{ fontWeight: 700 }}
       />
       <ToolButton
-        label="I"
-        title="斜体"
+        icon={Italic}
+        label="斜体"
+        testid="style-italic"
         active={uniform?.italic === true}
         onClick={() => onPatch({ italic: uniform?.italic === true ? undefined : true })}
-        style={{ fontStyle: 'italic' }}
       />
-      <input
-        data-testid="style-fontsize"
-        type="number"
-        min={FONT_SIZE_MIN}
-        max={FONT_SIZE_MAX}
-        title="字号（12-72）"
-        placeholder={String(fallbackFontSize)}
-        value={shownFontSize}
-        onChange={(e) => {
-          const v = e.target.value;
-          setFsDraft(v);
-          tryApplyFontSize(v); // 合法且非恒等值即时生效（乐观 dispatch），回显始终用草稿
-        }}
-        onFocus={() => onFontSizeFocus?.()}
-        onBlur={(e) => {
-          if (discardFs.current) {
-            discardFs.current = false;
-            return;
-          }
-          commitFontSize(e.target.value);
-        }}
-        onKeyDown={(e) => {
-          e.stopPropagation(); // 避免触发全局快捷键（M6）
-          if (e.key === 'Enter') {
-            commitFontSize(e.currentTarget.value);
-            e.currentTarget.blur();
-          } else if (e.key === 'Escape') {
-            // 完整取消：回滚聚焦期间的乐观提交 + 丢弃草稿（不提交）+ 退出输入框
-            onFontSizeCancel?.();
-            discardFs.current = true;
-            setFsDraft(null);
-            e.currentTarget.blur();
-          }
-        }}
-        className="h-6 w-12 rounded-[var(--radius-s)] px-1 text-xs outline-none"
-        style={{ background: 'transparent', color: 'var(--text)' }}
-      />
+      <Tooltip label="字号（12-72）">
+        <input
+          data-testid="style-fontsize"
+          type="number"
+          min={FONT_SIZE_MIN}
+          max={FONT_SIZE_MAX}
+          placeholder={String(fallbackFontSize)}
+          value={shownFontSize}
+          onChange={(e) => {
+            const v = e.target.value;
+            setFsDraft(v);
+            tryApplyFontSize(v); // 合法且非恒等值即时生效（乐观 dispatch），回显始终用草稿
+          }}
+          onFocus={() => onFontSizeFocus?.()}
+          onBlur={(e) => {
+            if (discardFs.current) {
+              discardFs.current = false;
+              return;
+            }
+            commitFontSize(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            e.stopPropagation(); // 避免触发全局快捷键（M6）
+            if (e.key === 'Enter') {
+              commitFontSize(e.currentTarget.value);
+              e.currentTarget.blur();
+            } else if (e.key === 'Escape') {
+              // 完整取消：回滚聚焦期间的乐观提交 + 丢弃草稿（不提交）+ 退出输入框
+              onFontSizeCancel?.();
+              discardFs.current = true;
+              setFsDraft(null);
+              e.currentTarget.blur();
+            }
+          }}
+          // M2 共享输入表面；24px 高/48px 宽与 sm 档按钮对齐（w-full 由行内 width 覆盖）
+          className={`${inputSurfaceClass} h-6 px-1`}
+          style={{ width: 48 }}
+        />
+      </Tooltip>
       <span className="mx-0.5 h-4 w-px" style={{ background: 'var(--panel-border)' }} />
       {(
         [
-          ['left', '左', '左对齐'],
-          ['center', '中', '居中对齐'],
-          ['right', '右', '右对齐'],
+          ['left', AlignLeft, '左对齐'],
+          ['center', AlignCenter, '居中对齐'],
+          ['right', AlignRight, '右对齐'],
         ] as const
-      ).map(([mode, label, title]) => (
+      ).map(([mode, icon, label]) => (
         <ToolButton
           key={mode}
+          icon={icon}
           label={label}
-          title={title}
+          testid={`style-align-${mode}`}
           active={textAlign === mode}
           onClick={() => onAlign(mode)}
         />

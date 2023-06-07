@@ -86,4 +86,12 @@ describe('SelectionOverlay resize handle 与锚点层叠', () => {
     renderOverlay();
     expect(container.querySelector('[data-testid="lock-badge"]')).toBeNull();
   });
+
+  it('全部手柄挂 xdraw-handle 类（index.css：hover 放大 1.25x，fill-box 原点与 zoom 解耦）', () => {
+    renderOverlay();
+    const handles = container.querySelectorAll('[data-handle]');
+    expect(handles.length).toBe(8);
+    handles.forEach((h) => expect(h.getAttribute('class')).toContain('xdraw-handle'));
+    expect(container.querySelector('[data-rotate-handle]')!.getAttribute('class')).toContain('xdraw-handle');
+  });
 });

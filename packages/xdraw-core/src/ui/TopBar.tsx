@@ -6,6 +6,7 @@ import { insertImageFile } from '../canvas/insertImage';
 import { exportJSONFile, exportPNGFile, exportSVGFile } from './commands';
 import { IconButton } from './primitives/IconButton';
 import { Menu } from './primitives/Menu';
+import { Tooltip } from './primitives/Tooltip';
 import type { MenuItem } from './contextMenuModel';
 
 /**
@@ -57,16 +58,17 @@ export function TopBar() {
     >
       {/* 文档名按钮 = 文档列表入口；宿主未接 onOpenDocuments 时不渲染 */}
       {onOpenDocuments && (
-        <button
-          type="button"
-          data-testid="doc-name-button"
-          title="文档列表 (Cmd+O)"
-          onClick={onOpenDocuments}
-          className="flex h-7 max-w-40 items-center gap-1.5 overflow-hidden rounded-[var(--radius-m)] px-2 text-xs font-medium whitespace-nowrap hover:bg-[var(--hover-bg)]"
-        >
-          <FileText size={14} className="shrink-0" />
-          <span className="overflow-hidden text-ellipsis">{docName}</span>
-        </button>
+        <Tooltip label="文档列表 (Cmd+O)">
+          <button
+            type="button"
+            data-testid="doc-name-button"
+            onClick={onOpenDocuments}
+            className="flex h-7 max-w-40 items-center gap-1.5 overflow-hidden rounded-[var(--radius-m)] px-2 text-xs font-medium whitespace-nowrap transition-colors duration-[var(--anim-fast)] outline-none hover:bg-[var(--hover-bg)] focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]"
+          >
+            <FileText size={14} className="shrink-0" />
+            <span className="overflow-hidden text-ellipsis">{docName}</span>
+          </button>
+        </Tooltip>
       )}
       <div className="min-w-0 flex-1" />
       <div className="flex items-center gap-1">

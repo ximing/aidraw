@@ -19,13 +19,26 @@ import type { Edge, ShapeNode } from '../core/model/types';
 
 /**
  * 左侧 40px 工具条（--sidebar-bg 深色，两主题一致）。
- * 五个按钮全部映射既有路径，零新状态机：
+ * 按钮按语义分组、组间 1px 分隔线（v0.6 M4）：[选择/连线/抓手] | [文本/图片] | [格式刷]。
+ * 全部映射既有路径，零新状态机：
  * - 选择：setTool(idle) 兜底复位（连带退出抓手）
  * - 抓手：切换 spaceDown（等效按住 Space；再点/Esc/选其他工具退出）
  * - 文本：commands 的 insert:text 同效（画布中心插文本节点）
  * - 图片：隐藏 file input → insertImageFile（与 TopBar 同效）
  * - 格式刷：与 TopBar 同一逻辑（单选吸取 stylePick，再点取消）
  */
+/** 语义分组分隔线（v0.6 M4，参照 Figma 工具栏节奏）：20px 宽 1px 线，上下各留 2px */
+function RailSeparator() {
+  return (
+    <div
+      role="separator"
+      data-rail-separator
+      className="my-0.5 h-px w-5"
+      style={{ background: 'var(--sidebar-border)' }}
+    />
+  );
+}
+
 export interface ToolRailProps {
   /** 形状库整体折叠态（App 持有）；底部 chevron 切换 */
   libraryCollapsed?: boolean;
@@ -95,6 +108,7 @@ export function ToolRail({ libraryCollapsed = false, onToggleLibrary }: ToolRail
         active={spaceDown}
         onClick={() => setSpaceDown(!spaceDown)}
       />
+      <RailSeparator />
       <IconButton
         icon={<Type size={16} />}
         label="文本"
@@ -115,6 +129,7 @@ export function ToolRail({ libraryCollapsed = false, onToggleLibrary }: ToolRail
           imageRef.current?.click();
         }}
       />
+      <RailSeparator />
       <IconButton
         icon={<Paintbrush size={16} />}
         label="格式刷"

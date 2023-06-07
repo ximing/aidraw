@@ -6,6 +6,7 @@ import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
 import '../core/shapes/flow';
 import { ShapeGlyph } from '../canvas/ShapeGlyph';
 import { SectionTitle } from './primitives/Panel';
+import { Tooltip } from './primitives/Tooltip';
 
 const EXPANDED_WIDTH = 240;
 
@@ -39,19 +40,21 @@ function ListItem({ def }: { def: ShapeDef }) {
   );
 }
 
-/** 流程图组：仅 icon 的网格项，label 走 title tooltip */
+/** 流程图组：仅 icon 的网格项，label 走 Tooltip（v0.6 M4 自原生 title 迁移） */
 function IconItem({ def }: { def: ShapeDef }) {
   return (
-    <div
-      data-shape-type={def.type}
-      draggable
-      title={def.label}
-      onDragStart={(e) => handleDragStart(e, def.type)}
-      className="flex cursor-grab items-center justify-center rounded-[var(--radius-l)] p-1.5 transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
-      style={{ border: '1px solid var(--sidebar-border)' }}
-    >
-      <ShapeThumb def={def} />
-    </div>
+    // Tooltip 触发器是 inline-flex span，网格单元内须 w-full 撑满保持布局不变
+    <Tooltip label={def.label}>
+      <div
+        data-shape-type={def.type}
+        draggable
+        onDragStart={(e) => handleDragStart(e, def.type)}
+        className="flex w-full cursor-grab items-center justify-center rounded-[var(--radius-l)] p-1.5 transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
+        style={{ border: '1px solid var(--sidebar-border)' }}
+      >
+        <ShapeThumb def={def} />
+      </div>
+    </Tooltip>
   );
 }
 

@@ -15,13 +15,14 @@ export interface IconButtonProps {
   haspopup?: 'menu' | 'dialog' | 'true';
   /** 配合 haspopup：透传 aria-expanded（不传则不输出） */
   expanded?: boolean;
-  size?: 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg';
   testid?: string;
   title?: string;
   tooltipSide?: TooltipSide;
 }
 
-const SIZE_CLASS: Record<'md' | 'lg', string> = {
+const SIZE_CLASS: Record<'sm' | 'md' | 'lg', string> = {
+  sm: 'w-6 h-6', // 24×24（紧凑工具条，如 StyleToolbar）
   md: 'w-7 h-7', // 28×28
   lg: 'w-8 h-8', // 32×32
 };

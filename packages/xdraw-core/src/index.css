@@ -126,3 +126,16 @@
     transform: translateX(0);
   }
 }
+
+/* 选区手柄 hover 反馈（v0.6 M4）：放大 1.25x，100ms 过渡。
+   transform-box: fill-box + origin center = 绕手柄自身中心缩放，
+   与几何尺寸（已除 zoom 的世界单位）解耦，任意缩放级别下视觉一致；
+   纯视觉 transform，不改命中几何（手柄与锚点层叠约束不回归）。 */
+.xdraw-root .xdraw-handle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 100ms ease;
+}
+.xdraw-root .xdraw-handle:hover {
+  transform: scale(1.25);
+}

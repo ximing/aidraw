@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditorStore, useEditorStoreApi } from '../editor/context';
 import type { Page } from '../core/model/types';
 import { dispatchNewPage } from './commands';
+import { Tooltip } from './primitives/Tooltip';
 
 /** 底部多页面标签栏：点击切换 / 双击重命名 / 「+」新建 / hover × 删除（最后一页禁用） */
 export function PageTabs() {
@@ -58,15 +59,16 @@ export function PageTabs() {
           onDelete={() => deletePage(page.id)}
         />
       ))}
-      <button
-        type="button"
-        data-testid="page-add"
-        title="新建页面"
-        onClick={addPage}
-        className="my-1 rounded-lg border border-[var(--panel-border)] bg-transparent px-2 text-sm text-[var(--text)] hover:bg-[var(--hover-bg)]"
-      >
-        +
-      </button>
+      <Tooltip label="新建页面">
+        <button
+          type="button"
+          data-testid="page-add"
+          onClick={addPage}
+          className="my-1 rounded-lg border border-[var(--panel-border)] bg-transparent px-2 text-sm text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)]"
+        >
+          +
+        </button>
+      </Tooltip>
     </div>
   );
 }
@@ -88,43 +90,44 @@ function PageTab({ page, active, canDelete, renaming, onSwitch, onStartRename, o
     return <RenameInput page={page} onCommit={onCommitRename} />;
   }
   return (
-    <div
-      data-testid={`page-tab-${page.id}`}
-      data-page-id={page.id}
-      role="tab"
-      aria-selected={active}
-      title={page.name}
-      onClick={onSwitch}
-      onDoubleClick={onStartRename}
-      className={`group relative my-1 flex cursor-pointer items-center gap-1 rounded-lg px-3 text-xs select-none${
-        active ? ' bg-[var(--canvas-bg)]' : ' bg-transparent hover:bg-[var(--hover-bg)]'
-      }`}
-      style={{
-        color: 'var(--text)',
-        border: '1px solid var(--panel-border)',
-        borderColor: active ? 'var(--accent)' : 'var(--panel-border)',
-        maxWidth: 160,
-      }}
-    >
-      <span className="overflow-hidden text-ellipsis whitespace-nowrap">{page.name}</span>
-      {canDelete && (
-        <button
-          type="button"
-          data-testid={`page-delete-${page.id}`}
-          title="删除页面"
-          aria-label={`删除 ${page.name}`}
-          onClick={(e) => {
-            e.stopPropagation(); // 不触发切换
-            onDelete();
-          }}
-          onDoubleClick={(e) => e.stopPropagation()}
-          className="invisible rounded px-0.5 leading-none group-hover:visible"
-          style={{ background: 'transparent', color: 'var(--text)' }}
-        >
-          ×
-        </button>
-      )}
-    </div>
+    // 整名 tooltip：名称截断（max-w 160 + ellipsis）时仍可读全名
+    <Tooltip label={page.name}>
+      <div
+        data-testid={`page-tab-${page.id}`}
+        data-page-id={page.id}
+        role="tab"
+        aria-selected={active}
+        onClick={onSwitch}
+        onDoubleClick={onStartRename}
+        className={`group relative my-1 flex cursor-pointer items-center gap-1 rounded-lg px-3 text-xs select-none${
+          active ? ' bg-[var(--canvas-bg)]' : ' bg-transparent hover:bg-[var(--hover-bg)]'
+        }`}
+        style={{
+          color: 'var(--text)',
+          border: '1px solid var(--panel-border)',
+          borderColor: active ? 'var(--accent)' : 'var(--panel-border)',
+          maxWidth: 160,
+        }}
+      >
+        <span className="overflow-hidden text-ellipsis whitespace-nowrap">{page.name}</span>
+        {canDelete && (
+          <button
+            type="button"
+            data-testid={`page-delete-${page.id}`}
+            aria-label={`删除 ${page.name}`}
+            onClick={(e) => {
+              e.stopPropagation(); // 不触发切换
+              onDelete();
+            }}
+            onDoubleClick={(e) => e.stopPropagation()}
+            // 16×16 命中区 + hover 背景 + 过渡（v0.6 M4）；背景走 class，行内 background 会压 hover 态
+            className="invisible flex h-4 w-4 items-center justify-center rounded-[var(--radius-s)] bg-transparent leading-none text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)] group-hover:visible"
+          >
+            ×
+          </button>
+        )}
+      </div>
+    </Tooltip>
   );
 }
 

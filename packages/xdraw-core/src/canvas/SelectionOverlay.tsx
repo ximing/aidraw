@@ -85,6 +85,7 @@ export function SelectionOverlay() {
           />
           <circle
             data-rotate-handle
+            className="xdraw-handle"
             cx={box.x + box.width / 2}
             cy={box.y - 24 / zoom}
             r={5 / zoom}
@@ -101,6 +102,7 @@ export function SelectionOverlay() {
           <rect
             key={pos}
             data-handle={pos}
+            className="xdraw-handle"
             x={c.x - hs / 2}
             y={c.y - hs / 2}
             width={hs}

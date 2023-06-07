@@ -22,6 +22,20 @@ export interface MenuItem {
   action?: () => void;
 }
 
+/** 分组分隔线项（v0.6 M4）：渲染为 MenuSeparator，不参与键盘高亮/选择 */
+export interface MenuSeparatorEntry {
+  kind: 'separator';
+}
+
+/** 菜单条目：普通项或分隔线 */
+export type MenuEntry = MenuItem | MenuSeparatorEntry;
+
+export function isSeparator(entry: MenuEntry): entry is MenuSeparatorEntry {
+  return 'kind' in entry && entry.kind === 'separator';
+}
+
+const SEP: MenuSeparatorEntry = { kind: 'separator' };
+
 export interface MenuBuildContext {
   kind: 'node' | 'edge' | 'canvas';
   canPaste: boolean;
@@ -209,8 +223,9 @@ const LINE_STYLE_ITEMS: { value: LineStyle; label: string }[] = [
   { value: 'curved', label: '曲线' },
 ];
 
-/** 菜单结构纯函数：按命中类型与选区状态生成菜单项；动作在点击时执行 */
-export function buildMenu(api: EditorStoreApi, ctx: MenuBuildContext): MenuItem[] {
+/** 菜单结构纯函数：按命中类型与选区状态生成菜单项；动作在点击时执行。
+ *  语义边界插分隔线（v0.6 M4）：剪贴板 | 组织（组合/层级/对齐）| 锁定 | 删除 */
+export function buildMenu(api: EditorStoreApi, ctx: MenuBuildContext): MenuEntry[] {
   const paste: MenuItem = { id: 'paste', label: '粘贴', disabled: !ctx.canPaste, action: () => doPaste(api) };
   const del: MenuItem = { id: 'delete', label: '删除', danger: true, action: () => doDelete(api) };
 
@@ -230,12 +245,13 @@ export function buildMenu(api: EditorStoreApi, ctx: MenuBuildContext): MenuItem[
           action: () => doSetLineStyle(api, o.value),
         })),
       },
+      SEP,
       del,
     ];
   }
 
   // node
-  const items: MenuItem[] = [{ id: 'copy', label: '复制', action: () => doCopy(api) }, paste];
+  const items: MenuEntry[] = [{ id: 'copy', label: '复制', action: () => doCopy(api) }, paste, SEP];
   if (ctx.multiCount >= 2) items.push({ id: 'group', label: '组合', action: () => doGroup(api) });
   if (ctx.isGrouped) items.push({ id: 'ungroup', label: '取消组合', action: () => doUngroup(api) });
   items.push({
@@ -265,9 +281,11 @@ export function buildMenu(api: EditorStoreApi, ctx: MenuBuildContext): MenuItem[
     const selected = store.state.selection.nodeIds
       .map((id) => page.nodes[id])
       .filter((n): n is ShapeNode => n !== undefined);
-    if (selected.some((n) => !n.locked)) items.push({ id: 'lock', label: '锁定', action: () => doLock(api, true) });
-    if (selected.some((n) => n.locked)) items.push({ id: 'unlock', label: '解锁', action: () => doLock(api, false) });
+    const lockItems: MenuEntry[] = [];
+    if (selected.some((n) => !n.locked)) lockItems.push({ id: 'lock', label: '锁定', action: () => doLock(api, true) });
+    if (selected.some((n) => n.locked)) lockItems.push({ id: 'unlock', label: '解锁', action: () => doLock(api, false) });
+    if (lockItems.length > 0) items.push(SEP, ...lockItems);
   }
-  items.push(del);
+  items.push(SEP, del);
   return items;
 }

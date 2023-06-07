@@ -2,7 +2,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { Menu, MenuSeparator } from './Menu';
-import type { MenuItem } from '../contextMenuModel';
+import type { MenuEntry, MenuItem } from '../contextMenuModel';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -14,7 +14,7 @@ const BASE_ITEMS: MenuItem[] = [
   { id: 'delete', label: '删除', danger: true },
 ];
 
-function renderMenu(items: MenuItem[] = BASE_ITEMS) {
+function renderMenu(items: MenuEntry[] = BASE_ITEMS) {
   const onSelect = vi.fn();
   const onClose = vi.fn();
   render(<Menu items={items} onSelect={onSelect} onClose={onClose} testid="menu" />);
@@ -114,5 +114,66 @@ describe('Menu', () => {
     const { onClose } = renderMenu();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('separator 条目渲染为 role=separator，不产生 menuitem', () => {
+    renderMenu([
+      { id: 'copy', label: '复制' },
+      { kind: 'separator' },
+      { id: 'delete', label: '删除' },
+    ]);
+    const menu = screen.getByTestId('menu');
+    expect(menu.querySelectorAll('[role="separator"]').length).toBe(1);
+    expect(menu.querySelectorAll('[role="menuitem"]').length).toBe(2);
+  });
+
+  it('↓ 从首项开始高亮（--accent-muted + data-highlighted），到底循环回首项', () => {
+    renderMenu();
+    const copy = screen.getByTestId('copy');
+    const del = screen.getByTestId('delete');
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(copy.dataset.highlighted).toBe('true');
+    expect(copy.className).toContain('bg-[var(--accent-muted)]');
+    // copy → delete（paste disabled 跳过）→ 回 copy
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(del.dataset.highlighted).toBe('true');
+    expect(copy.dataset.highlighted).toBeUndefined();
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(copy.dataset.highlighted).toBe('true');
+  });
+
+  it('↑ 从末项开始反向循环；disabled 与 separator 不参与', () => {
+    renderMenu([
+      { id: 'copy', label: '复制' },
+      { kind: 'separator' },
+      { id: 'paste', label: '粘贴', disabled: true },
+      { id: 'delete', label: '删除' },
+    ]);
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(screen.getByTestId('delete').dataset.highlighted).toBe('true');
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(screen.getByTestId('copy').dataset.highlighted).toBe('true');
+  });
+
+  it('Enter 触发高亮项（action + onSelect + onClose）', () => {
+    const action = vi.fn();
+    const { onSelect, onClose } = renderMenu([{ id: 'copy', label: '复制', action }]);
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith('copy');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Enter 落在子菜单父项上不触发、不关闭', () => {
+    const { onSelect, onClose } = renderMenu([
+      { id: 'zorder', label: '层级', children: [{ id: 'front', label: '置顶' }] },
+      { id: 'delete', label: '删除' },
+    ]);
+    fireEvent.keyDown(window, { key: 'ArrowDown' });
+    expect(screen.getByTestId('zorder').dataset.highlighted).toBe('true');
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

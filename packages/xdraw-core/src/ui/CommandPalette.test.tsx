@@ -36,16 +36,19 @@ function openPalette(): { store: EditorStoreApi } {
 afterEach(cleanup);
 
 describe('CommandPalette', () => {
-  it('打开后渲染 testid 全家桶；首项 active，项视觉与 Menu 对齐（h-7 + --hover-bg）', () => {
+  it('打开后渲染 testid 全家桶；首项 active（--accent-muted + --accent 文字），遮罩压暗', () => {
     openPalette();
-    expect(screen.getByTestId('command-palette-backdrop')).not.toBeNull();
+    const backdrop = screen.getByTestId('command-palette-backdrop');
+    expect(backdrop).not.toBeNull();
+    expect(backdrop.style.background).toBe('var(--backdrop)');
     expect(screen.getByTestId('command-palette')).not.toBeNull();
     expect(screen.getByTestId('command-palette-input')).not.toBeNull();
     const list = screen.getByTestId('command-palette-list');
     const active = list.querySelector('[data-active="true"]')!;
     expect(active).not.toBeNull();
     expect(active.className).toContain('h-7');
-    expect(active.className).toContain('bg-[var(--hover-bg)]');
+    expect(active.className).toContain('bg-[var(--accent-muted)]');
+    expect(active.className).toContain('text-[var(--accent)]');
   });
 
   it('真实指针序列（pointerdown→click）点命令：执行且面板关闭', () => {
