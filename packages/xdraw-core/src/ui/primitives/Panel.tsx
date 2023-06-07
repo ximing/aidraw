@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
  * 面板容器：与 PropertiesPanel 外壳同款 token（--panel-bg/--panel-border/--text）。
  * className 供调用方覆盖宽度/边框方向等。
  */
-export function Panel({ children, className }: { children: ReactNode; className?: string }) {
+export function Panel({ children, className, testid }: { children: ReactNode; className?: string; testid?: string }) {
   return (
     <aside
+      data-testid={testid}
       className={`flex h-full w-[260px] flex-col overflow-y-auto border-l${className ? ` ${className}` : ''}`}
       style={{ background: 'var(--panel-bg)', borderColor: 'var(--panel-border)', color: 'var(--text)' }}
     >

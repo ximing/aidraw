@@ -46,7 +46,7 @@ afterEach(() => {
   container.remove();
 });
 
-const xInput = () => container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+const xInput = () => container.querySelector<HTMLInputElement>('input[aria-label="X"]')!;
 const nodeX = () => store.getState().state.doc.pages[0].nodes['n1'].x;
 
 function typeAndBlur(input: HTMLInputElement, value: string) {
@@ -58,6 +58,12 @@ function typeAndBlur(input: HTMLInputElement, value: string) {
     input.blur();
   });
 }
+
+describe('PropertiesPanel 外壳', () => {
+  it('面板容器带 properties-panel 锚点', () => {
+    expect(container.querySelector('[data-testid="properties-panel"]')).not.toBeNull();
+  });
+});
 
 describe('PropertiesPanel NumberInput', () => {
   it('拒绝 Infinity / 1e999：不 dispatch，文档不产生非法值', () => {
@@ -100,9 +106,9 @@ describe('PropertiesPanel 边模式', () => {
 
   it('选中单条边 → 渲染边样式控件（无节点控件）', () => {
     expect(container.querySelector('select')).not.toBeNull();
-    expect(container.querySelector('input[data-edge-attr="dash"]')).not.toBeNull();
-    expect(container.querySelector('input[data-edge-attr="arrowStart"]')).not.toBeNull();
-    expect(container.querySelector('input[data-edge-attr="arrowEnd"]')).not.toBeNull();
+    expect(container.querySelector('input[data-testid="edge-dash"]')).not.toBeNull();
+    expect(container.querySelector('input[data-testid="edge-arrow-start"]')).not.toBeNull();
+    expect(container.querySelector('input[data-testid="edge-arrow-end"]')).not.toBeNull();
     expect(container.textContent).toContain('边样式');
     expect(container.textContent).not.toContain('字号');
   });
@@ -124,10 +130,10 @@ describe('PropertiesPanel 边模式', () => {
   });
 
   it('虚线/起点箭头 checkbox → updateEdge', () => {
-    const dash = container.querySelector<HTMLInputElement>('input[data-edge-attr="dash"]')!;
+    const dash = container.querySelector<HTMLInputElement>('input[data-testid="edge-dash"]')!;
     act(() => dash.click());
     expect(edge().dash).toBe(true);
-    const arrowStart = container.querySelector<HTMLInputElement>('input[data-edge-attr="arrowStart"]')!;
+    const arrowStart = container.querySelector<HTMLInputElement>('input[data-testid="edge-arrow-start"]')!;
     act(() => arrowStart.click());
     expect(edge().arrowStart).toBe(true);
   });
@@ -164,10 +170,10 @@ describe('PropertiesPanel image 节点', () => {
     expect(container.querySelector('input[type="color"]')).toBeNull();
     expect(container.textContent).not.toContain('填充');
     expect(container.textContent).not.toContain('描边');
-    // 位置尺寸/文字/角度 section 仍在
+    // 位置尺寸/文字 section 仍在，角度并入位置尺寸（前缀图标 + aria-label）
     expect(container.textContent).toContain('位置尺寸');
     expect(container.textContent).toContain('字号');
-    expect(container.textContent).toContain('角度');
+    expect(container.querySelector('input[aria-label="角度"]')).not.toBeNull();
     expect(container.querySelector('input[inputmode="decimal"]')).not.toBeNull();
   });
 });
@@ -197,30 +203,89 @@ describe('PropertiesPanel 文字增强控件', () => {
   const node = () => store.getState().state.doc.pages[0].nodes['n1'];
 
   it('行高 NumberInput → updateNode lineHeight（下限 0.5）', () => {
-    const inputs = container.querySelectorAll<HTMLInputElement>('input[inputmode="decimal"]');
-    // 顺序：位置x/位置y/宽/高/描边宽/字号/行高/角度
-    const lineHeightInput = inputs[6]!;
+    const lineHeightInput = container.querySelector<HTMLInputElement>('input[aria-label="行高"]')!;
     typeAndBlur(lineHeightInput, '2');
     expect(node().lineHeight).toBe(2);
     typeAndBlur(lineHeightInput, '0.1');
     expect(node().lineHeight).toBe(0.5);
   });
 
-  it('对齐/列表 SelectRow → updateNode textAlign/listType', () => {
-    const selects = container.querySelectorAll<HTMLSelectElement>('select');
-    expect(selects.length).toBeGreaterThanOrEqual(2);
-    const alignSel = selects[0]!;
-    const listSel = selects[1]!;
-    act(() => {
-      alignSel.value = 'left';
-      alignSel.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+  it('对齐 SegmentedControl → updateNode textAlign', () => {
+    const group = container.querySelector('[data-testid="text-align"]')!;
+    expect(group).not.toBeNull();
+    const leftBtn = group.querySelector<HTMLButtonElement>('button[aria-label="左对齐"]')!;
+    act(() => leftBtn.click());
     expect(node().textAlign).toBe('left');
+    expect(leftBtn.getAttribute('aria-pressed')).toBe('true');
+    const rightBtn = group.querySelector<HTMLButtonElement>('button[aria-label="右对齐"]')!;
+    act(() => rightBtn.click());
+    expect(node().textAlign).toBe('right');
+  });
+
+  it('列表 SelectRow → updateNode listType', () => {
+    // 节点模式下唯一 select（对齐已改 SegmentedControl）
+    const listSel = container.querySelector<HTMLSelectElement>('select')!;
+    expect(listSel).not.toBeNull();
     act(() => {
       listSel.value = 'bullet';
       listSel.dispatchEvent(new Event('change', { bubbles: true }));
     });
     expect(node().listType).toBe('bullet');
     expect(store.getState().past[store.getState().past.length - 1]!.label).toBe('修改属性');
+  });
+});
+
+describe('PropertiesPanel 多选对齐分布', () => {
+  function seedMultiSelection(count: 2 | 3): EditorState {
+    const page = createPage('P1', pid);
+    const a = createNode('rect', 10, 0, 'a');
+    const b = createNode('rect', 120, 30, 'b');
+    page.nodes = { a, b };
+    page.nodeOrder = ['a', 'b'];
+    const nodeIds = ['a', 'b'];
+    if (count === 3) {
+      const c = createNode('rect', 60, 80, 'c');
+      page.nodes[c.id] = c;
+      page.nodeOrder.push(c.id);
+      nodeIds.push(c.id);
+    }
+    return { doc: { version: DOC_VERSION, name: 'test', pages: [page] }, selection: { nodeIds, edgeIds: [] }, meta: { currentPageId: pid } };
+  }
+
+  const nodeById = (id: string) => store.getState().state.doc.pages[0].nodes[id]!;
+
+  it('3 节点：图标按钮渲染 + 左对齐单条 Transaction；分布可用', () => {
+    act(() => {
+      store.setState({ state: seedMultiSelection(3), past: [], future: [], transient: null });
+    });
+    expect(container.textContent).toContain('已选中 3 个对象');
+    // 6 对齐 + 2 分布图标按钮
+    for (const mode of ['left', 'centerX', 'right', 'top', 'centerY', 'bottom']) {
+      expect(container.querySelector(`[data-testid="align-${mode}"]`)).not.toBeNull();
+    }
+    const distH = container.querySelector<HTMLButtonElement>('[data-testid="distribute-h"]')!;
+    const distV = container.querySelector<HTMLButtonElement>('[data-testid="distribute-v"]')!;
+    expect(distH.disabled).toBe(false);
+    expect(distV.disabled).toBe(false);
+
+    act(() => container.querySelector<HTMLButtonElement>('[data-testid="align-left"]')!.click());
+    expect(nodeById('a').x).toBe(10);
+    expect(nodeById('b').x).toBe(10);
+    expect(nodeById('c').x).toBe(10);
+    expect(store.getState().past).toHaveLength(1);
+    act(() => store.getState().undo());
+    expect(nodeById('b').x).toBe(120);
+  });
+
+  it('2 节点：分布按钮禁用（<3），对齐可用', () => {
+    act(() => {
+      store.setState({ state: seedMultiSelection(2), past: [], future: [], transient: null });
+    });
+    expect(container.textContent).toContain('已选中 2 个对象');
+    expect(container.querySelector<HTMLButtonElement>('[data-testid="distribute-h"]')!.disabled).toBe(true);
+    expect(container.querySelector<HTMLButtonElement>('[data-testid="distribute-v"]')!.disabled).toBe(true);
+    act(() => container.querySelector<HTMLButtonElement>('[data-testid="align-top"]')!.click());
+    expect(nodeById('a').y).toBe(0);
+    expect(nodeById('b').y).toBe(0);
   });
 });

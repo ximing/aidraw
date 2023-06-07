@@ -1,9 +1,23 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent, type ReactNode } from 'react';
 import { useEditorStoreApi } from '../../../editor/context';
 import { inputClass } from './shared';
 
-/** 数字输入：草稿态编辑（blur/Enter 提交），非法值回滚；视觉走共享输入样式 */
-export function NumberInput({ value, onValue }: { value: number; onValue: (n: number) => void }) {
+/**
+ * 数字输入：草稿态编辑（blur/Enter 提交），非法值回滚；视觉走共享输入样式。
+ * prefix（M3 新增）：Figma 式轴标识（X/Y/W/H 小字母或图标），绝对定位在输入框内左侧，
+ * 此时输入左 padding 加大让位；ariaLabel 供无障碍与测试锚点。
+ */
+export function NumberInput({
+  value,
+  onValue,
+  prefix,
+  ariaLabel,
+}: {
+  value: number;
+  onValue: (n: number) => void;
+  prefix?: ReactNode;
+  ariaLabel?: string;
+}) {
   const api = useEditorStoreApi();
   const begin = () => api.getState().beginTransient('修改属性');
   const end = () => api.getState().endTransient();
@@ -26,10 +40,11 @@ export function NumberInput({ value, onValue }: { value: number; onValue: (n: nu
     end();
   };
 
-  return (
+  const input = (
     <input
       type="text"
       inputMode="decimal"
+      aria-label={ariaLabel}
       value={draft ?? String(value)}
       onPointerDown={() => begin()}
       onFocus={() => {
@@ -49,7 +64,20 @@ export function NumberInput({ value, onValue }: { value: number; onValue: (n: nu
           e.currentTarget.blur();
         }
       }}
-      className={inputClass}
+      className={prefix ? `${inputClass} pl-[18px]` : inputClass}
     />
+  );
+
+  if (!prefix) return input;
+  return (
+    <div className="relative min-w-0 flex-1">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 items-center text-[11px] text-[var(--text-secondary)]"
+      >
+        {prefix}
+      </span>
+      {input}
+    </div>
   );
 }
