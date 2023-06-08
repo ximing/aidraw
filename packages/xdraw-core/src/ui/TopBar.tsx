@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, FileText, Moon, Redo2, Sun, Undo2 } from 'lucide-react';
 import { useEditorConfig, useEditorStore, useEditorStoreApi, useEditorTheme } from '../editor/context';
 import { importJSON } from '../persistence/export';
@@ -8,6 +8,83 @@ import { IconButton } from './primitives/IconButton';
 import { Menu } from './primitives/Menu';
 import { Tooltip } from './primitives/Tooltip';
 import type { MenuItem } from './contextMenuModel';
+
+/**
+ * 顶栏中段的当前页名：11px --text-secondary 弱化展示；双击进入改名，
+ * 提交走与 PageTabs 相同的 renamePage step（空名/未修改不 dispatch，避免空历史）。
+ */
+function CurrentPageName() {
+  const pageName = useEditorStore((s) => {
+    const p = s.state.doc.pages.find((pg) => pg.id === s.state.meta.currentPageId);
+    return p?.name ?? '';
+  });
+  const pageId = useEditorStore((s) => s.state.meta.currentPageId);
+  const dispatch = useEditorStore((s) => s.dispatch);
+  const [draft, setDraft] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const doneRef = useRef(false);
+
+  useEffect(() => {
+    if (draft === null) return;
+    const el = inputRef.current;
+    if (el) {
+      el.focus();
+      el.select();
+    }
+  }, [draft]);
+
+  const commit = (value: string) => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    const trimmed = value.trim();
+    if (trimmed && trimmed !== pageName) {
+      dispatch({ steps: [{ kind: 'renamePage', pageId, name: trimmed }], label: '重命名页面' });
+    }
+    setDraft(null);
+  };
+
+  if (draft !== null) {
+    return (
+      <input
+        ref={inputRef}
+        data-testid="topbar-page-name-input"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => commit(draft)}
+        onKeyDown={(e) => {
+          e.stopPropagation(); // 避免触发全局快捷键
+          if (e.nativeEvent.isComposing) return; // CJK IME 组合中 Enter/Esc 归输入法
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit(draft);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            doneRef.current = true;
+            setDraft(null); // 取消：不提交
+          }
+        }}
+        className="w-32 rounded-[var(--radius-s)] bg-transparent px-1 text-center text-[11px]"
+        style={{ color: 'var(--text)', outline: '1px solid var(--accent)' }}
+      />
+    );
+  }
+
+  return (
+    <Tooltip label="双击重命名页面">
+      <span
+        data-testid="topbar-page-name"
+        onDoubleClick={() => {
+          doneRef.current = false;
+          setDraft(pageName);
+        }}
+        className="max-w-48 cursor-default truncate px-2 py-1 text-[11px]"
+        style={{ color: 'var(--text-secondary)' }}
+      >
+        {pageName}
+      </span>
+    </Tooltip>
+  );
+}
 
 /**
  * 顶部工具栏（36px，图标化）：
@@ -89,7 +166,9 @@ export function TopBar() {
           onClick={redo}
         />
       </div>
-      <div className="min-w-0 flex-1" />
+      <div className="flex min-w-0 flex-1 items-center justify-center">
+        <CurrentPageName />
+      </div>
       <IconButton
         icon={theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
         label={theme === 'dark' ? '切换为浅色主题' : '切换为暗色主题'}

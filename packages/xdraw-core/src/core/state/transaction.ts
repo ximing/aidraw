@@ -14,6 +14,7 @@ export type Step =
   | { kind: 'addPage'; page: Page }
   | { kind: 'deletePage'; pageId: string }                        // 禁止删最后一页；删当前页时切首页+清 selection
   | { kind: 'renamePage'; pageId: string; name: string }
+  | { kind: 'reorderPages'; pageId: string; toIndex: number }        // toIndex = 移除后数组的插入下标，自动钳位
   | { kind: 'setCurrentPage'; pageId: string }
   | { kind: 'reorderNodes'; pageId: string; ids: string[]; to: 'front' | 'back' | 'forward' | 'backward' }
   | { kind: 'renameDoc'; name: string }                               // 文档重命名（同步内存 doc.name）
@@ -86,6 +87,15 @@ function applyStep(draft: EditorState, step: Step): void {
       break;
     }
     case 'renamePage': { pageOf(draft, step.pageId).name = step.name; break; }
+    case 'reorderPages': {
+      const from = draft.doc.pages.findIndex((p) => p.id === step.pageId);
+      if (from < 0) break; // 未知页：no-op（不抛错，与 deletePage 风格一致）
+      const to = Math.max(0, Math.min(step.toIndex, draft.doc.pages.length - 1));
+      if (to === from) break; // 原位移动：零 patches，不进历史
+      const [page] = draft.doc.pages.splice(from, 1);
+      draft.doc.pages.splice(to, 0, page!);
+      break;
+    }
     case 'setCurrentPage': {
       draft.meta.currentPageId = step.pageId;
       draft.selection = { nodeIds: [], edgeIds: [] };

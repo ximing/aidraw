@@ -64,12 +64,22 @@ export function ZoomControls() {
     setMenuOpen(false);
   };
 
-  // 菜单打开时点击任意处关闭（% 按钮自身的 toggle 与之等效，不冲突）
+  // 菜单打开时点击任意处关闭（% 按钮自身的 toggle 与之等效，不冲突）；Esc 关闭（与 ContextMenu/CommandPalette 一致）
   useEffect(() => {
     if (!menuOpen) return;
     const close = () => setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      // 捕获阶段拦截：菜单打开时 Esc 只关菜单，不穿透到全局清空选区
+      e.stopPropagation();
+      close();
+    };
     window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [menuOpen]);
 
   return (

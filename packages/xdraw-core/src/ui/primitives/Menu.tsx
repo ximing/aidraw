@@ -141,6 +141,14 @@ export function MenuItem({ item, onSelect, onClose, trailing, highlighted = fals
       ].join(' ')}
     >
       <span>{item.label}</span>
+      {item.shortcut && (
+        <span
+          data-testid={`${item.id}-shortcut`}
+          className="ml-auto pl-4 text-[11px] text-[var(--text-secondary)]"
+        >
+          {item.shortcut}
+        </span>
+      )}
       {trailing}
     </button>
   );

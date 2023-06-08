@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { ShapeDef } from '../core/shapes/types';
 import { listShapes } from '../core/shapes/registry';
@@ -19,19 +19,28 @@ function ShapeThumb({ def }: { def: ShapeDef }) {
   );
 }
 
-function handleDragStart(e: React.DragEvent, type: string) {
-  e.dataTransfer.setData('application/x-aidraw-shape', type);
-  e.dataTransfer.effectAllowed = 'copy';
+/** 拖拽中的幽灵预览：跟随指针的半透明 32×24 缩略图（dragover 逐帧更新，dragend/drop 移除） */
+interface DragGhost {
+  def: ShapeDef;
+  x: number;
+  y: number;
+}
+
+interface ShapeItemProps {
+  def: ShapeDef;
+  /** 本项正被拖拽（grabbing 光标） */
+  dragging: boolean;
+  onDragStart: (e: React.DragEvent, def: ShapeDef) => void;
 }
 
 /** 基础组：缩略图 + label 的纵向列表项 */
-function ListItem({ def }: { def: ShapeDef }) {
+function ListItem({ def, dragging, onDragStart }: ShapeItemProps) {
   return (
     <div
       data-shape-type={def.type}
       draggable
-      onDragStart={(e) => handleDragStart(e, def.type)}
-      className="flex cursor-grab items-center gap-2 rounded-[var(--radius-l)] px-2 py-1.5 text-sm transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
+      onDragStart={(e) => onDragStart(e, def)}
+      className={`flex ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center gap-2 rounded-[var(--radius-l)] px-2 py-1.5 text-sm transition-colors duration-100 hover:bg-[var(--sidebar-hover)]`}
       style={{ border: '1px solid var(--sidebar-border)' }}
     >
       <ShapeThumb def={def} />
@@ -41,15 +50,15 @@ function ListItem({ def }: { def: ShapeDef }) {
 }
 
 /** 流程图组：仅 icon 的网格项，label 走 Tooltip（v0.6 M4 自原生 title 迁移） */
-function IconItem({ def }: { def: ShapeDef }) {
+function IconItem({ def, dragging, onDragStart }: ShapeItemProps) {
   return (
     // Tooltip 触发器是 inline-flex span，网格单元内须 w-full 撑满保持布局不变
     <Tooltip label={def.label}>
       <div
         data-shape-type={def.type}
         draggable
-        onDragStart={(e) => handleDragStart(e, def.type)}
-        className="flex w-full cursor-grab items-center justify-center rounded-[var(--radius-l)] p-1.5 transition-colors duration-100 hover:bg-[var(--sidebar-hover)]"
+        onDragStart={(e) => onDragStart(e, def)}
+        className={`flex w-full ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center justify-center rounded-[var(--radius-l)] p-1.5 transition-colors duration-100 hover:bg-[var(--sidebar-hover)]`}
         style={{ border: '1px solid var(--sidebar-border)' }}
       >
         <ShapeThumb def={def} />
@@ -84,8 +93,47 @@ export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
     });
   };
 
+  // 拖拽幽灵预览（HTML5 drag：坐标经 window dragover 逐帧读，dragend/drop 终止）
+  const [ghost, setGhost] = useState<DragGhost | null>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  // 隐藏原生拖拽残影用的 1×1 透明替身（setDragImage 目标须在文档内）
+  const shimRef = useRef<HTMLDivElement | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, def: ShapeDef) => {
+    e.dataTransfer.setData('application/x-aidraw-shape', def.type);
+    e.dataTransfer.effectAllowed = 'copy';
+    try {
+      const shim = document.createElement('div');
+      shim.style.cssText = 'position:fixed;top:-100px;left:-100px;width:1px;height:1px;opacity:0;';
+      rootRef.current?.appendChild(shim);
+      e.dataTransfer.setDragImage(shim, 0, 0);
+      shimRef.current = shim;
+    } catch {
+      /* 环境不支持 setDragImage 时保留原生残影，幽灵预览照常 */
+    }
+    setGhost({ def, x: e.clientX, y: e.clientY });
+  };
+
+  const ghostActive = ghost !== null;
+  useEffect(() => {
+    if (!ghostActive) return;
+    const move = (e: DragEvent) => setGhost((g) => (g ? { ...g, x: e.clientX, y: e.clientY } : g));
+    const end = () => setGhost(null);
+    window.addEventListener('dragover', move);
+    window.addEventListener('dragend', end);
+    window.addEventListener('drop', end);
+    return () => {
+      window.removeEventListener('dragover', move);
+      window.removeEventListener('dragend', end);
+      window.removeEventListener('drop', end);
+      shimRef.current?.remove();
+      shimRef.current = null;
+    };
+  }, [ghostActive]);
+
   return (
     <aside
+      ref={rootRef}
       data-testid="shape-library"
       className="flex h-full min-w-0 shrink-0 flex-col gap-1 overflow-hidden border-r"
       style={{
@@ -122,16 +170,27 @@ export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
                 (group === '流程图' ? (
                   <div className="grid grid-cols-3 gap-1">
                     {defs.map((def) => (
-                      <IconItem key={def.type} def={def} />
+                      <IconItem key={def.type} def={def} dragging={ghost?.def.type === def.type} onDragStart={handleDragStart} />
                     ))}
                   </div>
                 ) : (
-                  defs.map((def) => <ListItem key={def.type} def={def} />)
+                  defs.map((def) => (
+                    <ListItem key={def.type} def={def} dragging={ghost?.def.type === def.type} onDragStart={handleDragStart} />
+                  ))
                 ))}
             </div>
           );
         })}
       </div>
+      {ghost && (
+        <div
+          data-testid="shape-drag-ghost"
+          className="pointer-events-none fixed z-50 opacity-70"
+          style={{ left: ghost.x + 12, top: ghost.y + 12 }}
+        >
+          <ShapeThumb def={ghost.def} />
+        </div>
+      )}
     </aside>
   );
 }

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, fireEvent, createEvent, cleanup } from '@testing-library/react';
 import { ShapeLibrary } from './ShapeLibrary';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -62,5 +62,50 @@ describe('ShapeLibrary', () => {
     const aside = screen.getByTestId('shape-library');
     expect(aside.className).toContain('min-w-0');
     expect(aside.className).toContain('overflow-hidden');
+  });
+
+  it('拖拽反馈：dragstart 出现幽灵预览（半透明 fixed 缩略图）+ 列表项 grabbing，dragover 跟随指针，dragend 移除', () => {
+    render(<ShapeLibrary />);
+    const item = document.querySelector('[data-shape-type="rect"]') as HTMLElement;
+    expect(item.className).toContain('cursor-grab');
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '', setDragImage: vi.fn() };
+    // happy-dom 的 DragEvent 构造忽略 clientX/Y init：手工定义坐标
+    const start = createEvent.dragStart(item, { dataTransfer });
+    Object.defineProperty(start, 'clientX', { value: 10 });
+    Object.defineProperty(start, 'clientY', { value: 20 });
+    fireEvent(item, start);
+    // 原有 dataTransfer 行为不变
+    expect(dataTransfer.setData).toHaveBeenCalledWith('application/x-aidraw-shape', 'rect');
+    // 幽灵预览：fixed + pointer-events-none + opacity-70 + 32×24 SVG，偏移指针 (12,12)
+    const ghost = screen.getByTestId('shape-drag-ghost');
+    expect(ghost.className).toContain('pointer-events-none');
+    expect(ghost.className).toContain('fixed');
+    expect(ghost.className).toContain('opacity-70');
+    expect(ghost.querySelector('svg')).not.toBeNull();
+    expect(ghost.style.left).toBe('22px');
+    expect(ghost.style.top).toBe('32px');
+    // 拖拽中列表项 grabbing
+    expect(item.className).toContain('cursor-grabbing');
+    // dragover 跟随指针
+    const over = createEvent.dragOver(window);
+    Object.defineProperty(over, 'clientX', { value: 100 });
+    Object.defineProperty(over, 'clientY', { value: 200 });
+    fireEvent(window, over);
+    expect(screen.getByTestId('shape-drag-ghost').style.left).toBe('112px');
+    expect(screen.getByTestId('shape-drag-ghost').style.top).toBe('212px');
+    // dragend 移除幽灵 + 光标复位
+    fireEvent.dragEnd(window);
+    expect(screen.queryByTestId('shape-drag-ghost')).toBeNull();
+    expect(item.className).toContain('cursor-grab');
+    expect(item.className).not.toContain('cursor-grabbing');
+  });
+
+  it('拖拽反馈：drop 同样移除幽灵预览', () => {
+    render(<ShapeLibrary />);
+    const item = document.querySelector('[data-shape-type="rect"]') as HTMLElement;
+    fireEvent.dragStart(item, { dataTransfer: { setData: vi.fn(), setDragImage: vi.fn() } });
+    expect(screen.getByTestId('shape-drag-ghost')).not.toBeNull();
+    fireEvent.drop(window);
+    expect(screen.queryByTestId('shape-drag-ghost')).toBeNull();
   });
 });

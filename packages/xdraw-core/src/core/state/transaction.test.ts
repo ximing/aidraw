@@ -106,4 +106,38 @@ describe('applyTransaction', () => {
     expect(s1.doc.pages).toBe(s0.doc.pages); // 页面结构不动
     expect(applyPatches(s1, inversePatches)).toEqual(s0);
   });
+
+  it('reorderPages 移动页面到目标下标且可撤销还原', () => {
+    const { state: s1 } = applyTransaction(s0, { steps: [
+      { kind: 'addPage', page: createPage('P2', 'p2') },
+      { kind: 'addPage', page: createPage('P3', 'p3') },
+    ]});
+    expect(s1.doc.pages.map((p) => p.id)).toEqual([pid, 'p2', 'p3']);
+    const { state: s2, inversePatches } = applyTransaction(s1, { steps: [{ kind: 'reorderPages', pageId: pid, toIndex: 2 }] });
+    expect(s2.doc.pages.map((p) => p.id)).toEqual(['p2', 'p3', pid]);
+    // 页面内容原样随行（同一引用），仅顺序变化
+    expect(s2.doc.pages[2]).toBe(s1.doc.pages[0]);
+    expect(applyPatches(s2, inversePatches)).toEqual(s1); // 撤销恢复顺序
+  });
+
+  it('reorderPages 前移：toIndex 为移除后数组的插入下标', () => {
+    const { state: s1 } = applyTransaction(s0, { steps: [
+      { kind: 'addPage', page: createPage('P2', 'p2') },
+      { kind: 'addPage', page: createPage('P3', 'p3') },
+    ]});
+    const { state: s2 } = applyTransaction(s1, { steps: [{ kind: 'reorderPages', pageId: 'p3', toIndex: 0 }] });
+    expect(s2.doc.pages.map((p) => p.id)).toEqual(['p3', pid, 'p2']);
+  });
+
+  it('reorderPages 钳位越界下标；未知 pageId / 原位移动均不产生 patches', () => {
+    const { state: s1 } = applyTransaction(s0, { steps: [{ kind: 'addPage', page: createPage('P2', 'p2') }] });
+    const clamped = applyTransaction(s1, { steps: [{ kind: 'reorderPages', pageId: 'p2', toIndex: 99 }] });
+    expect(clamped.state.doc.pages.map((p) => p.id)).toEqual([pid, 'p2']);
+    const negative = applyTransaction(s1, { steps: [{ kind: 'reorderPages', pageId: 'p2', toIndex: -5 }] });
+    expect(negative.state.doc.pages.map((p) => p.id)).toEqual(['p2', pid]);
+    const unknown = applyTransaction(s1, { steps: [{ kind: 'reorderPages', pageId: 'nope', toIndex: 0 }] });
+    expect(unknown.patches).toHaveLength(0);
+    const same = applyTransaction(s1, { steps: [{ kind: 'reorderPages', pageId: 'p2', toIndex: 1 }] });
+    expect(same.patches).toHaveLength(0);
+  });
 });

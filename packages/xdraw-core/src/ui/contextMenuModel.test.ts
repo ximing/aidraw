@@ -45,6 +45,21 @@ describe('normalizeMenuTarget', () => {
 });
 
 describe('buildMenu', () => {
+  it('快捷键提示列：有键盘绑定的项带 shortcut（与 resolveShortcut 一致），无绑定的项不带', () => {
+    const node = menuItems(buildMenu(api, { kind: 'node', canPaste: true, isGrouped: true, multiCount: 2 }));
+    const byId = new Map(node.map((i) => [i.id, i]));
+    expect(byId.get('copy')?.shortcut).toBe('⌘C');
+    expect(byId.get('paste')?.shortcut).toBe('⌘V');
+    expect(byId.get('delete')?.shortcut).toBe('⌫');
+    expect(byId.get('group')?.shortcut).toBe('⌘G');
+    expect(byId.get('ungroup')?.shortcut).toBe('⌘⇧G');
+    // 无键盘绑定的项不显示提示
+    expect(byId.get('lock')?.shortcut).toBeUndefined();
+    expect(byId.get('zorder')?.shortcut).toBeUndefined();
+    const canvas = menuItems(buildMenu(api, { kind: 'canvas', canPaste: false, isGrouped: false, multiCount: 0 }));
+    expect(canvas.find((i) => i.id === 'selectAll')?.shortcut).toBe('⌘A');
+  });
+
   it('节点菜单含层级与组合项', () => {
     const items = menuItems(buildMenu(api, { kind: 'node', canPaste: true, isGrouped: true, multiCount: 2 }));
     const ids = items.map((i) => i.id);

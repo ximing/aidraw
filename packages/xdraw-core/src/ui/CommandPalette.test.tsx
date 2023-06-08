@@ -77,6 +77,17 @@ describe('CommandPalette', () => {
     expect(store.getState().paletteOpen).toBe(false);
   });
 
+  it('页脚提示条：↑↓ 选择 · ↵ 执行 · esc 关闭（11px --text-secondary + 顶部分隔线）', () => {
+    openPalette();
+    const footer = screen.getByTestId('command-palette-footer');
+    expect(footer.textContent).toBe('↑↓ 选择 · ↵ 执行 · esc 关闭');
+    expect(footer.className).toContain('text-[11px]');
+    expect(footer.className).toContain('border-t');
+    expect(footer.className).toContain('border-[var(--panel-border)]');
+    expect(footer.className).toContain('px-3');
+    expect(footer.style.color).toBe('var(--text-secondary)');
+  });
+
   it('backdrop pointerdown 关闭面板', () => {
     const { store } = openPalette();
     fireEvent.pointerDown(screen.getByTestId('command-palette-backdrop'));

@@ -130,6 +130,14 @@ export function CommandPalette() {
               <div className="px-3 py-2 text-xs opacity-50">无匹配命令</div>
             )}
           </div>
+          {/* 页脚提示条：键位节奏与菜单项（px-3）对齐 */}
+          <div
+            data-testid="command-palette-footer"
+            className="border-t border-[var(--panel-border)] px-3 py-1.5 text-[11px]"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            ↑↓ 选择 · ↵ 执行 · esc 关闭
+          </div>
         </div>
       </div>
     </div>

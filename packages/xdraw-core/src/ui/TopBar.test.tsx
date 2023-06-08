@@ -147,6 +147,54 @@ describe('TopBar', () => {
     expect(screen.queryByTestId('file-menu')).toBeNull();
   });
 
+  it('中段页名：显示当前页名（11px --text-secondary），随 currentPageId 切换', () => {
+    const { store } = renderTopBar();
+    const el = screen.getByTestId('topbar-page-name');
+    expect(el.textContent).toBe('P1');
+    expect(el.className).toContain('text-[11px]');
+    expect(el.className).toContain('truncate');
+    expect(el.style.color).toBe('var(--text-secondary)');
+    act(() => {
+      store.getState().dispatch({
+        steps: [
+          { kind: 'addPage', page: createPage('第二页', 'p2') },
+          { kind: 'setCurrentPage', pageId: 'p2' },
+        ],
+        label: '新建页面',
+      });
+    });
+    expect(screen.getByTestId('topbar-page-name').textContent).toBe('第二页');
+  });
+
+  it('中段页名：双击进入改名，Enter 提交走 renamePage 事务', () => {
+    const { store } = renderTopBar();
+    fireEvent.doubleClick(screen.getByTestId('topbar-page-name'));
+    const input = screen.getByTestId('topbar-page-name-input');
+    fireEvent.change(input, { target: { value: '首页' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(store.getState().state.doc.pages[0].name).toBe('首页');
+    expect(screen.getByTestId('topbar-page-name').textContent).toBe('首页');
+    // 改名进历史，可撤销
+    act(() => store.getState().undo());
+    expect(store.getState().state.doc.pages[0].name).toBe('P1');
+  });
+
+  it('中段页名：Esc 取消 / 未修改不 dispatch（无空历史）', () => {
+    const { store } = renderTopBar();
+    // Esc 取消
+    fireEvent.doubleClick(screen.getByTestId('topbar-page-name'));
+    const input = screen.getByTestId('topbar-page-name-input');
+    fireEvent.change(input, { target: { value: '被丢弃' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(store.getState().state.doc.pages[0].name).toBe('P1');
+    expect(screen.queryByTestId('topbar-page-name-input')).toBeNull();
+    // 未修改提交 → 无历史
+    const before = store.getState().past.length;
+    fireEvent.doubleClick(screen.getByTestId('topbar-page-name'));
+    fireEvent.keyDown(screen.getByTestId('topbar-page-name-input'), { key: 'Enter' });
+    expect(store.getState().past.length).toBe(before);
+  });
+
   it('主题按钮：按 context 主题显示 Sun/Moon，点击经 config.onThemeChange 请求翻转', () => {
     const onThemeChange = vi.fn();
     renderTopBar({ onThemeChange, theme: 'light' });

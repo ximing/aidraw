@@ -18,6 +18,8 @@ export interface MenuItem {
   label: string;
   danger?: boolean;
   disabled?: boolean;
+  /** 快捷键提示（仅展示，右对齐 11px --text-secondary）；键位以 useKeyboard resolveShortcut 为准 */
+  shortcut?: string;
   children?: MenuItem[];
   action?: () => void;
 }
@@ -226,11 +228,12 @@ const LINE_STYLE_ITEMS: { value: LineStyle; label: string }[] = [
 /** 菜单结构纯函数：按命中类型与选区状态生成菜单项；动作在点击时执行。
  *  语义边界插分隔线（v0.6 M4）：剪贴板 | 组织（组合/层级/对齐）| 锁定 | 删除 */
 export function buildMenu(api: EditorStoreApi, ctx: MenuBuildContext): MenuEntry[] {
-  const paste: MenuItem = { id: 'paste', label: '粘贴', disabled: !ctx.canPaste, action: () => doPaste(api) };
-  const del: MenuItem = { id: 'delete', label: '删除', danger: true, action: () => doDelete(api) };
+  // 快捷键提示与 resolveShortcut 实际绑定一一对应（⌘ = Cmd/Ctrl；⌫ = Delete/Backspace）
+  const paste: MenuItem = { id: 'paste', label: '粘贴', shortcut: '⌘V', disabled: !ctx.canPaste, action: () => doPaste(api) };
+  const del: MenuItem = { id: 'delete', label: '删除', shortcut: '⌫', danger: true, action: () => doDelete(api) };
 
   if (ctx.kind === 'canvas') {
-    return [paste, { id: 'selectAll', label: '全选', action: () => doSelectAll(api) }];
+    return [paste, { id: 'selectAll', label: '全选', shortcut: '⌘A', action: () => doSelectAll(api) }];
   }
 
   if (ctx.kind === 'edge') {
@@ -251,9 +254,9 @@ export function buildMenu(api: EditorStoreApi, ctx: MenuBuildContext): MenuEntry
   }
 
   // node
-  const items: MenuEntry[] = [{ id: 'copy', label: '复制', action: () => doCopy(api) }, paste, SEP];
-  if (ctx.multiCount >= 2) items.push({ id: 'group', label: '组合', action: () => doGroup(api) });
-  if (ctx.isGrouped) items.push({ id: 'ungroup', label: '取消组合', action: () => doUngroup(api) });
+  const items: MenuEntry[] = [{ id: 'copy', label: '复制', shortcut: '⌘C', action: () => doCopy(api) }, paste, SEP];
+  if (ctx.multiCount >= 2) items.push({ id: 'group', label: '组合', shortcut: '⌘G', action: () => doGroup(api) });
+  if (ctx.isGrouped) items.push({ id: 'ungroup', label: '取消组合', shortcut: '⌘⇧G', action: () => doUngroup(api) });
   items.push({
     id: 'zorder',
     label: '层级',
