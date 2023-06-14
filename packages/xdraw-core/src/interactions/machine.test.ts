@@ -456,7 +456,7 @@ describe('智能对齐与吸附', () => {
     expect(r.transactions![0].steps).toEqual([
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 300, y: 0 } },
     ]);
-    expect(r.setGuides).toEqual([{ axis: 'v', pos: 300 }]);
+    expect(r.setGuides).toEqual([{ axis: 'v', kind: 'align', pos: 300 }]);
   });
 
   it('moving：对象吸附优先于网格吸附（命中 guide 的轴不再网格取整）', () => {
@@ -469,7 +469,7 @@ describe('智能对齐与吸附', () => {
     expect(r.transactions![0].steps).toEqual([
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 303, y: 10 } },
     ]);
-    expect(r.setGuides).toEqual([{ axis: 'v', pos: 303 }]);
+    expect(r.setGuides).toEqual([{ axis: 'v', kind: 'align', pos: 303 }]);
   });
 
   it('moving：默认 snapToGrid 开启，无对象命中时坐标取整到网格', () => {
@@ -508,7 +508,7 @@ describe('智能对齐与吸附', () => {
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 3, y: 0 } },
       { kind: 'updateNode', pageId: pid, id: 'n2', attrs: { x: 203, y: 100 } },
     ]);
-    expect(r.setGuides).toEqual([{ axis: 'v', pos: 323 }]);
+    expect(r.setGuides).toEqual([{ axis: 'v', kind: 'align', pos: 323 }]);
   });
 
   it('moving/resizing 结束时 up 清空 guides', () => {
@@ -538,7 +538,7 @@ describe('智能对齐与吸附', () => {
     expect(r.transactions![0].steps).toEqual([
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 300, height: 80 } },
     ]);
-    expect(r.setGuides).toEqual([{ axis: 'v', pos: 300 }]);
+    expect(r.setGuides).toEqual([{ axis: 'v', kind: 'align', pos: 300 }]);
   });
 
   it('resizing：静止边不参与吸附（e 手柄拖动时左缘不吸附）', () => {
@@ -568,7 +568,7 @@ describe('智能对齐与吸附', () => {
     expect(r.transactions![0].steps).toEqual([
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 302, y: 0 } },
     ]);
-    expect(r.setGuides).toEqual([{ axis: 'v', pos: 302 }]);
+    expect(r.setGuides).toEqual([{ axis: 'v', kind: 'align', pos: 302 }]);
   });
 
   it('moving：阈值按屏幕像素换算——zoom=2 时 3 世界单位偏差（6 屏幕 px）不吸附', () => {
@@ -598,7 +598,7 @@ describe('智能对齐与吸附', () => {
     expect(r.transactions![0].steps).toEqual([
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 308, y: 0 } },
     ]);
-    expect(r.setGuides).toEqual([{ axis: 'v', pos: 308 }]);
+    expect(r.setGuides).toEqual([{ axis: 'v', kind: 'align', pos: 308 }]);
   });
 
   it('moving：guidesEnabled=false 跳过对象吸附，网格兜底不受影响', () => {
@@ -612,6 +612,70 @@ describe('智能对齐与吸附', () => {
     );
     expect(r.transactions![0].steps).toEqual([
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 300, y: 10 } },
+    ]);
+    expect(r.setGuides).toEqual([]);
+  });
+
+  it('moving：拖入两节点间隙的等分点 → 等间距吸附 + spacing guides', () => {
+    const n1 = createNode('rect', 0, 0, 'n1'); // 120x80，x: 0..120
+    const n2 = createNode('rect', 300, 0, 'n2'); // x: 300..420，间隙 180
+    const n3 = createNode('rect', 0, 400, 'n3');
+    const state = makeState([n1, n2, n3], { nodeIds: ['n3'], edgeIds: [] });
+    // dx=153 → n3 x=153；等分点 = 120 + (180-120)/2 = 150（diff -3 ≤ 5）→ 吸附到 150
+    const r = handlePointerMove(ctxWith(state, moving({ n3: { x: 0, y: 400 } })), evt(153, 0, { kind: 'canvas' }));
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n3', attrs: { x: 150, y: 400 } },
+    ]);
+    // 间隙段 pos = n3 吸附后 y 中心 440；两段各 30
+    expect(r.setGuides).toEqual([
+      { axis: 'v', kind: 'spacing', pos: 440, from: 120, to: 150, gap: 30 },
+      { axis: 'v', kind: 'spacing', pos: 440, from: 270, to: 300, gap: 30 },
+    ]);
+  });
+
+  it('moving：与既有间距相等 → 吸附并标注参照段与新段', () => {
+    const n1 = createNode('rect', 0, 0, 'n1'); // x: 0..120
+    const n2 = createNode('rect', 200, 0, 'n2'); // x: 200..320，既有间隙 80
+    const n3 = createNode('rect', 0, 400, 'n3');
+    const state = makeState([n1, n2, n3], { nodeIds: ['n3'], edgeIds: [] });
+    // dx=403 → n3 x=403；贴 n2 右侧使新间隙 = 80 → 目标 x=400（diff -3）
+    const r = handlePointerMove(ctxWith(state, moving({ n3: { x: 0, y: 400 } })), evt(403, 0, { kind: 'canvas' }));
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n3', attrs: { x: 400, y: 400 } },
+    ]);
+    expect(r.setGuides).toEqual([
+      { axis: 'v', kind: 'spacing', pos: 440, from: 120, to: 200, gap: 80 },
+      { axis: 'v', kind: 'spacing', pos: 440, from: 320, to: 400, gap: 80 },
+    ]);
+  });
+
+  it('moving：align 命中的轴不再计算 spacing（align 优先）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1'); // x: 0..120
+    const n2 = createNode('rect', 200, 0, 'n2'); // x: 200..320，间隙 80
+    // 小参照物 nc 左缘 400：拖动落点 x=403 同时满足 align（diff -3）与「贴 n2 右侧等距 80」（diff -3）
+    const nc = { ...createNode('rect', 0, 0, 'nc'), x: 394, y: 600, width: 6, height: 6 };
+    const n3 = createNode('rect', 0, 400, 'n3');
+    const state = makeState([n1, n2, nc, n3], { nodeIds: ['n3'], edgeIds: [] });
+    const r = handlePointerMove(ctxWith(state, moving({ n3: { x: 0, y: 400 } })), evt(403, 0, { kind: 'canvas' }));
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n3', attrs: { x: 400, y: 400 } },
+    ]);
+    // align 胜出：只有 align 贯穿线，无 spacing 段
+    expect(r.setGuides).toEqual([{ axis: 'v', kind: 'align', pos: 400 }]);
+  });
+
+  it('moving：guidesEnabled=false 同样跳过等间距吸附', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 300, 0, 'n2');
+    const n3 = createNode('rect', 0, 400, 'n3');
+    const state = makeState([n1, n2, n3], { nodeIds: ['n3'], edgeIds: [] });
+    // 等分点 150；guidesEnabled=false → 不吸，dx=157 走网格 → x=160
+    const r = handlePointerMove(
+      ctxWith(state, moving({ n3: { x: 0, y: 400 } }), undefined, { guidesEnabled: false }),
+      evt(157, 0, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n3', attrs: { x: 160, y: 400 } },
     ]);
     expect(r.setGuides).toEqual([]);
   });
@@ -633,7 +697,7 @@ describe('智能对齐与吸附', () => {
     expect(r.transactions![0].steps).toEqual([
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 302, height: 80 } },
     ]);
-    expect(r.setGuides).toEqual([{ axis: 'v', pos: 302 }]);
+    expect(r.setGuides).toEqual([{ axis: 'v', kind: 'align', pos: 302 }]);
   });
 
   it('resizing：无对象可吸时移动边按网格取整兜底', () => {

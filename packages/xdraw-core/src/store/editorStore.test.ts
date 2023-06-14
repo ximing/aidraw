@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createEditorStore, HISTORY_LIMIT, type EditorStoreApi } from './editorStore';
+import { handlePointerMove, handlePointerUp } from '../interactions/machine';
 import { createDoc, createNode } from '../core/model/factories';
 import { DOC_VERSION } from '../core/model/migrate';
 import type { DiagramDoc } from '../core/model/types';
@@ -203,15 +204,52 @@ describe('editorStore', () => {
 
   it('applyMachineResult 处理 setGuides（含清空）', () => {
     const s = store.getState();
-    s.applyMachineResult({ setGuides: [{ axis: 'v', pos: 100 }] });
-    expect(store.getState().guides).toEqual([{ axis: 'v', pos: 100 }]);
+    s.applyMachineResult({ setGuides: [{ axis: 'v', pos: 100, kind: 'align' }] });
+    expect(store.getState().guides).toEqual([{ axis: 'v', pos: 100, kind: 'align' }]);
     s.applyMachineResult({ setGuides: [] });
     expect(store.getState().guides).toEqual([]);
     // 未携带 setGuides 字段时保持原值
-    s.applyMachineResult({ setGuides: [{ axis: 'h', pos: 50 }] });
+    s.applyMachineResult({ setGuides: [{ axis: 'h', pos: 50, kind: 'align' }] });
     s.applyMachineResult({});
-    expect(store.getState().guides).toEqual([{ axis: 'h', pos: 50 }]);
+    expect(store.getState().guides).toEqual([{ axis: 'h', pos: 50, kind: 'align' }]);
     s.applyMachineResult({ setGuides: [] });
+  });
+
+  it('等间距吸附拖动全链路：applyMachineResult 落点 + guides 旁路 + undo 还原', () => {
+    const doc = createDoc('spacing');
+    const page = doc.pages[0]!;
+    // n1 x:0..120，n2 x:300..420（间隙 180），拖 n3 入等分点 150
+    for (const n of [createNode('rect', 0, 0, 'n1'), createNode('rect', 300, 0, 'n2'), createNode('rect', 0, 400, 'n3')]) {
+      page.nodes[n.id] = n;
+      page.nodeOrder.push(n.id);
+    }
+    const s = createEditorStore(doc);
+    const ctx = () => {
+      const st = s.getState();
+      return { state: st.state, tool: st.tool, snapToGrid: st.snapToGrid, guidesEnabled: st.guidesEnabled };
+    };
+    const onCanvas = { kind: 'canvas' } as const;
+    // 直接进入 moving（等价于 down + 超过 MOVE_THRESHOLD 后的迁移），dx=153 → 等分点吸附到 150
+    s.getState().applyMachineResult({
+      tool: { name: 'moving', startWorld: { x: 0, y: 0 }, originals: { n3: { x: 0, y: 400 } } },
+      beginTransient: '移动',
+    });
+    s.getState().applyMachineResult(
+      handlePointerMove(ctx(), { world: { x: 153, y: 0 }, shiftKey: false, target: onCanvas }),
+    );
+    expect(s.getState().state.doc.pages[0]!.nodes['n3']).toMatchObject({ x: 150, y: 400 });
+    expect(s.getState().guides).toEqual([
+      { axis: 'v', kind: 'spacing', pos: 440, from: 120, to: 150, gap: 30 },
+      { axis: 'v', kind: 'spacing', pos: 440, from: 270, to: 300, gap: 30 },
+    ]);
+    // 抬起：结束 transient 并清空 guides；undo 撤销整个移动回到原点
+    s.getState().applyMachineResult(
+      handlePointerUp(ctx(), { world: { x: 153, y: 0 }, shiftKey: false, target: onCanvas }),
+    );
+    expect(s.getState().guides).toEqual([]);
+    expect(s.getState().past).toHaveLength(1);
+    s.getState().undo();
+    expect(s.getState().state.doc.pages[0]!.nodes['n3']).toMatchObject({ x: 0, y: 400 });
   });
 
   it('applyMachineResult 处理 setViewport（抓手平移，不入历史）', () => {
