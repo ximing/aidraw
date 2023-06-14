@@ -119,6 +119,7 @@ export function Canvas({
   const setPointerScreen = useEditorStore((s) => s.setPointerScreen);
   const snapToGrid = useEditorStore((s) => s.snapToGrid);
   const gridVisible = useEditorStore((s) => s.gridVisible);
+  const guidesEnabled = useEditorStore((s) => s.guidesEnabled);
   const spaceDown = useEditorStore((s) => s.spaceDown);
   const dispatch = useEditorStore((s) => s.dispatch);
   const api = useEditorStoreApi();
@@ -157,7 +158,14 @@ export function Canvas({
   // down/move/up 统一从 getState() 取最新快照，绕开闭包时滞。
   const machineInput = () => {
     const s = api.getState();
-    return { state: s.state, tool: s.tool, snapToGrid: s.snapToGrid, spaceDown: s.spaceDown, viewport: s.viewport };
+    return {
+      state: s.state,
+      tool: s.tool,
+      snapToGrid: s.snapToGrid,
+      guidesEnabled: s.guidesEnabled,
+      spaceDown: s.spaceDown,
+      viewport: s.viewport,
+    };
   };
 
   const onWheel = (e: React.WheelEvent) => {
@@ -233,7 +241,7 @@ export function Canvas({
     // 凭 store 时间戳窗口换算「刚刚应用样式」信号传入机器，抑制进入文本编辑
     const recentStyleApplied =
       Date.now() - api.getState().lastStyleAppliedAt < STYLE_APPLIED_DBLCLICK_WINDOW;
-    applyMachineResult(handleDoubleClick({ state, tool, snapToGrid, recentStyleApplied }, evt));
+    applyMachineResult(handleDoubleClick({ state, tool, snapToGrid, guidesEnabled, recentStyleApplied }, evt));
   };
 
   const onDrop = (e: React.DragEvent) => {

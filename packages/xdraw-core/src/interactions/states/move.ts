@@ -4,9 +4,9 @@ import { currentPage } from '../../core/state/initial';
 import type { Point } from '../../store/viewport';
 import { GRID_SIZE } from '../../store/viewport';
 import { nodeBBox, unionBBox, type BBox } from '../../core/geometry/bbox';
-import { computeGuides, type Guide } from '../../core/geometry/guides';
+import { computeGuides, type Guide, type GuideSnap } from '../../core/geometry/guides';
 import {
-  GUIDE_THRESHOLD,
+  GUIDE_THRESHOLD_PX,
   MOVE_THRESHOLD,
   expandWithGroup,
   selectionTr,
@@ -92,8 +92,13 @@ export function moveOnMove(ctx: MachineContext, tool: MovingTool, evt: PointerEv
   }
   if (movingBoxes.length > 0) {
     const movingBBox = unionBBox(movingBoxes);
-    // 对象吸附优先；未命中 guide 的轴再按开关做网格吸附
-    const snap = computeGuides(movingBBox, otherBBoxes(page, tool.originals), GUIDE_THRESHOLD);
+    // 阈值按屏幕像素定义，换算成世界单位（zoom 缺省 1）
+    const threshold = GUIDE_THRESHOLD_PX / (ctx.viewport?.zoom ?? 1);
+    // 对象吸附优先（guidesEnabled 关闭时跳过）；未命中 guide 的轴再按开关做网格吸附
+    const snap: GuideSnap =
+      ctx.guidesEnabled === false
+        ? { guides: [], dx: 0, dy: 0 }
+        : computeGuides(movingBBox, otherBBoxes(page, tool.originals), threshold);
     guides = snap.guides;
     dx += snap.dx;
     dy += snap.dy;

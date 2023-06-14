@@ -26,8 +26,13 @@ function makeState(nodes: ShapeNode[], selection: Selection = { nodeIds: [], edg
   return { doc: { version: DOC_VERSION, name: 'test', pages: [page] }, selection, meta: { currentPageId: pid } };
 }
 
-function ctxWith(state: EditorState, tool: ToolState = idle, snapToGrid?: boolean): MachineContext {
-  return { state, tool, snapToGrid };
+function ctxWith(
+  state: EditorState,
+  tool: ToolState = idle,
+  snapToGrid?: boolean,
+  extra: Partial<MachineContext> = {},
+): MachineContext {
+  return { state, tool, snapToGrid, ...extra };
 }
 
 function evt(x: number, y: number, target: PointerEvt['target'], shiftKey = false): PointerEvt {
@@ -547,6 +552,137 @@ describe('智能对齐与吸附', () => {
     );
     expect(r.transactions![0].steps).toEqual([
       { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 200, height: 80 } },
+    ]);
+    expect(r.setGuides).toEqual([]);
+  });
+
+  it('moving：阈值按屏幕像素换算——zoom=2 时 2 世界单位偏差（4 屏幕 px）吸附', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 302, 300, 'n2');
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // dx=300 → n1 左缘 300 vs n2 左缘 302（diff 2 世界 = 4 屏幕 px < 5）→ 吸附到 302
+    const r = handlePointerMove(
+      ctxWith(state, moving({ n1: { x: 0, y: 0 } }), undefined, { viewport: { x: 0, y: 0, zoom: 2 } }),
+      evt(300, 0, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 302, y: 0 } },
+    ]);
+    expect(r.setGuides).toEqual([{ axis: 'v', pos: 302 }]);
+  });
+
+  it('moving：阈值按屏幕像素换算——zoom=2 时 3 世界单位偏差（6 屏幕 px）不吸附', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 303, 300, 'n2');
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // dx=300 → n1 左缘 300 vs n2 左缘 303（diff 3 世界 = 6 屏幕 px > 5）→ 不吸附（300 已是网格点）
+    const r = handlePointerMove(
+      ctxWith(state, moving({ n1: { x: 0, y: 0 } }), undefined, { viewport: { x: 0, y: 0, zoom: 2 } }),
+      evt(300, 0, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 300, y: 0 } },
+    ]);
+    expect(r.setGuides).toEqual([]);
+  });
+
+  it('moving：zoom=0.5 时阈值放宽到 10 世界单位（8 世界 = 4 屏幕 px 吸附）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 308, 300, 'n2');
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // dx=300 → n1 左缘 300 vs n2 左缘 308（diff 8 世界 = 4 屏幕 px < 5）→ 吸附到 308
+    const r = handlePointerMove(
+      ctxWith(state, moving({ n1: { x: 0, y: 0 } }), undefined, { viewport: { x: 0, y: 0, zoom: 0.5 } }),
+      evt(300, 0, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 308, y: 0 } },
+    ]);
+    expect(r.setGuides).toEqual([{ axis: 'v', pos: 308 }]);
+  });
+
+  it('moving：guidesEnabled=false 跳过对象吸附，网格兜底不受影响', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 303, 300, 'n2'); // 左缘 303 非网格倍数
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // 默认会对象吸附到 303；guidesEnabled=false → 不吸，走网格 → x=300，dy=9 → y=10
+    const r = handlePointerMove(
+      ctxWith(state, moving({ n1: { x: 0, y: 0 } }), undefined, { guidesEnabled: false }),
+      evt(300, 9, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 300, y: 10 } },
+    ]);
+    expect(r.setGuides).toEqual([]);
+  });
+
+  it('resizing：阈值按屏幕像素换算——zoom=2 时 2 世界单位偏差（4 屏幕 px）吸附', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 302, 300, 'n2');
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // se 起点 (120,80)；evt (300,80) → dx=180 → 右缘 300 vs n2 左缘 302（diff 2 世界 = 4 屏幕 px）→ 吸附 width=302
+    const r = handlePointerMove(
+      ctxWith(
+        state,
+        { name: 'resizing', handle: 'se', originals: { n1 }, groupBBox: { x: 0, y: 0, width: 120, height: 80 } },
+        undefined,
+        { viewport: { x: 0, y: 0, zoom: 2 } },
+      ),
+      evt(300, 80, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 302, height: 80 } },
+    ]);
+    expect(r.setGuides).toEqual([{ axis: 'v', pos: 302 }]);
+  });
+
+  it('resizing：无对象可吸时移动边按网格取整兜底', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const state = makeState([n1], { nodeIds: ['n1'], edgeIds: [] });
+    // se 起点 (120,80)；evt (187,129) → 右缘 187→190，底缘 129→130
+    const r = handlePointerMove(
+      ctxWith(state, { name: 'resizing', handle: 'se', originals: { n1 }, groupBBox: { x: 0, y: 0, width: 120, height: 80 } }),
+      evt(187, 129, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 190, height: 130 } },
+    ]);
+    expect(r.setGuides).toEqual([]);
+  });
+
+  it('resizing：snapToGrid=false 时不做网格兜底（原始落点）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const state = makeState([n1], { nodeIds: ['n1'], edgeIds: [] });
+    const r = handlePointerMove(
+      ctxWith(
+        state,
+        { name: 'resizing', handle: 'se', originals: { n1 }, groupBBox: { x: 0, y: 0, width: 120, height: 80 } },
+        false,
+      ),
+      evt(187, 129, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 187, height: 129 } },
+    ]);
+    expect(r.setGuides).toEqual([]);
+  });
+
+  it('resizing：guidesEnabled=false 跳过对象吸附（网格兜底仍生效）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = createNode('rect', 297, 300, 'n2'); // 左缘 297 非网格倍数
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    // 默认会对象吸附到 297；guidesEnabled=false → 不吸，右缘 297 走网格 → width=300
+    const r = handlePointerMove(
+      ctxWith(
+        state,
+        { name: 'resizing', handle: 'se', originals: { n1 }, groupBBox: { x: 0, y: 0, width: 120, height: 80 } },
+        undefined,
+        { guidesEnabled: false },
+      ),
+      evt(297, 80, { kind: 'canvas' }),
+    );
+    expect(r.transactions![0].steps).toEqual([
+      { kind: 'updateNode', pageId: pid, id: 'n1', attrs: { x: 0, y: 0, width: 300, height: 80 } },
     ]);
     expect(r.setGuides).toEqual([]);
   });

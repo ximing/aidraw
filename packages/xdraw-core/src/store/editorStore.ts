@@ -32,6 +32,8 @@ export interface EditorStore {
   snapToGrid: boolean;
   /** 网格点阵显示开关（默认开；UI 状态，不入历史） */
   gridVisible: boolean;
+  /** 对齐吸附（智能参考线）开关（默认开；UI 状态，不入历史） */
+  guidesEnabled: boolean;
   /** 命令面板开关（Cmd+K；UI 状态，不入历史） */
   paletteOpen: boolean;
   /** minimap 悬浮图开关（UI 状态，不入历史） */
@@ -61,6 +63,7 @@ export interface EditorStore {
   setPointerScreen: (p: Point | null) => void;
   setSnapToGrid: (v: boolean) => void;
   setGridVisible: (v: boolean) => void;
+  setGuidesEnabled: (v: boolean) => void;
   setPaletteOpen: (v: boolean) => void;
   setMinimapOpen: (v: boolean) => void;
   setHelpOpen: (v: boolean) => void;
@@ -92,6 +95,7 @@ export function createEditorStore(initialDoc?: DiagramDoc) {
   pointerScreen: null,
   snapToGrid: true,
   gridVisible: true,
+  guidesEnabled: true,
   paletteOpen: false,
   minimapOpen: false,
   helpOpen: false,
@@ -180,6 +184,7 @@ export function createEditorStore(initialDoc?: DiagramDoc) {
   setPointerScreen: (p) => set({ pointerScreen: p }),
   setSnapToGrid: (v) => set({ snapToGrid: v }),
   setGridVisible: (v) => set({ gridVisible: v }),
+  setGuidesEnabled: (v) => set({ guidesEnabled: v }),
   setPaletteOpen: (v) => set({ paletteOpen: v }),
   setMinimapOpen: (v) => set({ minimapOpen: v }),
   setHelpOpen: (v) => set({ helpOpen: v }),

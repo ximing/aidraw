@@ -203,6 +203,15 @@ export function buildCommands(
         s.setGridVisible(!s.gridVisible);
       },
     },
+    {
+      id: 'toggle-guides',
+      title: '切换对齐吸附',
+      keywords: 'guides align snap magnet 对齐 吸附 参考线 切换',
+      run: () => {
+        const s = api.getState();
+        s.setGuidesEnabled(!s.guidesEnabled);
+      },
+    },
     { id: 'new-page', title: '新建页面', keywords: 'new page 新建 页面', run: () => dispatchNewPage(api) },
   ];
 

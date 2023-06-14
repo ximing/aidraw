@@ -36,6 +36,7 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('minimap-toggle')).not.toBeNull();
     expect(screen.getByTestId('grid-visible-toggle')).not.toBeNull();
     expect(screen.getByTestId('snap-to-grid-toggle')).not.toBeNull();
+    expect(screen.getByTestId('guides-toggle')).not.toBeNull();
     expect(screen.getByTestId('shortcut-help-button')).not.toBeNull();
   });
 
@@ -111,6 +112,19 @@ describe('StatusBar', () => {
     expect(btn.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(btn);
     expect(store.getState().gridVisible).toBe(true);
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('对齐吸附开关：aria-pressed 跟随 guidesEnabled（默认开），点击翻转 store', () => {
+    const { store } = renderWithStore(<StatusBar />);
+    const btn = screen.getByTestId('guides-toggle');
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    expect(store.getState().guidesEnabled).toBe(true);
+    fireEvent.click(btn);
+    expect(store.getState().guidesEnabled).toBe(false);
+    expect(btn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(btn);
+    expect(store.getState().guidesEnabled).toBe(true);
     expect(btn.getAttribute('aria-pressed')).toBe('true');
   });
 

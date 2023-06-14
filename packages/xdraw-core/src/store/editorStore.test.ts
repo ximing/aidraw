@@ -193,6 +193,14 @@ describe('editorStore', () => {
     expect(store.getState().snapToGrid).toBe(true);
   });
 
+  it('guidesEnabled 默认开启，setGuidesEnabled 切换', () => {
+    expect(store.getState().guidesEnabled).toBe(true);
+    store.getState().setGuidesEnabled(false);
+    expect(store.getState().guidesEnabled).toBe(false);
+    store.getState().setGuidesEnabled(true);
+    expect(store.getState().guidesEnabled).toBe(true);
+  });
+
   it('applyMachineResult 处理 setGuides（含清空）', () => {
     const s = store.getState();
     s.applyMachineResult({ setGuides: [{ axis: 'v', pos: 100 }] });

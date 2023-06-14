@@ -1,4 +1,4 @@
-import { Grid2x2, Grid3x3, Keyboard, Map as MapIcon } from 'lucide-react';
+import { Grid2x2, Grid3x3, Keyboard, Magnet, Map as MapIcon } from 'lucide-react';
 import { useEditorStore } from '../editor/context';
 import { IconButton } from './primitives/IconButton';
 import { ZoomControls } from './ZoomControls';
@@ -13,6 +13,8 @@ export function StatusBar() {
   const setSnapToGrid = useEditorStore((s) => s.setSnapToGrid);
   const gridVisible = useEditorStore((s) => s.gridVisible);
   const setGridVisible = useEditorStore((s) => s.setGridVisible);
+  const guidesEnabled = useEditorStore((s) => s.guidesEnabled);
+  const setGuidesEnabled = useEditorStore((s) => s.setGuidesEnabled);
   const setHelpOpen = useEditorStore((s) => s.setHelpOpen);
   const setPaletteOpen = useEditorStore((s) => s.setPaletteOpen);
   const minimapOpen = useEditorStore((s) => s.minimapOpen);
@@ -50,6 +52,13 @@ export function StatusBar() {
           testid="snap-to-grid-toggle"
           active={snapToGrid}
           onClick={() => setSnapToGrid(!snapToGrid)}
+        />
+        <IconButton
+          icon={<Magnet size={16} />}
+          label="对齐吸附"
+          testid="guides-toggle"
+          active={guidesEnabled}
+          onClick={() => setGuidesEnabled(!guidesEnabled)}
         />
         <IconButton
           icon={<Keyboard size={16} />}

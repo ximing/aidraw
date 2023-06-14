@@ -83,6 +83,8 @@ export interface MachineContext {
   tool: ToolState;
   /** 网格吸附开关；undefined 视为开启 */
   snapToGrid?: boolean;
+  /** 对齐吸附（智能参考线）开关；undefined 视为开启。只控制对象吸附，网格兜底归 snapToGrid */
+  guidesEnabled?: boolean;
   /** Space 按住中：pointerdown 一律进入抓手（吞掉其他手势） */
   spaceDown?: boolean;
   /** 当前 viewport：抓手平移的增量基准 */
@@ -93,8 +95,8 @@ export interface MachineContext {
 
 /** 进入 moving 的最小位移（世界单位） */
 export const MOVE_THRESHOLD = 3;
-/** 智能对齐吸附阈值（世界单位） */
-export const GUIDE_THRESHOLD = 5;
+/** 智能对齐吸附阈值（屏幕像素；调用点按 zoom 换算成世界单位：GUIDE_THRESHOLD_PX / zoom） */
+export const GUIDE_THRESHOLD_PX = 5;
 
 export function selectionTr(sel: Selection): Transaction {
   return { steps: [{ kind: 'setSelection', selection: sel }], addToHistory: false };
