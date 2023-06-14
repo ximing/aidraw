@@ -32,8 +32,9 @@ describe('StatusBar', () => {
     expect(screen.getByTestId('zoom-out')).not.toBeNull();
     expect(screen.getByTestId('zoom-in')).not.toBeNull();
     expect(screen.getByTestId('zoom-menu')).not.toBeNull();
-    // 右：minimap 开关 + 网格吸附开关 + ? 速查按钮
+    // 右：minimap 开关 + 网格显示开关 + 网格吸附开关 + ? 速查按钮
     expect(screen.getByTestId('minimap-toggle')).not.toBeNull();
+    expect(screen.getByTestId('grid-visible-toggle')).not.toBeNull();
     expect(screen.getByTestId('snap-to-grid-toggle')).not.toBeNull();
     expect(screen.getByTestId('shortcut-help-button')).not.toBeNull();
   });
@@ -97,6 +98,19 @@ describe('StatusBar', () => {
     expect(btn.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(btn);
     expect(store.getState().snapToGrid).toBe(true);
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('网格显示开关：aria-pressed 跟随 gridVisible（默认开），点击翻转 store', () => {
+    const { store } = renderWithStore(<StatusBar />);
+    const btn = screen.getByTestId('grid-visible-toggle');
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    expect(store.getState().gridVisible).toBe(true);
+    fireEvent.click(btn);
+    expect(store.getState().gridVisible).toBe(false);
+    expect(btn.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(btn);
+    expect(store.getState().gridVisible).toBe(true);
     expect(btn.getAttribute('aria-pressed')).toBe('true');
   });
 

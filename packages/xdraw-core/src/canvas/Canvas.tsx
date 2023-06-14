@@ -118,6 +118,7 @@ export function Canvas({
   const applyMachineResult = useEditorStore((s) => s.applyMachineResult);
   const setPointerScreen = useEditorStore((s) => s.setPointerScreen);
   const snapToGrid = useEditorStore((s) => s.snapToGrid);
+  const gridVisible = useEditorStore((s) => s.gridVisible);
   const spaceDown = useEditorStore((s) => s.spaceDown);
   const dispatch = useEditorStore((s) => s.dispatch);
   const api = useEditorStoreApi();
@@ -311,7 +312,7 @@ export function Canvas({
         </marker>
       </defs>
       <g transform={`translate(${-viewport.x * viewport.zoom}, ${-viewport.y * viewport.zoom}) scale(${viewport.zoom})`}>
-        <GridBackground />
+        {gridVisible && <GridBackground />}
         {/* 边画在节点下层：端点贴边界不受影响，且 fallback 路由穿过形状内部时不抢节点命中 */}
         {page.edgeOrder.map((id) => (
           <EdgeView key={id} edge={page.edges[id]} />

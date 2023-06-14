@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeRulerTicks, pickRulerStep } from './ruler';
+import { computeRulerTicks, pickGridStep, pickRulerStep } from './ruler';
 
 describe('pickRulerStep', () => {
   it('zoom=1 时步长为 100（[1,2,5]×10^n 中屏幕间距 ≥60px 的最小者）', () => {
@@ -20,6 +20,43 @@ describe('pickRulerStep', () => {
 
   it('zoom=0.1 时步长为 1000', () => {
     expect(pickRulerStep(0.1)).toBe(1000);
+  });
+});
+
+describe('pickGridStep', () => {
+  it('zoom=1 时步长为 10（10×1=10px 已达最小屏幕间距）', () => {
+    expect(pickGridStep(1)).toBe(10);
+  });
+
+  it('zoom≥1 恒为 10（下限档位即满足间距）', () => {
+    expect(pickGridStep(2)).toBe(10);
+    expect(pickGridStep(4)).toBe(10);
+    expect(pickGridStep(8)).toBe(10);
+  });
+
+  it('zoom=0.5 时步长为 20（10×0.5=5px 过密，20×0.5=10px 达标）', () => {
+    expect(pickGridStep(0.5)).toBe(20);
+  });
+
+  it('zoom=0.2 时步长为 50', () => {
+    expect(pickGridStep(0.2)).toBe(50);
+  });
+
+  it('zoom=0.1 时步长为 100', () => {
+    expect(pickGridStep(0.1)).toBe(100);
+  });
+
+  it('非法 zoom 兜底返回 10', () => {
+    expect(pickGridStep(0)).toBe(10);
+    expect(pickGridStep(-1)).toBe(10);
+    expect(pickGridStep(NaN)).toBe(10);
+    expect(pickGridStep(Infinity)).toBe(10);
+  });
+
+  it('步长恒为吸附格点（GRID_SIZE=10）的整数倍：网格点永远落在吸附格点上', () => {
+    for (const zoom of [0.1, 0.13, 0.2, 0.3, 0.5, 0.7, 1, 1.5, 2, 3, 5, 8]) {
+      expect(pickGridStep(zoom) % 10).toBe(0);
+    }
   });
 });
 

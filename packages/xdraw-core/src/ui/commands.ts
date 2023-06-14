@@ -194,6 +194,15 @@ export function buildCommands(
         s.setSnapToGrid(!s.snapToGrid);
       },
     },
+    {
+      id: 'toggle-grid',
+      title: '切换网格显示',
+      keywords: 'grid visible 网格 显示 切换',
+      run: () => {
+        const s = api.getState();
+        s.setGridVisible(!s.gridVisible);
+      },
+    },
     { id: 'new-page', title: '新建页面', keywords: 'new page 新建 页面', run: () => dispatchNewPage(api) },
   ];
 

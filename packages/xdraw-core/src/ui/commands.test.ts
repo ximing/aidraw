@@ -23,6 +23,16 @@ describe('commands', () => {
     expect(filterCommands(cmds, 'EXPORT')).toHaveLength(1);
     expect(filterCommands(cmds, 'zzz')).toHaveLength(0);
   });
+  it('toggle-grid 命令翻转 gridVisible（默认开）', () => {
+    const api = createEditorStore();
+    const cmd = buildCommands(api).find((c) => c.id === 'toggle-grid');
+    expect(cmd).toBeDefined();
+    expect(api.getState().gridVisible).toBe(true);
+    cmd!.run();
+    expect(api.getState().gridVisible).toBe(false);
+    cmd!.run();
+    expect(api.getState().gridVisible).toBe(true);
+  });
   it('分布命令在选中 <3 节点时禁用，>=3 可用', () => {
     const api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
     // 默认空选区

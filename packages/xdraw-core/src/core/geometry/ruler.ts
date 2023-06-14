@@ -15,16 +15,36 @@ export const RULER_MIN_SPACING = 60;
 const STEP_BASES = [1, 2, 5] as const;
 const EPS = 1e-9;
 
-/** 从 [1,2,5]×10^n 中选使屏幕间距 ≥ RULER_MIN_SPACING 的最小世界步长 */
-export function pickRulerStep(zoom: number): number {
+/** 从 [1,2,5]×10^n（不低于 minStep）中选使屏幕间距 ≥ minSpacing 的最小世界步长 */
+function pickStep(zoom: number, minSpacing: number, minStep: number): number {
   // 起点略低于理论值，靠循环递增收敛，避免 log10 浮点误差
-  let power = Math.floor(Math.log10(RULER_MIN_SPACING / zoom)) - 1;
+  let power = Math.floor(Math.log10(minSpacing / zoom)) - 1;
   for (;; power++) {
     for (const base of STEP_BASES) {
       const step = base * 10 ** power;
-      if (step * zoom >= RULER_MIN_SPACING - EPS) return step;
+      // 低于下限的档位直接跳过（点阵网格要求步长为吸附格点整数倍）
+      if (step < minStep - EPS) continue;
+      if (step * zoom >= minSpacing - EPS) return step;
     }
   }
+}
+
+/** 从 [1,2,5]×10^n 中选使屏幕间距 ≥ RULER_MIN_SPACING 的最小世界步长 */
+export function pickRulerStep(zoom: number): number {
+  return pickStep(zoom, RULER_MIN_SPACING, 0);
+}
+
+/** 点阵网格相邻点的最小屏幕间距（px） */
+export const GRID_MIN_SPACING = 10;
+
+/** 点阵步长下限：与 store/viewport 的 GRID_SIZE 同值，保证网格点永远落在吸附格点上
+ *  （core 不反向依赖 store，故就地声明而非 import） */
+const GRID_MIN_STEP = 10;
+
+/** 点阵网格步长：10/20/50/100… 中屏幕间距 ≥ GRID_MIN_SPACING 的最小者；非法 zoom 兜底 10 */
+export function pickGridStep(zoom: number): number {
+  if (!Number.isFinite(zoom) || zoom <= 0) return GRID_MIN_STEP;
+  return pickStep(zoom, GRID_MIN_SPACING, GRID_MIN_STEP);
 }
 
 function formatLabel(world: number, step: number): string {

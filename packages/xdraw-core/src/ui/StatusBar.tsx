@@ -1,4 +1,4 @@
-import { Grid3x3, Keyboard, Map as MapIcon } from 'lucide-react';
+import { Grid2x2, Grid3x3, Keyboard, Map as MapIcon } from 'lucide-react';
 import { useEditorStore } from '../editor/context';
 import { IconButton } from './primitives/IconButton';
 import { ZoomControls } from './ZoomControls';
@@ -6,11 +6,13 @@ import { ZoomControls } from './ZoomControls';
 /**
  * 32px 底栏（--panel-bg，App 中 PageTabs 之下）：
  * 左 = ZoomControls（栏内组件，−/%/+ 与缩放菜单，testid 全保留）；
- * 右 = minimap 开关 + 网格吸附开关（toggle，aria-pressed 语义）+ ? 快捷键速查按钮。
+ * 右 = minimap 开关 + 网格显示开关 + 网格吸附开关（toggle，aria-pressed 语义）+ ? 快捷键速查按钮。
  */
 export function StatusBar() {
   const snapToGrid = useEditorStore((s) => s.snapToGrid);
   const setSnapToGrid = useEditorStore((s) => s.setSnapToGrid);
+  const gridVisible = useEditorStore((s) => s.gridVisible);
+  const setGridVisible = useEditorStore((s) => s.setGridVisible);
   const setHelpOpen = useEditorStore((s) => s.setHelpOpen);
   const setPaletteOpen = useEditorStore((s) => s.setPaletteOpen);
   const minimapOpen = useEditorStore((s) => s.minimapOpen);
@@ -34,6 +36,13 @@ export function StatusBar() {
           testid="minimap-toggle"
           active={minimapOpen}
           onClick={() => setMinimapOpen(!minimapOpen)}
+        />
+        <IconButton
+          icon={<Grid2x2 size={16} />}
+          label="网格显示"
+          testid="grid-visible-toggle"
+          active={gridVisible}
+          onClick={() => setGridVisible(!gridVisible)}
         />
         <IconButton
           icon={<Grid3x3 size={16} />}
