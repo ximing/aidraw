@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TEMPLATES } from './templates';
 import { importJSON } from '@gmi/xdraw-core';
+import { DOC_VERSION } from '@gmi/xdraw-core/core';
 
 describe('TEMPLATES', () => {
   it('包含 blank/flowchart/swimlane 三模板', () => {
@@ -8,11 +9,11 @@ describe('TEMPLATES', () => {
     for (const t of TEMPLATES) expect(typeof t.name).toBe('string');
   });
 
-  it('三模板产出合法 v3 文档(过 importJSON 往返)', () => {
+  it('三模板产出合法当前版本文档(过 importJSON 往返)', () => {
     for (const t of TEMPLATES) {
       const doc = t.make();
       expect(() => importJSON(JSON.stringify(doc))).not.toThrow();
-      expect(doc.version).toBe(3);
+      expect(doc.version).toBe(DOC_VERSION);
       expect(doc.pages.length).toBeGreaterThan(0);
       // 往返后结构等价（校验器返回全新对象）
       expect(importJSON(JSON.stringify(doc))).toEqual(doc);

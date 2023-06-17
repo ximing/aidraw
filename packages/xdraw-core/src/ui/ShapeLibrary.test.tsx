@@ -8,13 +8,6 @@ import { ShapeLibrary } from './ShapeLibrary';
 afterEach(cleanup);
 
 describe('ShapeLibrary', () => {
-  it('侧栏：aside 消费 --sidebar-bg / --sidebar-text token（亮色浅底/暗色深底，v0.6）', () => {
-    render(<ShapeLibrary />);
-    const aside = screen.getByTestId('shape-library');
-    expect(aside.style.background).toContain('var(--sidebar-bg)');
-    expect(aside.style.color).toContain('var(--sidebar-text)');
-  });
-
   it('渲染分组，形状项保留 data-shape-type + draggable（拖拽锚点）', () => {
     render(<ShapeLibrary />);
     // 分组标题
@@ -46,22 +39,6 @@ describe('ShapeLibrary', () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(document.querySelector('[data-shape-type="rect"]')).not.toBeNull();
-  });
-
-  it('整体折叠：collapsed 时宽度为 0，展开时 240px', () => {
-    const { rerender } = render(<ShapeLibrary collapsed={false} />);
-    expect(screen.getByTestId('shape-library').style.width).toBe('240px');
-    rerender(<ShapeLibrary collapsed />);
-    expect(screen.getByTestId('shape-library').style.width).toBe('0px');
-  });
-
-  it('aside 带 min-w-0：允许 flex item 缩到内容宽度以下（折叠实测为 0 的前提）', () => {
-    // happy-dom 无真实布局，computed 宽度依赖浏览器验收；此处钉住结构前提：
-    // flex item 默认 min-width:auto 会被内层 240px 内容撑住，min-w-0 才能缩到 0
-    render(<ShapeLibrary collapsed />);
-    const aside = screen.getByTestId('shape-library');
-    expect(aside.className).toContain('min-w-0');
-    expect(aside.className).toContain('overflow-hidden');
   });
 
   it('拖拽反馈：dragstart 出现幽灵预览（半透明 fixed 缩略图）+ 列表项 grabbing，dragover 跟随指针，dragend 移除', () => {

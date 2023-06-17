@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditorStore, useEditorStoreApi } from '../editor/context';
 import type { Page } from '../core/model/types';
 import { dispatchNewPage } from './commands';
+import { InlineRenameInput } from './primitives/InlineRenameInput';
 import { Tooltip } from './primitives/Tooltip';
 
 /** 横向位移超过该阈值才进入拖拽态（防误触，保留点击切换） */
@@ -238,8 +239,16 @@ function PageTab({
   onDelete,
 }: PageTabProps) {
   if (renaming) {
-    // key=page.id 由父级 key 保证；进入重命名时重挂载，draft 重置为当前页名
-    return <RenameInput page={page} onCommit={onCommitRename} />;
+    // key=page.id 由父级 key 保证；进入重命名时重挂载，draft 重置为当前页名；
+    // Esc 取消 = 传回原名提交（renamePage 对未修改名 no-op，仅退出重命名态）
+    return (
+      <InlineRenameInput
+        initialValue={page.name}
+        testid="page-rename-input"
+        onCommit={onCommitRename}
+        onCancel={() => onCommitRename(page.name)}
+      />
+    );
   }
   const style: React.CSSProperties = {
     color: 'var(--text)',
@@ -295,58 +304,5 @@ function PageTab({
         )}
       </div>
     </Tooltip>
-  );
-}
-
-function RenameInput({ page, onCommit }: { page: Page; onCommit: (name: string) => void }) {
-  const [draft, setDraft] = useState(page.name);
-  const ref = useRef<HTMLInputElement>(null);
-  // done：已提交或已取消，防止 Enter/blur 多路径重复触发
-  const doneRef = useRef(false);
-
-  const commit = () => {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    onCommit(draft);
-  };
-  const cancel = () => {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    onCommit(page.name); // 传回原名 = 不产生任何变更
-  };
-
-  useEffect(() => {
-    const el = ref.current;
-    if (el) {
-      el.focus();
-      el.select();
-    }
-  }, []);
-
-  return (
-    <div className="my-1 flex items-center rounded-lg px-1" style={{ border: '1px solid var(--accent)' }}>
-      <input
-        ref={ref}
-        data-testid="page-rename-input"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          e.stopPropagation(); // 避免触发全局快捷键
-          // CJK IME 组合中 Enter/Escape 归属于输入法，不得提交/取消
-          if (e.nativeEvent.isComposing) return;
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            commit();
-          } else if (e.key === 'Escape') {
-            e.preventDefault();
-            cancel();
-          }
-        }}
-        onDoubleClick={(e) => e.stopPropagation()}
-        className="w-24 bg-transparent px-1 text-xs"
-        style={{ color: 'var(--text)', outline: 'none' }}
-      />
-    </div>
   );
 }

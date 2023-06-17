@@ -7,7 +7,7 @@ import { Minimap } from '../ui/Minimap';
 import { PageTabs } from '../ui/PageTabs';
 import { PropertiesPanel } from '../ui/PropertiesPanel';
 import { Ruler, RULER_SIZE } from '../ui/Ruler';
-import { ShapeLibrary } from '../ui/ShapeLibrary';
+import { SidePanel } from '../ui/SidePanel';
 import { ShortcutHelp } from '../ui/ShortcutHelp';
 import { StatusBar } from '../ui/StatusBar';
 import { TextEditOverlay } from '../ui/TextEditOverlay';
@@ -121,7 +121,7 @@ function EditorShell({
           libraryCollapsed={libraryCollapsed}
           onToggleLibrary={() => setLibraryCollapsed((v) => !v)}
         />
-        <ShapeLibrary collapsed={libraryCollapsed} />
+        <SidePanel collapsed={libraryCollapsed} />
         <div className="flex h-full min-w-0 flex-1 flex-col">
           <TopBar />
           <div className="flex" style={{ height: RULER_SIZE }}>

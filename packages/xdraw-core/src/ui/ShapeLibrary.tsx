@@ -5,10 +5,7 @@ import { listShapes } from '../core/shapes/registry';
 import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
 import '../core/shapes/flow';
 import { ShapeGlyph } from '../canvas/ShapeGlyph';
-import { SectionTitle } from './primitives/Panel';
 import { Tooltip } from './primitives/Tooltip';
-
-const EXPANDED_WIDTH = 240;
 
 function ShapeThumb({ def }: { def: ShapeDef }) {
   const common = { fill: 'var(--canvas-bg)', stroke: 'var(--sidebar-text)', strokeWidth: 1.5 };
@@ -67,12 +64,11 @@ function IconItem({ def, dragging, onDragStart }: ShapeItemProps) {
   );
 }
 
-export interface ShapeLibraryProps {
-  /** 整体折叠：宽度 → 0（App 持有状态，画布随之变宽） */
-  collapsed?: boolean;
-}
-
-export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
+/**
+ * 形状库内容区（分组列表 + 拖拽幽灵）；外壳（aside/折叠宽度动画）已上提至 SidePanel。
+ * image 仅经 文件选择/粘贴/拖入 创建（带 dataUrl）；不出现在形状库，避免拖出无图空白节点。
+ */
+export function ShapeLibrary() {
   const groups = new Map<string, ShapeDef[]>();
   for (const def of listShapes()) {
     // image 仅经 文件选择/粘贴/拖入 创建（带 dataUrl）；不出现在形状库，避免拖出无图空白节点
@@ -95,7 +91,7 @@ export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
 
   // 拖拽幽灵预览（HTML5 drag：坐标经 window dragover 逐帧读，dragend/drop 终止）
   const [ghost, setGhost] = useState<DragGhost | null>(null);
-  const rootRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   // 隐藏原生拖拽残影用的 1×1 透明替身（setDragImage 目标须在文档内）
   const shimRef = useRef<HTMLDivElement | null>(null);
 
@@ -132,22 +128,12 @@ export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
   }, [ghostActive]);
 
   return (
-    <aside
+    <div
       ref={rootRef}
       data-testid="shape-library"
-      className="flex h-full min-w-0 shrink-0 flex-col gap-1 overflow-hidden border-r"
-      style={{
-        width: collapsed ? 0 : EXPANDED_WIDTH,
-        borderRightWidth: collapsed ? 0 : 1,
-        background: 'var(--sidebar-bg)',
-        borderColor: 'var(--panel-border)',
-        color: 'var(--sidebar-text)',
-        transition: 'width var(--anim-med) ease',
-      }}
+      className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto p-2"
     >
-      <div className="flex min-h-0 w-[240px] flex-1 flex-col gap-1 overflow-y-auto p-2">
-        <SectionTitle>形状库</SectionTitle>
-        {[...groups].map(([group, defs]) => {
+      {[...groups].map(([group, defs]) => {
           const groupCollapsed = collapsedGroups.has(group);
           return (
             <div key={group} className="flex flex-col gap-1">
@@ -181,7 +167,6 @@ export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
             </div>
           );
         })}
-      </div>
       {ghost && (
         <div
           data-testid="shape-drag-ghost"
@@ -191,6 +176,6 @@ export function ShapeLibrary({ collapsed = false }: ShapeLibraryProps) {
           <ShapeThumb def={ghost.def} />
         </div>
       )}
-    </aside>
+    </div>
   );
 }
