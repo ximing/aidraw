@@ -16,7 +16,7 @@ export function createNode(type: ShapeType, x: number, y: number, id = createId(
   const d = getShape(type).defaults;
   return { id, type, x, y, width: d.width, height: d.height, fill: d.fill, stroke: d.stroke,
     strokeWidth: d.strokeWidth, text: '', fontSize: 14, groupId: null, rotation: 0, textAlign: 'center', textStyles: [],
-    locked: false, lineHeight: 1.2, listType: 'none' };
+    locked: false, lineHeight: 1.2, listType: 'none', hidden: false };
 }
 
 export function createEdge(source: EdgeEndpoint, target: EdgeEndpoint, id = createId()): Edge {

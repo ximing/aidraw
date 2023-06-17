@@ -297,6 +297,27 @@ describe('框选 marquee', () => {
     const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(1100, 1100, { kind: 'canvas' }));
     expect(up.transactions).toEqual([selectionTr({ nodeIds: [], edgeIds: [] })]);
   });
+
+  it('hidden 节点不参与框选命中（v4）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = { ...createNode('rect', 20, 20, 'n2'), hidden: true }; // 与 n1 同区但被隐藏
+    const state = makeState([n1, n2]);
+    const ctx = ctxWith(state);
+    const down = handlePointerDown(ctx, evt(-10, -10, { kind: 'canvas' }));
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(200, 200, { kind: 'canvas' }));
+    expect(up.transactions).toEqual([selectionTr({ nodeIds: ['n1'], edgeIds: [] })]);
+  });
+
+  it('shift 框选合并时 hidden 命中不并入选区（v4）', () => {
+    const n1 = createNode('rect', 0, 0, 'n1');
+    const n2 = { ...createNode('rect', 20, 20, 'n2'), hidden: true };
+    const state = makeState([n1, n2], { nodeIds: ['n1'], edgeIds: [] });
+    const ctx = ctxWith(state);
+    // 框只盖住 hidden 的 n2：选区应保持只有 n1
+    const down = handlePointerDown(ctx, evt(15, 15, { kind: 'canvas' }, true));
+    const up = handlePointerUp({ ...ctx, tool: down.tool! }, evt(200, 200, { kind: 'canvas' }, true));
+    expect(up.transactions).toEqual([selectionTr({ nodeIds: ['n1'], edgeIds: [] })]);
+  });
 });
 
 describe('连线 connecting', () => {

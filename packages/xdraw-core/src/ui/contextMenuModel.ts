@@ -109,8 +109,9 @@ export function doDelete(api: EditorStoreApi): void {
 export function doSelectAll(api: EditorStoreApi): void {
   const store = api.getState();
   const page = currentPage(store.state);
+  // hidden 节点（v4）不参与全选；边不受节点 hidden 影响
   store.dispatch({
-    steps: [{ kind: 'setSelection', selection: { nodeIds: [...page.nodeOrder], edgeIds: [...page.edgeOrder] } }],
+    steps: [{ kind: 'setSelection', selection: { nodeIds: page.nodeOrder.filter((id) => !page.nodes[id]?.hidden), edgeIds: [...page.edgeOrder] } }],
     addToHistory: false,
   });
 }

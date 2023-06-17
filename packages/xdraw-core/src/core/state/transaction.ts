@@ -17,6 +17,7 @@ export type Step =
   | { kind: 'reorderPages'; pageId: string; toIndex: number }        // toIndex = 移除后数组的插入下标，自动钳位
   | { kind: 'setCurrentPage'; pageId: string }
   | { kind: 'reorderNodes'; pageId: string; ids: string[]; to: 'front' | 'back' | 'forward' | 'backward' }
+  | { kind: 'moveNodes'; pageId: string; ids: string[]; toIndex: number }   // 任意 z 序移动（图层面板拖拽）：toIndex = 移除后数组的插入下标，自动钳位；未知 id 忽略；原位零 patches
   | { kind: 'renameDoc'; name: string }                               // 文档重命名（同步内存 doc.name）
   | { kind: 'loadDoc'; doc: DiagramDoc };                              // 整文档替换（JSON 导入），空 pages 拒绝
 
@@ -119,6 +120,19 @@ function applyStep(draft: EditorState, step: Step): void {
         }
         p.nodeOrder = order;
       }
+      break;
+    }
+    case 'moveNodes': {
+      const p = pageOf(draft, step.pageId);
+      const ids = new Set(step.ids);
+      // picked 按当前 nodeOrder 相对顺序（与 reorderNodes 的 front/back 同规），而非 ids 入参顺序
+      const picked = p.nodeOrder.filter((id) => ids.has(id));
+      if (picked.length === 0) break; // 全部未知 id：no-op
+      const rest = p.nodeOrder.filter((id) => !ids.has(id));
+      const to = Math.max(0, Math.min(step.toIndex, rest.length));
+      const next = [...rest.slice(0, to), ...picked, ...rest.slice(to)];
+      if (next.every((id, i) => id === p.nodeOrder[i])) break; // 原位移动：零 patches，不进历史
+      p.nodeOrder = next;
       break;
     }
     case 'renameDoc': { draft.doc.name = step.name; break; }

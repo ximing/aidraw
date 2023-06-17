@@ -149,6 +149,9 @@ function parseNode(key: string, raw: unknown): ShapeNode {
     locked: optBool(raw.locked, false, `node ${key}.locked`),
     lineHeight: raw.lineHeight === undefined ? 1.2 : reqNum(raw.lineHeight, `node ${key}.lineHeight`),
     listType: parseListType(raw.listType, `node ${key}.listType`),
+    // v4 字段：hidden 同 locked 兜底；name 可选——非字符串降级为缺席（不拒绝整份文档）
+    hidden: optBool(raw.hidden, false, `node ${key}.hidden`),
+    ...(typeof raw.name === 'string' ? { name: raw.name } : {}),
     ...(image !== undefined ? { image } : {}),
   };
 }
@@ -386,23 +389,26 @@ function edgeSVG(page: Page, e: Edge): string {
   return `<path d="${edgePath(pts, e.lineStyle)}" fill="none" stroke="${esc(e.stroke)}" stroke-width="${num(e.strokeWidth)}"${dash}${markerStart}${markerEnd}/>` + label;
 }
 
-/** 页面导出区域（含 PAD 边距）；空页回退 800x600。SVG/PNG 导出共用同一 bbox，保证尺寸一致 */
+/** 页面导出区域（含 PAD 边距）；空页回退 800x600。SVG/PNG 导出共用同一 bbox，保证尺寸一致。
+ *  hidden 节点（v4）不计入导出区域 */
 export function pageExportBBox(page: Page): { x: number; y: number; width: number; height: number } {
   const nodes = page.nodeOrder
     .map((id) => page.nodes[id])
-    .filter((n): n is ShapeNode => n !== undefined);
+    .filter((n): n is ShapeNode => n !== undefined && !n.hidden);
   const bb = nodes.length > 0 ? unionBBox(nodes.map(nodeBBox)) : { x: 0, y: 0, width: 800, height: 600 };
   return { x: bb.x - PAD, y: bb.y - PAD, width: bb.width + PAD * 2, height: bb.height + PAD * 2 };
 }
 
 export function renderPageSVG(page: Page): string {
+  // hidden 节点不导出；任一端 hidden 的边连带排除（与画布渲染同规）
   const nodes = page.nodeOrder
     .map((id) => page.nodes[id])
-    .filter((n): n is ShapeNode => n !== undefined);
+    .filter((n): n is ShapeNode => n !== undefined && !n.hidden);
   const { x, y, width: w, height: h } = pageExportBBox(page);
   const edges = page.edgeOrder
     .map((id) => page.edges[id])
     .filter((e): e is Edge => e !== undefined)
+    .filter((e) => !page.nodes[e.source.nodeId]?.hidden && !page.nodes[e.target.nodeId]?.hidden)
     .map((e) => edgeSVG(page, e))
     .join('');
   return (

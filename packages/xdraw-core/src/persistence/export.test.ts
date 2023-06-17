@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { exportJSON, importJSON, renderPageSVG, renderSpec } from './export';
+import { exportJSON, importJSON, pageExportBBox, renderPageSVG, renderSpec } from './export';
 import { createDoc, createEdge, createNode, createPage } from '../core/model/factories';
 import { DOC_VERSION } from '../core/model/migrate';
 import { getShape } from '../core/shapes/registry';
@@ -69,21 +69,52 @@ describe('exportJSON / importJSON', () => {
     expect(() => importJSON(JSON.stringify(doc))).toThrow(/type/);
   });
 
-  it('v1 JSON 导入自动迁移到 v3', () => {
+  it('v1 JSON 导入自动迁移到 v4', () => {
     const v1 = JSON.stringify({ pages: [{ id: 'p1', name: 'P1', nodes: { n1: { id: 'n1', type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#fff', stroke: '#000', strokeWidth: 1, text: '', fontSize: 14, groupId: null } }, edges: {}, nodeOrder: ['n1'], edgeOrder: [] }] });
     const doc = importJSON(v1);
-    expect(doc.version).toBe(3);
+    expect(doc.version).toBe(4);
     expect(doc.pages[0].nodes.n1.rotation).toBe(0);
     expect(doc.pages[0].nodes.n1.locked).toBe(false);
     expect(doc.pages[0].nodes.n1.lineHeight).toBe(1.2);
     expect(doc.pages[0].nodes.n1.listType).toBe('none');
+    expect(doc.pages[0].nodes.n1.hidden).toBe(false);
   });
 
   it('v2 JSON（无 v3 字段）导入可加载，新字段补默认', () => {
     const v2 = JSON.stringify({ version: 2, name: 'd', pages: [{ id: 'p1', name: 'P1', nodes: { n1: { id: 'n1', type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#fff', stroke: '#000', strokeWidth: 1, text: '', fontSize: 14, groupId: null, rotation: 0, textAlign: 'center', textStyles: [] } }, edges: {}, nodeOrder: ['n1'], edgeOrder: [] }] });
     const doc = importJSON(v2);
-    expect(doc.version).toBe(3);
+    expect(doc.version).toBe(4);
     expect(doc.pages[0].nodes.n1.locked).toBe(false);
+    expect(doc.pages[0].nodes.n1.hidden).toBe(false);
+  });
+
+  it('v4 字段 round-trip：hidden/name 导出再导入不丢（锁死伪报版本丢字段路径）', () => {
+    const doc = sampleDoc();
+    const a = doc.pages[0].nodes['a'];
+    a.hidden = true;
+    a.name = '底稿矩形';
+    const restored = importJSON(exportJSON(doc));
+    expect(restored).toEqual(doc); // 全文档深相等：hidden/name 均在
+    const ra = restored.pages[0].nodes['a'];
+    expect(ra.hidden).toBe(true);
+    expect(ra.name).toBe('底稿矩形');
+  });
+
+  it('name 缺席时保持缺席（不预置空串/undefined 键）', () => {
+    const doc = sampleDoc();
+    const restored = importJSON(exportJSON(doc));
+    expect('name' in restored.pages[0].nodes['a']).toBe(false);
+  });
+
+  it('parseNode 防御：hidden 非布尔拒绝；name 非字符串降级为缺席', () => {
+    const bad = sampleDoc();
+    (bad.pages[0].nodes['a'] as { hidden: unknown }).hidden = 'yes';
+    expect(() => importJSON(JSON.stringify(bad))).toThrow(/hidden/);
+
+    const weird = sampleDoc();
+    (weird.pages[0].nodes['a'] as { name: unknown }).name = 42;
+    const restored = importJSON(JSON.stringify(weird));
+    expect(restored.pages[0].nodes['a'].name).toBeUndefined();
   });
 
   it('v3 字段 round-trip：locked/lineHeight/listType/image.crop', () => {
@@ -309,6 +340,42 @@ describe('image 节点', () => {
     expect(svg).toContain('<image');
     expect(svg).toContain('href="data:image/png;base64,AAA"');
     expect(svg).toContain('preserveAspectRatio="none"');
+  });
+});
+
+describe('hidden 节点导出排除（v4）', () => {
+  it('renderPageSVG 不输出 hidden 节点；任一端 hidden 的边连带排除', () => {
+    const page = samplePage();
+    page.nodes['a'].hidden = true; // e1(a→b) 因 a hidden 连带不导出
+    const svg = renderPageSVG(page);
+    expect(svg).not.toContain('Hello &lt;&amp;&gt;&quot;'); // a 的文本消失
+    expect(svg).toContain('<ellipse'); // b 仍在
+    expect(svg).not.toContain('marker-end="url(#arrow)"'); // 唯一边 e1 被排除
+    // 对照：无 hidden 时边导出带箭头 marker
+    expect(renderPageSVG(samplePage())).toContain('marker-end="url(#arrow)"');
+  });
+
+  it('pageExportBBox 不计 hidden 节点（远端 hidden 不撑大导出区域）', () => {
+    const page = samplePage();
+    const before = pageExportBBox(page);
+    const baseline = pageExportBBox(samplePage());
+    // 无 hidden 时两者一致（对照组）
+    expect(before).toEqual(baseline);
+
+    const p2 = samplePage();
+    // 把最右侧的 diamond(c, x=400) 设为 hidden：导出右边界应收窄到 text(t, x=300, w=120)
+    p2.nodes['c'].hidden = true;
+    const bb = pageExportBBox(p2);
+    expect(bb.x + bb.width).toBeLessThanOrEqual(300 + 120 + 40 + 1); // 右缘 ≤ t 右缘 + PAD（容差 1）
+  });
+
+  it('全部节点 hidden 时回退空页 800x600（同空页行为）', () => {
+    const page = samplePage();
+    for (const n of Object.values(page.nodes)) n.hidden = true;
+    expect(pageExportBBox(page)).toEqual({ x: -40, y: -40, width: 880, height: 680 });
+    const svg = renderPageSVG(page);
+    expect(svg.startsWith('<svg')).toBe(true);
+    expect(svg).not.toContain('<ellipse');
   });
 });
 

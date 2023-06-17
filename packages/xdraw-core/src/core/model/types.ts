@@ -25,6 +25,11 @@ export interface ShapeNode {
   textStyles: TextRange[];
   /** 锁定：可选中不可改（移动/缩放/旋转/文字编辑/删除被禁；v3 起） */
   locked: boolean;
+  /** 隐藏：不渲染、画布不可命中/框选/全选、不作吸附参照、不进导出（v4 起）；
+   *  与 locked 正交——图层面板可见可选中，属性照常可编辑 */
+  hidden: boolean;
+  /** 用户重命名（图层面板显示名）；可选——仅重命名后写入，缺省由 UI 按类型兜底 */
+  name?: string;
   /** 行距倍数（相对 fontSize；v3 起，旧文档迁移补 1.2） */
   lineHeight: number;
   /** 行级列表前缀（渲染态，不进 text；v3 起） */

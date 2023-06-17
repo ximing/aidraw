@@ -53,6 +53,23 @@ describe('Minimap', () => {
     expect(screen.getByTestId('minimap-viewport')).not.toBeNull();
   });
 
+  it('hidden 节点不渲染 rect（v4）：只画可见节点 + 视口框', () => {
+    const { store } = setup();
+    act(() => {
+      const s = store.getState();
+      s.dispatch({
+        steps: [
+          { kind: 'insertNode', pageId: s.state.meta.currentPageId, node: { ...createNode('rect', 300, 0, 'n2'), hidden: true } },
+        ],
+        label: '插入',
+      });
+    });
+    openMinimap(store);
+    const svg = screen.getByTestId('minimap').querySelector('svg')!;
+    // 1 个可见节点 rect + 1 个视口框（hidden 的 n2 不计）
+    expect(svg.querySelectorAll('rect').length).toBe(2);
+  });
+
   it('容器带 --shadow-2；右上角 × 关闭（setMinimapOpen(false)）', () => {
     const { store } = setup();
     openMinimap(store);

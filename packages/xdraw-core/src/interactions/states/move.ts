@@ -20,13 +20,13 @@ import { unlockedOnly } from '../../core/model/lock';
 type MaybeMoveTool = Extract<ToolState, { name: 'maybeMove' }>;
 type MovingTool = Extract<ToolState, { name: 'moving' }>;
 
-/** 页面中不在 moving originals 内的节点 bbox 列表（吸附参照物） */
+/** 页面中不在 moving originals 内的可见节点 bbox 列表（吸附参照物；hidden 不作参照，resize 复用本函数同样生效） */
 export function otherBBoxes(page: Page, movingIds: Record<string, unknown>): BBox[] {
   const out: BBox[] = [];
   for (const id of page.nodeOrder) {
     if (id in movingIds) continue;
     const n = page.nodes[id];
-    if (n) out.push(nodeBBox(n));
+    if (n && !n.hidden) out.push(nodeBBox(n));
   }
   return out;
 }

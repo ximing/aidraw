@@ -7,6 +7,11 @@ describe('factories', () => {
     expect(n).toMatchObject({ id: 'n1', type: 'rect', x: 10, y: 20, width: 120, height: 80, groupId: null });
     expect(createNode('text', 0, 0).fill).toBe('none');
   });
+  it('createNode v4 默认 hidden:false，name 缺席（可选字段不预置）', () => {
+    const n = createNode('rect', 0, 0, 'n1');
+    expect(n.hidden).toBe(false);
+    expect('name' in n).toBe(false);
+  });
   it('createDoc 含一个页面', () => {
     const doc = createDoc();
     expect(doc.pages).toHaveLength(1);

@@ -28,6 +28,7 @@ import { EdgeWaypointOverlay } from './EdgeWaypointOverlay';
 import { AlignmentGuides } from './AlignmentGuides';
 import { CropOverlay } from './CropOverlay';
 
+// hidden 节点（v4）不渲染 → DOM 中无 data-node-id，命中检测天然打不到，无需在此特判
 function resolveHitAt(el: Element | null): HitTarget {
   if (!el) return { kind: 'canvas' };
   // crop 手柄浮于一切之上（覆盖节点/选区 handle/锚点），最先判定
@@ -321,19 +322,28 @@ export function Canvas({
       </defs>
       <g transform={`translate(${-viewport.x * viewport.zoom}, ${-viewport.y * viewport.zoom}) scale(${viewport.zoom})`}>
         {gridVisible && <GridBackground />}
-        {/* 边画在节点下层：端点贴边界不受影响，且 fallback 路由穿过形状内部时不抢节点命中 */}
-        {page.edgeOrder.map((id) => (
-          <EdgeView key={id} edge={page.edges[id]} />
-        ))}
-        {page.nodeOrder.map((id) => (
-          <NodeView
-            key={id}
-            node={page.nodes[id]}
-            showAnchors={
-              connecting !== null || reconnecting !== null || tool.name === 'connector' || hoverNodeId === id
-            }
-          />
-        ))}
+        {/* 边画在节点下层：端点贴边界不受影响，且 fallback 路由穿过形状内部时不抢节点命中。
+            任一端 hidden 的边连带不渲染（v4，与导出同规） */}
+        {page.edgeOrder
+          .filter((id) => {
+            const e = page.edges[id];
+            return e && !page.nodes[e.source.nodeId]?.hidden && !page.nodes[e.target.nodeId]?.hidden;
+          })
+          .map((id) => (
+            <EdgeView key={id} edge={page.edges[id]} />
+          ))}
+        {/* hidden 节点不渲染（v4）：不渲染即不可命中，无需命中层特判 */}
+        {page.nodeOrder
+          .filter((id) => !page.nodes[id]?.hidden)
+          .map((id) => (
+            <NodeView
+              key={id}
+              node={page.nodes[id]}
+              showAnchors={
+                connecting !== null || reconnecting !== null || tool.name === 'connector' || hoverNodeId === id
+              }
+            />
+          ))}
         <SelectionOverlay />
         <EdgeWaypointOverlay />
         <AlignmentGuides />

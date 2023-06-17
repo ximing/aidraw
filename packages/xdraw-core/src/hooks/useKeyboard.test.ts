@@ -173,6 +173,17 @@ describe('handleKeyDown', () => {
     expect(api.getState().state.selection).toEqual({ nodeIds: ['n1', 'n2'], edgeIds: ['e1'] });
   });
 
+  it('Ctrl+A 排除 hidden 节点（v4；边不受节点 hidden 影响仍全选）', () => {
+    insertTwoNodesOneEdge();
+    const s = api.getState();
+    s.dispatch({
+      steps: [{ kind: 'updateNode', pageId: pid(), id: 'n2', attrs: { hidden: true } }],
+      label: '隐藏',
+    });
+    press({ key: 'a', ctrlKey: true });
+    expect(api.getState().state.selection).toEqual({ nodeIds: ['n1'], edgeIds: ['e1'] });
+  });
+
   it('Escape 清空 selection 并退出文本编辑', () => {
     insertTwoNodesOneEdge();
     const s = api.getState();

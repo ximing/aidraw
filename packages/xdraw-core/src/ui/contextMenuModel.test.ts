@@ -1,12 +1,29 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { buildMenu, doDelete, doLock, isSeparator, normalizeMenuTarget, type MenuEntry, type MenuItem } from './contextMenuModel';
+import { buildMenu, doDelete, doLock, doSelectAll, isSeparator, normalizeMenuTarget, type MenuEntry, type MenuItem } from './contextMenuModel';
 import { createEditorStore, type EditorStoreApi } from '../store/editorStore';
-import { createNode } from '../core/model/factories';
+import { createEdge, createNode } from '../core/model/factories';
 import { currentPage } from '../core/state/initial';
 
 let api: EditorStoreApi;
 beforeEach(() => {
   api = createEditorStore(); // 每用例新 store 实例（替代原单例复位）
+});
+
+describe('doSelectAll', () => {
+  it('全选排除 hidden 节点（v4）；边照常全选', () => {
+    const s = api.getState();
+    const pageId = s.state.meta.currentPageId;
+    s.dispatch({
+      steps: [
+        { kind: 'insertNode', pageId, node: createNode('rect', 0, 0, 'n1') },
+        { kind: 'insertNode', pageId, node: { ...createNode('rect', 200, 0, 'n2'), hidden: true } },
+        { kind: 'insertEdge', pageId, edge: createEdge({ nodeId: 'n1', anchor: 'right' }, { nodeId: 'n1', anchor: 'left' }, 'e1') },
+      ],
+      label: '插入',
+    });
+    doSelectAll(api);
+    expect(api.getState().state.selection).toEqual({ nodeIds: ['n1'], edgeIds: ['e1'] });
+  });
 });
 
 /** 顶层条目 id 序列（separator 记为 '|'，便于断言分组位置） */

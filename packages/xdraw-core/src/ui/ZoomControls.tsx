@@ -55,10 +55,13 @@ export function ZoomControls() {
     const v = viewSize();
     if (!v) return;
     const page = currentPage(state);
-    const boxes: BBox[] = page.nodeOrder.map((id) => nodeBBox(page.nodes[id]!));
-    // 边端点落在节点边框上，只有自由 waypoint 可能超出节点 bbox
+    // hidden 节点（v4）不计入 fit 范围
+    const boxes: BBox[] = page.nodeOrder.filter((id) => !page.nodes[id]!.hidden).map((id) => nodeBBox(page.nodes[id]!));
+    // 边端点落在节点边框上，只有自由 waypoint 可能超出节点 bbox；任一端 hidden 的边不渲染，其 waypoint 同样不计
     for (const id of page.edgeOrder) {
-      for (const w of page.edges[id]!.waypoints) boxes.push({ x: w.x, y: w.y, width: 0, height: 0 });
+      const e = page.edges[id]!;
+      if (page.nodes[e.source.nodeId]?.hidden || page.nodes[e.target.nodeId]?.hidden) continue;
+      for (const w of e.waypoints) boxes.push({ x: w.x, y: w.y, width: 0, height: 0 });
     }
     setViewport(fitViewport(unionBBox(boxes), v.width, v.height));
     setMenuOpen(false);

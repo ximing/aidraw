@@ -182,8 +182,9 @@ export function handleKeyDown(api: EditorStoreApi, e: KeyboardEvent, config: Edi
     case 'selectAll': {
       e.preventDefault();
       const page = currentPage(state);
+      // hidden 节点（v4）不参与全选；边不受节点 hidden 影响
       store.dispatch({
-        steps: [{ kind: 'setSelection', selection: { nodeIds: [...page.nodeOrder], edgeIds: [...page.edgeOrder] } }],
+        steps: [{ kind: 'setSelection', selection: { nodeIds: page.nodeOrder.filter((id) => !page.nodes[id]?.hidden), edgeIds: [...page.edgeOrder] } }],
         addToHistory: false,
       });
       return;

@@ -140,4 +140,53 @@ describe('applyTransaction', () => {
     const same = applyTransaction(s1, { steps: [{ kind: 'reorderPages', pageId: 'p2', toIndex: 1 }] });
     expect(same.patches).toHaveLength(0);
   });
+
+  describe('moveNodes', () => {
+    // nodeOrder: ['a','b','c','d']
+    const s1 = (() => {
+      let st = s0;
+      for (const id of ['a', 'b', 'c', 'd']) {
+        st = applyTransaction(st, { steps: [{ kind: 'insertNode', pageId: pid, node: createNode('rect', 0, 0, id) }] }).state;
+      }
+      return st;
+    })();
+    const order = (st: typeof s1) => st.doc.pages[0].nodeOrder;
+
+    it('移到顶/底/中间：toIndex 为移除后数组的插入下标', () => {
+      const top = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['c'], toIndex: 0 }] });
+      expect(order(top.state)).toEqual(['c', 'a', 'b', 'd']);
+      const bottom = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['a'], toIndex: 3 }] });
+      expect(order(bottom.state)).toEqual(['b', 'c', 'd', 'a']);
+      const mid = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['a'], toIndex: 2 }] });
+      expect(order(mid.state)).toEqual(['b', 'c', 'a', 'd']);
+    });
+
+    it('多选保序：picked 按当前 nodeOrder 相对顺序（而非 ids 入参顺序）', () => {
+      const { state } = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['d', 'b'], toIndex: 0 }] });
+      expect(order(state)).toEqual(['b', 'd', 'a', 'c']);
+    });
+
+    it('钳位越界下标（负/超长）', () => {
+      const neg = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['c'], toIndex: -5 }] });
+      expect(order(neg.state)).toEqual(['c', 'a', 'b', 'd']);
+      const over = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['a'], toIndex: 99 }] });
+      expect(order(over.state)).toEqual(['b', 'c', 'd', 'a']);
+    });
+
+    it('未知 id 忽略；全部未知或原位移动均零 patches（不进历史）', () => {
+      const mixed = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['ghost', 'c'], toIndex: 0 }] });
+      expect(order(mixed.state)).toEqual(['c', 'a', 'b', 'd']);
+      const allUnknown = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['ghost'], toIndex: 0 }] });
+      expect(allUnknown.patches).toHaveLength(0);
+      const same = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['b'], toIndex: 1 }] });
+      expect(order(same.state)).toEqual(['a', 'b', 'c', 'd']);
+      expect(same.patches).toHaveLength(0);
+    });
+
+    it('undo/redo：inversePatches 完整还原 z 序', () => {
+      const { state: s2, inversePatches } = applyTransaction(s1, { steps: [{ kind: 'moveNodes', pageId: pid, ids: ['b', 'd'], toIndex: 0 }] });
+      expect(order(s2)).toEqual(['b', 'd', 'a', 'c']);
+      expect(applyPatches(s2, inversePatches)).toEqual(s1);
+    });
+  });
 });

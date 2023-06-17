@@ -32,7 +32,8 @@ export function marqueeOnUp(ctx: MachineContext, tool: MarqueeTool, evt: Pointer
     width: Math.abs(a.x - b.x),
     height: Math.abs(a.y - b.y),
   };
-  const hits = page.nodeOrder.filter((id) => bboxIntersects(box, nodeBBox(page.nodes[id])));
+  // hidden 节点（v4）不参与框选命中（shift 合并路径复用 hits，天然同样排除）
+  const hits = page.nodeOrder.filter((id) => !page.nodes[id].hidden && bboxIntersects(box, nodeBBox(page.nodes[id])));
   let sel: Selection;
   if (evt.shiftKey) {
     const set = new Set([...state.selection.nodeIds, ...hits]);

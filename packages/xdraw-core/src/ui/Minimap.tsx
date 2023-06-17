@@ -34,7 +34,8 @@ export function Minimap() {
 
   if (!open) return null;
 
-  const list = Object.values(nodes);
+  // hidden 节点（v4）不计入内容 bbox 也不渲染 rect
+  const list = Object.values(nodes).filter((n) => !n.hidden);
   const content = list.length > 0 ? unionBBox(list.map(nodeBBox)) : EMPTY_CONTENT;
   const scale = Math.min((W - PAD * 2) / content.width, (H - PAD * 2) / content.height);
   const ox = PAD + (W - PAD * 2 - content.width * scale) / 2;
