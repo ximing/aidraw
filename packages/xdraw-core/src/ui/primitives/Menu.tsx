@@ -8,8 +8,8 @@ const SUBMENU_WIDTH = 180;
 /** 菜单面板统一样式：圆角 --radius-l、阴影 --shadow-2、py-1；全走 token */
 const PANEL_CLASS = [
   'min-w-[160px] py-1',
-  'rounded-[var(--radius-l)] border border-[var(--panel-border)]',
-  'bg-[var(--panel-bg)] text-[var(--text)] shadow-[var(--shadow-2)]',
+  'rounded-l border border-line',
+  'bg-panel text-primary shadow-2',
 ].join(' ');
 
 export interface MenuProps {
@@ -134,17 +134,17 @@ export function MenuItem({ item, onSelect, onClose, trailing, highlighted = fals
       }}
       className={[
         'flex h-7 w-full cursor-pointer items-center justify-between gap-4 px-3 text-left text-xs whitespace-nowrap',
-        'transition-colors duration-100 hover:bg-[var(--hover-bg)]',
+        'transition-colors duration-100 hover:bg-hover',
         'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent',
-        highlighted ? 'bg-[var(--accent-muted)]' : '',
-        item.danger ? 'text-[var(--danger)]' : '',
+        highlighted ? 'bg-accent-bg' : '',
+        item.danger ? 'text-danger' : '',
       ].join(' ')}
     >
       <span>{item.label}</span>
       {item.shortcut && (
         <span
           data-testid={`${item.id}-shortcut`}
-          className="ml-auto pl-4 text-[11px] text-[var(--text-secondary)]"
+          className="ml-auto pl-4 text-[11px] text-secondary"
         >
           {item.shortcut}
         </span>
@@ -156,7 +156,7 @@ export function MenuItem({ item, onSelect, onClose, trailing, highlighted = fals
 
 /** 分组分隔线 */
 export function MenuSeparator() {
-  return <div role="separator" className="mx-2 my-1 h-px bg-[var(--panel-border)]" />;
+  return <div role="separator" className="mx-2 my-1 h-px bg-line" />;
 }
 
 /** 子菜单：hover 展开（ChevronRight 指示）；右侧空间不足时左弹防出屏；支持多级嵌套 */

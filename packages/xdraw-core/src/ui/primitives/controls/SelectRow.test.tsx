@@ -29,9 +29,9 @@ describe('SelectRow', () => {
     );
     const select = screen.getByRole('combobox');
     expect(select.className).toContain('appearance-none');
-    expect(select.className).toContain('bg-[var(--control-bg)]');
-    expect(select.className).toContain('border-[var(--input-border)]');
-    expect(select.className).toContain('h-[var(--control-h)]');
+    expect(select.className).toContain('bg-control');
+    expect(select.className).toContain('border-line-strong');
+    expect(select.className).toContain('h-control-m');
     // 自定义箭头：pointer-events-none 的 svg，currentColor 描边
     const chevron = container.querySelector('svg[aria-hidden="true"]')!;
     expect(chevron).not.toBeNull();

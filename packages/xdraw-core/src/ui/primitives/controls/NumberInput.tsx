@@ -73,7 +73,7 @@ export function NumberInput({
     <div className="relative min-w-0 flex-1">
       <span
         aria-hidden
-        className="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 items-center text-[11px] text-[var(--text-secondary)]"
+        className="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 items-center text-[11px] text-secondary"
       >
         {prefix}
       </span>

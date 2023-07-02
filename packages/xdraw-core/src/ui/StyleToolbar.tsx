@@ -114,7 +114,7 @@ export function StyleToolbar({
       data-style-toolbar
       data-testid="style-toolbar"
       onMouseDown={onRootMouseDown}
-      className="absolute z-20 flex items-center gap-0.5 rounded-[var(--radius-l)] border px-1 py-0.5 shadow-[var(--shadow-2)]"
+      className="absolute z-20 flex items-center gap-0.5 rounded-l border px-1 py-0.5 shadow-2"
       style={{
         left,
         top,

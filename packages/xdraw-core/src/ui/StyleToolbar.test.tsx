@@ -47,8 +47,8 @@ describe('StyleToolbar 图标按钮（v0.6 M4）', () => {
   it('字号输入框带 M2 共享输入表面类（inputSurfaceClass）', () => {
     renderToolbar();
     const input = screen.getByTestId('style-fontsize');
-    expect(input.className).toContain('bg-[var(--control-bg)]');
-    expect(input.className).toContain('focus-visible:border-[var(--accent)]');
+    expect(input.className).toContain('bg-control');
+    expect(input.className).toContain('focus-visible:border-accent');
   });
 });
 

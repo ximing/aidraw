@@ -25,8 +25,8 @@ describe('Checkbox', () => {
   it('checked 时方框带 accent 底与对勾 SVG，未选中无对勾', () => {
     const { container, rerender } = render(<Checkbox checked={false} onChange={() => {}} />);
     const box = container.querySelector('span[aria-hidden]')!;
-    expect(box.className).toContain('border-[var(--input-border)]');
-    expect(box.className).toContain('peer-checked:bg-[var(--accent)]');
+    expect(box.className).toContain('border-line-strong');
+    expect(box.className).toContain('peer-checked:bg-accent');
     expect(box.querySelector('svg')).toBeNull();
     rerender(<Checkbox checked={true} onChange={() => {}} />);
     expect(box.querySelector('svg')).not.toBeNull();
@@ -35,7 +35,7 @@ describe('Checkbox', () => {
   it('focus-visible 环经 peer 转发到方框', () => {
     const { container } = render(<Checkbox checked={false} onChange={() => {}} />);
     const box = container.querySelector('span[aria-hidden]')!;
-    expect(box.className).toContain('peer-focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]');
+    expect(box.className).toContain('peer-focus-visible:shadow-focus');
   });
 
   it('disabled：input 禁用、点击不触发 onChange', () => {

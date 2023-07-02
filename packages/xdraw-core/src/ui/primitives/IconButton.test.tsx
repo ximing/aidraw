@@ -45,7 +45,7 @@ describe('IconButton', () => {
   it('visualActive 只加高亮样式，不输出 aria-pressed（与 aria 解耦）', () => {
     render(<IconButton icon={<svg />} label="文件" testid="file" visualActive />);
     const btn = screen.getByTestId('file');
-    expect(btn.className).toContain('bg-[var(--accent-muted)]');
+    expect(btn.className).toContain('bg-accent-bg');
     expect(btn.getAttribute('aria-pressed')).toBeNull();
   });
 
@@ -95,7 +95,7 @@ describe('IconButton', () => {
   it('focus-visible 自定义焦点环（--focus-ring）且 outline-none', () => {
     render(<IconButton icon={<svg />} label="撤销" testid="undo" />);
     const cls = screen.getByTestId('undo').className;
-    expect(cls).toContain('focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]');
+    expect(cls).toContain('focus-visible:shadow-focus');
     expect(cls).toContain('outline-none');
   });
 
@@ -106,9 +106,9 @@ describe('IconButton', () => {
         <IconButton icon={<svg />} label="选择" testid="toggle" active />
       </>,
     );
-    expect(screen.getByTestId('plain').className).toContain('enabled:active:bg-[var(--pressed-bg)]');
+    expect(screen.getByTestId('plain').className).toContain('enabled:active:bg-pressed');
     const toggleCls = screen.getByTestId('toggle').className;
-    expect(toggleCls).toContain('bg-[var(--accent-muted)]');
+    expect(toggleCls).toContain('bg-accent-bg');
     expect(toggleCls).not.toContain('pressed-bg');
   });
 });

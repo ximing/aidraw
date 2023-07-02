@@ -49,15 +49,15 @@ export function IconButton({
   const tooltipOpen = useContext(TooltipOpenContext);
 
   const className = [
-    'inline-flex items-center justify-center rounded-[var(--radius-m)]',
-    'transition-colors duration-[var(--anim-fast)]',
+    'inline-flex items-center justify-center rounded-m',
+    'transition-colors duration-[var(--dur-fast)]',
     // 自定义 focus-visible 环（--focus-ring），outline-none 避免与默认焦点框叠加
-    'outline-none focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]',
+    'outline-none focus-visible:shadow-focus',
     SIZE_CLASS[size],
     // 视觉层级：属性 active（accent-muted）> :active 按压（--pressed-bg）> hover
     active === true || visualActive === true
-      ? 'bg-[var(--accent-muted)] text-[var(--accent)]'
-      : 'hover:bg-[var(--hover-bg)] enabled:active:bg-[var(--pressed-bg)]',
+      ? 'bg-accent-bg text-accent'
+      : 'hover:bg-hover enabled:active:bg-pressed',
     disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
   ].join(' ');
 

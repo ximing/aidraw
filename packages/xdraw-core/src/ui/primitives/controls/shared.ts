@@ -6,13 +6,13 @@
 
 /** 输入表面：底/描边/圆角/hover/focus-visible/disabled/过渡，不含高度 */
 export const inputSurfaceClass = [
-  'w-full min-w-0 rounded-[var(--radius-s)] border border-[var(--input-border)]',
-  'bg-[var(--control-bg)] px-1.5 text-xs text-[var(--text)] outline-none',
-  'transition-[border-color,box-shadow] duration-[var(--anim-fast)]',
-  'hover:border-[var(--input-border-hover)]',
-  'focus-visible:border-[var(--accent)] focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]',
+  'w-full min-w-0 rounded-s border border-line-strong',
+  'bg-control px-1.5 text-xs text-primary outline-none',
+  'transition-[border-color,box-shadow] duration-[var(--dur-fast)]',
+  'hover:border-line-hover',
+  'focus-visible:border-accent focus-visible:shadow-focus',
   'disabled:cursor-not-allowed disabled:opacity-50',
 ].join(' ');
 
 /** 单行输入控件：inputSurfaceClass + 统一 28px 高（--control-h） */
-export const inputClass = `${inputSurfaceClass} h-[var(--control-h)]`;
+export const inputClass = `${inputSurfaceClass} h-control-m`;

@@ -57,7 +57,7 @@ describe('Menu', () => {
   it('danger 项带 --danger 颜色类', () => {
     renderMenu();
     const del = screen.getByText('删除').closest('button')!;
-    expect(del.className).toContain('text-[var(--danger)]');
+    expect(del.className).toContain('text-danger');
   });
 
   it('MenuSeparator 渲染 role=separator', () => {
@@ -120,7 +120,7 @@ describe('Menu', () => {
     expect(hint.className).toContain('ml-auto');
     expect(hint.className).toContain('pl-4');
     expect(hint.className).toContain('text-[11px]');
-    expect(hint.className).toContain('text-[var(--text-secondary)]');
+    expect(hint.className).toContain('text-secondary');
     // 提示列挂在同一 menuitem 内
     expect(screen.getByTestId('copy').contains(hint)).toBe(true);
     expect(screen.queryByTestId('delete-shortcut')).toBeNull();
@@ -149,7 +149,7 @@ describe('Menu', () => {
     const del = screen.getByTestId('delete');
     fireEvent.keyDown(window, { key: 'ArrowDown' });
     expect(copy.dataset.highlighted).toBe('true');
-    expect(copy.className).toContain('bg-[var(--accent-muted)]');
+    expect(copy.className).toContain('bg-accent-bg');
     // copy → delete（paste disabled 跳过）→ 回 copy
     fireEvent.keyDown(window, { key: 'ArrowDown' });
     expect(del.dataset.highlighted).toBe('true');

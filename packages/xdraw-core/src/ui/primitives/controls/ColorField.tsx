@@ -30,7 +30,7 @@ export function ColorField({ value, onValue }: { value: string; onValue: (v: str
     <div className="flex min-w-0 flex-1 items-center gap-1">
       {/* 色块：input[type=color] 透明覆盖，点击即弹原生取色器 */}
       <span
-        className="relative h-[var(--control-h)] w-7 shrink-0 overflow-hidden rounded-[var(--radius-s)] border border-[var(--input-border)]"
+        className="relative h-control-m w-7 shrink-0 overflow-hidden rounded-s border border-line-strong"
         style={{ background: colorValue(value) }}
       >
         <input

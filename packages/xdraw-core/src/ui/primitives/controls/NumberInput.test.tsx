@@ -58,12 +58,12 @@ describe('NumberInput', () => {
   it('共享输入样式：control 底/描边/固定高/focus-visible 环 token 类齐备', () => {
     renderWithStore(<NumberInput value={1} onValue={() => {}} />);
     const cls = screen.getByRole('textbox').className;
-    expect(cls).toContain('bg-[var(--control-bg)]');
-    expect(cls).toContain('border-[var(--input-border)]');
-    expect(cls).toContain('h-[var(--control-h)]');
-    expect(cls).toContain('rounded-[var(--radius-s)]');
-    expect(cls).toContain('hover:border-[var(--input-border-hover)]');
-    expect(cls).toContain('focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]');
+    expect(cls).toContain('bg-control');
+    expect(cls).toContain('border-line-strong');
+    expect(cls).toContain('h-control-m');
+    expect(cls).toContain('rounded-s');
+    expect(cls).toContain('hover:border-line-hover');
+    expect(cls).toContain('focus-visible:shadow-focus');
     expect(cls).toContain('outline-none');
   });
 });

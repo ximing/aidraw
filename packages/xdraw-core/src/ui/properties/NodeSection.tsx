@@ -85,7 +85,7 @@ export function NodeSection({ node, pageId }: { node: ShapeNode; pageId: string 
                 type="button"
                 data-testid="crop-enter"
                 onClick={() => setTool({ name: 'cropping', nodeId: node.id })}
-                className={`${inputSurfaceClass} h-[var(--control-h)] cursor-pointer hover:bg-[var(--hover-bg)]`}
+                className={`${inputSurfaceClass} h-control-m cursor-pointer hover:bg-hover`}
               >
                 {node.image.crop ? '继续裁剪' : '裁剪图片'}
               </button>
@@ -120,7 +120,7 @@ export function NodeSection({ node, pageId }: { node: ShapeNode; pageId: string 
           />
         </Row>
         <div className="px-3 py-1">
-          <div className="mb-0.5 text-[11px] text-[var(--text-secondary)]">文本</div>
+          <div className="mb-0.5 text-[11px] text-secondary">文本</div>
           {/* 多行用 surface 样式（不带 --control-h 固定高），高度由 rows 决定 */}
           <textarea
             value={node.text}

@@ -198,7 +198,7 @@ export function PageTabs() {
           type="button"
           data-testid="page-add"
           onClick={addPage}
-          className="my-1 rounded-lg border border-[var(--panel-border)] bg-transparent px-2 text-sm text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)]"
+          className="my-1 rounded-lg border border-line bg-transparent px-2 text-sm text-primary transition-colors duration-100 hover:bg-hover"
         >
           +
         </button>
@@ -281,7 +281,7 @@ function PageTab({
         onClick={onSwitch}
         onDoubleClick={onStartRename}
         className={`group relative my-1 flex cursor-pointer items-center gap-1 rounded-lg px-3 text-xs select-none${
-          active ? ' bg-[var(--canvas-bg)]' : ' bg-transparent hover:bg-[var(--hover-bg)]'
+          active ? ' bg-canvas' : ' bg-transparent hover:bg-hover'
         }`}
         style={style}
       >
@@ -297,7 +297,7 @@ function PageTab({
             }}
             onDoubleClick={(e) => e.stopPropagation()}
             // 16×16 命中区 + hover 背景 + 过渡（v0.6 M4）；背景走 class，行内 background 会压 hover 态
-            className="invisible flex h-4 w-4 items-center justify-center rounded-[var(--radius-s)] bg-transparent leading-none text-[var(--text)] transition-colors duration-100 hover:bg-[var(--hover-bg)] group-hover:visible"
+            className="invisible flex h-4 w-4 items-center justify-center rounded-s bg-transparent leading-none text-primary transition-colors duration-100 hover:bg-hover group-hover:visible"
           >
             ×
           </button>

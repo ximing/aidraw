@@ -51,8 +51,8 @@ describe('ColorField hex 文本输入', () => {
   it('hex 输入走共享输入样式（含 focus-visible 环）', () => {
     renderWithStore(<ColorField value="#ff0000" onValue={() => {}} />);
     const cls = screen.getByLabelText('颜色 hex 值').className;
-    expect(cls).toContain('bg-[var(--control-bg)]');
-    expect(cls).toContain('h-[var(--control-h)]');
-    expect(cls).toContain('focus-visible:shadow-[0_0_0_2px_var(--focus-ring)]');
+    expect(cls).toContain('bg-control');
+    expect(cls).toContain('h-control-m');
+    expect(cls).toContain('focus-visible:shadow-focus');
   });
 });

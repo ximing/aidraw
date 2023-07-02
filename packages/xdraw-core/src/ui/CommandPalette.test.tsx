@@ -47,8 +47,8 @@ describe('CommandPalette', () => {
     const active = list.querySelector('[data-active="true"]')!;
     expect(active).not.toBeNull();
     expect(active.className).toContain('h-7');
-    expect(active.className).toContain('bg-[var(--accent-muted)]');
-    expect(active.className).toContain('text-[var(--accent)]');
+    expect(active.className).toContain('bg-accent-bg');
+    expect(active.className).toContain('text-accent');
   });
 
   it('真实指针序列（pointerdown→click）点命令：执行且面板关闭', () => {
@@ -83,7 +83,7 @@ describe('CommandPalette', () => {
     expect(footer.textContent).toBe('↑↓ 选择 · ↵ 执行 · esc 关闭');
     expect(footer.className).toContain('text-[11px]');
     expect(footer.className).toContain('border-t');
-    expect(footer.className).toContain('border-[var(--panel-border)]');
+    expect(footer.className).toContain('border-line');
     expect(footer.className).toContain('px-3');
     expect(footer.style.color).toBe('var(--text-secondary)');
   });

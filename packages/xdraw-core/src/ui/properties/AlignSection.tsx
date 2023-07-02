@@ -46,7 +46,7 @@ export function AlignSection({ nodes, pageId }: { nodes: ShapeNode[]; pageId: st
   return (
     <>
       <SectionTitle>对齐分布</SectionTitle>
-      <div className="px-3 py-1 text-[11px] text-[var(--text-secondary)]">已选中 {nodes.length} 个对象</div>
+      <div className="px-3 py-1 text-[11px] text-secondary">已选中 {nodes.length} 个对象</div>
       <div className="flex flex-wrap gap-1 px-3 py-1">
         {ALIGN_BUTTONS.map(({ mode, label, icon }) => (
           <IconButton

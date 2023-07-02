@@ -18,8 +18,8 @@ describe('SegmentedControl', () => {
     render(<SegmentedControl value="left" options={[...OPTIONS]} onChange={() => {}} testid="seg" />);
     const group = screen.getByTestId('seg');
     expect(group.getAttribute('role')).toBe('group');
-    expect(group.className).toContain('border-[var(--input-border)]');
-    expect(group.className).toContain('rounded-[var(--radius-s)]');
+    expect(group.className).toContain('border-line-strong');
+    expect(group.className).toContain('rounded-s');
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(3);
     expect(buttons[0]!.getAttribute('aria-label')).toBe('左对齐');
@@ -31,10 +31,10 @@ describe('SegmentedControl', () => {
     render(<SegmentedControl value="center" options={[...OPTIONS]} onChange={() => {}} />);
     const buttons = screen.getAllByRole('button');
     expect(buttons[1]!.getAttribute('aria-pressed')).toBe('true');
-    expect(buttons[1]!.className).toContain('bg-[var(--accent-muted)]');
-    expect(buttons[1]!.className).toContain('text-[var(--accent)]');
+    expect(buttons[1]!.className).toContain('bg-accent-bg');
+    expect(buttons[1]!.className).toContain('text-accent');
     expect(buttons[0]!.getAttribute('aria-pressed')).toBe('false');
-    expect(buttons[0]!.className).toContain('hover:bg-[var(--hover-bg)]');
+    expect(buttons[0]!.className).toContain('hover:bg-hover');
   });
 
   it('点击段触发 onChange（段值）', () => {
@@ -50,7 +50,7 @@ describe('SegmentedControl', () => {
     expect(buttons[0]!.className).not.toContain('border-l');
     expect(buttons[1]!.className).toContain('border-l');
     expect(buttons[2]!.className).toContain('border-l');
-    expect(buttons[0]!.className).toContain('h-[var(--control-h)]');
+    expect(buttons[0]!.className).toContain('h-control-m');
   });
 
   it('disabled：全部段禁用，点击不触发 onChange', () => {

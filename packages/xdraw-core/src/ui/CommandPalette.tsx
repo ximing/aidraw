@@ -87,7 +87,7 @@ export function CommandPalette() {
           data-testid="command-palette"
           role="dialog"
           aria-label="命令面板"
-          className="menu-pop overflow-hidden rounded-[var(--radius-l)] border border-[var(--panel-border)] bg-[var(--panel-bg)] text-[var(--text)] shadow-[var(--shadow-3)]"
+          className="menu-pop overflow-hidden rounded-l border border-line bg-panel text-primary shadow-3"
           style={{ transformOrigin: 'top center' }}
           onPointerDown={(e) => e.stopPropagation()}
         >
@@ -101,7 +101,7 @@ export function CommandPalette() {
               setActive(0);
             }}
             onKeyDown={onKeyDown}
-            className="w-full border-b border-[var(--panel-border)] bg-transparent px-3 py-2 text-sm text-[var(--text)] outline-none"
+            className="w-full border-b border-line bg-transparent px-3 py-2 text-sm text-primary outline-none"
           />
           <div ref={listRef} data-testid="command-palette-list" className="max-h-[320px] overflow-y-auto py-1">
             {filtered.map((c, i) => (
@@ -119,7 +119,7 @@ export function CommandPalette() {
                 // 键盘选中 = --accent-muted 底 + --accent 文字（v0.6 M4，与 hover --hover-bg 区分）
                 className={`flex h-7 w-full cursor-pointer items-center px-3 text-left text-xs transition-colors duration-100 disabled:cursor-default disabled:opacity-40${
                   i === activeIndex
-                    ? ' bg-[var(--accent-muted)] text-[var(--accent)]'
+                    ? ' bg-accent-bg text-accent'
                     : ' bg-transparent'
                 }`}
               >
@@ -133,7 +133,7 @@ export function CommandPalette() {
           {/* 页脚提示条：键位节奏与菜单项（px-3）对齐 */}
           <div
             data-testid="command-palette-footer"
-            className="border-t border-[var(--panel-border)] px-3 py-1.5 text-[11px]"
+            className="border-t border-line px-3 py-1.5 text-[11px]"
             style={{ color: 'var(--text-secondary)' }}
           >
             ↑↓ 选择 · ↵ 执行 · esc 关闭

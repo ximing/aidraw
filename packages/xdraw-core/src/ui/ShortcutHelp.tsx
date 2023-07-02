@@ -75,7 +75,7 @@ export function ShortcutHelp() {
           <div key={r.action} className="flex items-center justify-between gap-4 px-1 py-1 text-xs">
             <span>{r.action}</span>
             <kbd
-              className="rounded-[var(--radius-s)] px-1.5 py-0.5 text-[11px] whitespace-nowrap"
+              className="rounded-s px-1.5 py-0.5 text-[11px] whitespace-nowrap"
               style={{ background: 'var(--hover-bg)', border: '1px solid var(--panel-border)' }}
             >
               {r.keys}
@@ -97,7 +97,7 @@ export function ShortcutHelp() {
         data-testid="shortcut-help"
         role="dialog"
         aria-label="快捷键速查"
-        className="menu-pop w-[520px] overflow-hidden rounded-[var(--radius-l)] border shadow-[var(--shadow-3)]"
+        className="menu-pop w-[520px] overflow-hidden rounded-l border shadow-3"
         style={{
           background: 'var(--panel-bg)',
           borderColor: 'var(--panel-border)',
@@ -115,7 +115,7 @@ export function ShortcutHelp() {
             data-testid="shortcut-help-close"
             aria-label="关闭"
             onClick={close}
-            className="cursor-pointer rounded-[var(--radius-s)] px-2 py-0.5 text-sm transition-colors duration-100 hover:bg-[var(--hover-bg)]"
+            className="cursor-pointer rounded-s px-2 py-0.5 text-sm transition-colors duration-100 hover:bg-hover"
             style={{ color: 'var(--text)' }}
           >
             ×

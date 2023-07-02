@@ -33,8 +33,8 @@ export function SegmentedControl<T extends string>({
       role="group"
       data-testid={testid}
       className={[
-        'inline-flex items-stretch overflow-hidden rounded-[var(--radius-s)]',
-        'border border-[var(--input-border)] bg-[var(--control-bg)]',
+        'inline-flex items-stretch overflow-hidden rounded-s',
+        'border border-line-strong bg-control',
         disabled ? 'opacity-50' : '',
       ].join(' ')}
     >
@@ -50,14 +50,14 @@ export function SegmentedControl<T extends string>({
             disabled={disabled}
             onClick={() => onChange(o.value)}
             className={[
-              'flex h-[var(--control-h)] items-center justify-center px-2 outline-none',
-              'transition-colors duration-[var(--anim-fast)]',
-              i > 0 ? 'border-l border-[var(--input-border)]' : '',
+              'flex h-control-m items-center justify-center px-2 outline-none',
+              'transition-colors duration-[var(--dur-fast)]',
+              i > 0 ? 'border-l border-line-strong' : '',
               selected
-                ? 'bg-[var(--accent-muted)] text-[var(--accent)]'
-                : 'text-[var(--text)] hover:bg-[var(--hover-bg)]',
+                ? 'bg-accent-bg text-accent'
+                : 'text-primary hover:bg-hover',
               disabled ? 'cursor-not-allowed' : 'cursor-pointer',
-              'focus-visible:shadow-[inset_0_0_0_2px_var(--focus-ring)]',
+              'focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]',
             ].join(' ')}
           >
             {o.icon}

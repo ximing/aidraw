@@ -10,7 +10,7 @@ import { Tooltip } from './primitives/Tooltip';
 
 /** 行尾按钮命中区 16×16（同 PageTabs × 删除模式） */
 const ROW_BTN_CLASS =
-  'flex h-4 w-4 shrink-0 items-center justify-center rounded-[var(--radius-s)] bg-transparent leading-none transition-colors duration-100 hover:bg-[var(--hover-bg)]';
+  'flex h-4 w-4 shrink-0 items-center justify-center rounded-s bg-transparent leading-none transition-colors duration-100 hover:bg-hover';
 
 /** 行内拖拽渲染态（由 LayerPanel 下发；null = 本行未被拖） */
 export interface LayerDragRender {
@@ -102,8 +102,8 @@ export function LayerRow({
         onPointerDown={onPointerDown}
         onClick={(e) => onSelect(e.shiftKey)}
         onDoubleClick={onStartRename}
-        className={`group relative flex h-7 cursor-pointer items-center gap-1.5 rounded-[var(--radius-s)] px-1.5 text-xs select-none${
-          selected ? ' bg-[var(--sidebar-active)]' : ' bg-transparent hover:bg-[var(--sidebar-hover)]'
+        className={`group relative flex h-7 cursor-pointer items-center gap-1.5 rounded-s px-1.5 text-xs select-none${
+          selected ? ' bg-selected' : ' bg-transparent hover:bg-hover'
         }${node.hidden ? ' opacity-50' : ''}`}
         style={style}
       >
