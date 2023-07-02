@@ -99,6 +99,8 @@ import { createNode, migrateDoc, applyTransaction, registerShape } from '@gmi/xd
 
 ## 换肤
 
+> 暂注（v0.8）：token 正在更名，新旧名别名并存一个版本（旧名 = `var(--新名)`，下版本删除）。新名全量清单见 `docs/design/v0.8-design-spec.md` §7 映射表；本节下方清单仍为旧名，v0.8 M6 统一更新。
+
 - 全部库样式作用域在 `.xdraw-root` 容器内（编辑器根 div），不污染宿主页面；暗色主题为 `.xdraw-root.dark`，由 `theme` prop 驱动
 - 覆写 CSS 变量即可换肤（在宿主样式表中对 `.xdraw-root` 提高优先级覆写）：
 
