@@ -63,7 +63,7 @@ function CurrentPageName() {
             setDraft(null); // 取消：不提交
           }
         }}
-        className="w-32 rounded-s bg-transparent px-1 text-center text-[11px]"
+        className="w-32 rounded-s bg-transparent px-1 text-center text-caption"
         style={{ color: 'var(--text)', outline: '1px solid var(--accent)' }}
       />
     );
@@ -77,7 +77,7 @@ function CurrentPageName() {
           doneRef.current = false;
           setDraft(pageName);
         }}
-        className="max-w-48 cursor-default truncate px-2 py-1 text-[11px]"
+        className="max-w-48 cursor-default truncate px-2 py-1 text-caption"
         style={{ color: 'var(--text-secondary)' }}
       >
         {pageName}
@@ -140,7 +140,7 @@ export function TopBar() {
             type="button"
             data-testid="doc-name-button"
             onClick={onOpenDocuments}
-            className="flex h-7 max-w-40 items-center gap-1.5 overflow-hidden rounded-m px-2 text-xs font-medium whitespace-nowrap transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover focus-visible:shadow-focus"
+            className="flex h-7 max-w-40 items-center gap-1.5 overflow-hidden rounded-m px-2 text-body font-medium whitespace-nowrap transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover focus-visible:shadow-focus"
           >
             <FileText size={14} className="shrink-0" />
             <span className="overflow-hidden text-ellipsis">{docName}</span>

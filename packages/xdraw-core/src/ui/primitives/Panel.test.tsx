@@ -17,6 +17,17 @@ describe('Panel', () => {
   });
 });
 
+describe('SectionTitle', () => {
+  it('caption 档 + 500 + secondary，不大写（v0.8 §2）', () => {
+    render(<SectionTitle>属性</SectionTitle>);
+    const el = screen.getByText('属性');
+    expect(el.className).toContain('text-caption');
+    expect(el.className).toContain('font-medium');
+    expect(el.className).toContain('text-secondary');
+    expect(el.className).not.toContain('uppercase');
+  });
+});
+
 describe('SectionDivider', () => {
   it('渲染 1px 分隔线（--panel-border）', () => {
     render(

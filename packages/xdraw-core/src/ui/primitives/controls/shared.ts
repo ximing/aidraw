@@ -7,7 +7,7 @@
 /** 输入表面：底/描边/圆角/hover/focus-visible/disabled/过渡，不含高度 */
 export const inputSurfaceClass = [
   'w-full min-w-0 rounded-s border border-line-strong',
-  'bg-control px-1.5 text-xs text-primary outline-none',
+  'bg-control px-1.5 text-body text-primary outline-none',
   'transition-[border-color,box-shadow] duration-[var(--dur-fast)]',
   'hover:border-line-hover',
   'focus-visible:border-accent focus-visible:shadow-focus',

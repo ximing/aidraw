@@ -66,4 +66,9 @@ describe('NumberInput', () => {
     expect(cls).toContain('focus-visible:shadow-focus');
     expect(cls).toContain('outline-none');
   });
+
+  it('数字 tabular：输入框带 tabular-nums（v0.8 §2 tnum）', () => {
+    renderWithStore(<NumberInput value={1} onValue={() => {}} />);
+    expect(screen.getByRole('textbox').className).toContain('tabular-nums');
+  });
 });

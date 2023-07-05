@@ -65,17 +65,17 @@ export function ShortcutHelp() {
   const renderGroup = (g: HelpGroup) => (
     <div key={g.title}>
       <div
-        className="px-1 pb-1 text-xs font-semibold opacity-60"
+        className="px-1 pb-1 text-caption font-medium opacity-60"
         style={{ borderBottom: '1px solid var(--panel-border)' }}
       >
         {g.title}
       </div>
       <div className="flex flex-col py-1">
         {g.rows.map((r) => (
-          <div key={r.action} className="flex items-center justify-between gap-4 px-1 py-1 text-xs">
+          <div key={r.action} className="flex items-center justify-between gap-4 px-1 py-1 text-body">
             <span>{r.action}</span>
             <kbd
-              className="rounded-s px-1.5 py-0.5 text-[11px] whitespace-nowrap"
+              className="rounded-s px-1.5 py-0.5 text-caption whitespace-nowrap"
               style={{ background: 'var(--hover-bg)', border: '1px solid var(--panel-border)' }}
             >
               {r.keys}
@@ -109,13 +109,13 @@ export function ShortcutHelp() {
           className="flex items-center justify-between px-3 py-2"
           style={{ borderBottom: '1px solid var(--panel-border)' }}
         >
-          <span className="text-sm font-semibold">快捷键</span>
+          <span className="text-title font-semibold">快捷键</span>
           <button
             type="button"
             data-testid="shortcut-help-close"
             aria-label="关闭"
             onClick={close}
-            className="cursor-pointer rounded-s px-2 py-0.5 text-sm transition-colors duration-100 hover:bg-hover"
+            className="cursor-pointer rounded-s px-2 py-0.5 text-body transition-colors duration-100 hover:bg-hover"
             style={{ color: 'var(--text)' }}
           >
             ×

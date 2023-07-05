@@ -16,13 +16,10 @@ export function Panel({ children, className, testid }: { children: ReactNode; cl
   );
 }
 
-/** 分区标题：11px 大写、--text-secondary、letter-spacing 0.5px */
+/** 分区标题：caption 档（11px/16px/+0.02em）500、--text-secondary，不大写（v0.8 §2 Figma 风格） */
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <div
-      className="px-3 pb-1 pt-2 font-medium uppercase"
-      style={{ fontSize: 11, letterSpacing: '0.5px', color: 'var(--text-secondary)' }}
-    >
+    <div className="px-3 pb-1 pt-2 text-caption font-medium text-secondary">
       {children}
     </div>
   );

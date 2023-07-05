@@ -110,7 +110,7 @@ describe('Menu', () => {
     expect(screen.queryByText('置顶')).toBeNull();
   });
 
-  it('shortcut：右对齐 11px --text-secondary 提示列，无 shortcut 不渲染', () => {
+  it('shortcut：右对齐 caption 档 --text-secondary 提示列，无 shortcut 不渲染', () => {
     renderMenu([
       { id: 'copy', label: '复制', shortcut: '⌘C' },
       { id: 'delete', label: '删除' },
@@ -119,7 +119,7 @@ describe('Menu', () => {
     expect(hint.textContent).toBe('⌘C');
     expect(hint.className).toContain('ml-auto');
     expect(hint.className).toContain('pl-4');
-    expect(hint.className).toContain('text-[11px]');
+    expect(hint.className).toContain('text-caption');
     expect(hint.className).toContain('text-secondary');
     // 提示列挂在同一 menuitem 内
     expect(screen.getByTestId('copy').contains(hint)).toBe(true);

@@ -147,11 +147,11 @@ describe('TopBar', () => {
     expect(screen.queryByTestId('file-menu')).toBeNull();
   });
 
-  it('中段页名：显示当前页名（11px --text-secondary），随 currentPageId 切换', () => {
+  it('中段页名：显示当前页名（caption 档 --text-secondary），随 currentPageId 切换', () => {
     const { store } = renderTopBar();
     const el = screen.getByTestId('topbar-page-name');
     expect(el.textContent).toBe('P1');
-    expect(el.className).toContain('text-[11px]');
+    expect(el.className).toContain('text-caption');
     expect(el.className).toContain('truncate');
     expect(el.style.color).toBe('var(--text-secondary)');
     act(() => {

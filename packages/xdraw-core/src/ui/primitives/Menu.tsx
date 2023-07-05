@@ -133,7 +133,7 @@ export function MenuItem({ item, onSelect, onClose, trailing, highlighted = fals
         onClose();
       }}
       className={[
-        'flex h-7 w-full cursor-pointer items-center justify-between gap-4 px-3 text-left text-xs whitespace-nowrap',
+        'flex h-7 w-full cursor-pointer items-center justify-between gap-4 px-3 text-left text-body whitespace-nowrap',
         'transition-colors duration-100 hover:bg-hover',
         'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent',
         highlighted ? 'bg-accent-bg' : '',
@@ -144,7 +144,7 @@ export function MenuItem({ item, onSelect, onClose, trailing, highlighted = fals
       {item.shortcut && (
         <span
           data-testid={`${item.id}-shortcut`}
-          className="ml-auto pl-4 text-[11px] text-secondary"
+          className="ml-auto pl-4 text-caption text-secondary"
         >
           {item.shortcut}
         </span>

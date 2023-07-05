@@ -77,11 +77,11 @@ describe('CommandPalette', () => {
     expect(store.getState().paletteOpen).toBe(false);
   });
 
-  it('页脚提示条：↑↓ 选择 · ↵ 执行 · esc 关闭（11px --text-secondary + 顶部分隔线）', () => {
+  it('页脚提示条：↑↓ 选择 · ↵ 执行 · esc 关闭（caption 档 --text-secondary + 顶部分隔线）', () => {
     openPalette();
     const footer = screen.getByTestId('command-palette-footer');
     expect(footer.textContent).toBe('↑↓ 选择 · ↵ 执行 · esc 关闭');
-    expect(footer.className).toContain('text-[11px]');
+    expect(footer.className).toContain('text-caption');
     expect(footer.className).toContain('border-t');
     expect(footer.className).toContain('border-line');
     expect(footer.className).toContain('px-3');

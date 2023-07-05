@@ -84,7 +84,7 @@ export function Minimap() {
         aria-label="关闭导航图"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setMinimapOpen(false)}
-        className="absolute top-1 right-1 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-s border border-line bg-panel text-[10px] leading-none text-primary opacity-60 transition-opacity duration-100 outline-none hover:opacity-100 focus-visible:shadow-focus"
+        className="absolute top-1 right-1 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-s border border-line bg-panel text-caption text-primary opacity-60 transition-opacity duration-100 outline-none hover:opacity-100 focus-visible:shadow-focus"
       >
         ×
       </button>

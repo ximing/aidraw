@@ -102,7 +102,7 @@ export function LayerRow({
         onPointerDown={onPointerDown}
         onClick={(e) => onSelect(e.shiftKey)}
         onDoubleClick={onStartRename}
-        className={`group relative flex h-7 cursor-pointer items-center gap-1.5 rounded-s px-1.5 text-xs select-none${
+        className={`group relative flex h-7 cursor-pointer items-center gap-1.5 rounded-s px-1.5 text-body select-none${
           selected ? ' bg-selected' : ' bg-transparent hover:bg-hover'
         }${node.hidden ? ' opacity-50' : ''}`}
         style={style}

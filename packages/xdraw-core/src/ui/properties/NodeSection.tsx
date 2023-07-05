@@ -120,7 +120,7 @@ export function NodeSection({ node, pageId }: { node: ShapeNode; pageId: string 
           />
         </Row>
         <div className="px-3 py-1">
-          <div className="mb-0.5 text-[11px] text-secondary">文本</div>
+          <div className="mb-0.5 text-caption text-secondary">文本</div>
           {/* 多行用 surface 样式（不带 --control-h 固定高），高度由 rows 决定 */}
           <textarea
             value={node.text}

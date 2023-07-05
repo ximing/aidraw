@@ -33,7 +33,7 @@ export function PropertiesPanel() {
       ) : selectedNodes.length > 1 ? (
         <AlignSection nodes={selectedNodes} pageId={pageId} />
       ) : (
-        <div className="px-3 pt-4 text-center text-xs opacity-50">未选中对象</div>
+        <div className="px-3 pt-4 text-center text-body opacity-50">未选中对象</div>
       )}
     </Panel>
   );

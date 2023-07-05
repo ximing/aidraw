@@ -198,7 +198,7 @@ export function PageTabs() {
           type="button"
           data-testid="page-add"
           onClick={addPage}
-          className="my-1 rounded-lg border border-line bg-transparent px-2 text-sm text-primary transition-colors duration-100 hover:bg-hover"
+          className="my-1 rounded-lg border border-line bg-transparent px-2 text-body text-primary transition-colors duration-100 hover:bg-hover"
         >
           +
         </button>
@@ -280,7 +280,7 @@ function PageTab({
         onPointerDown={onPointerDown}
         onClick={onSwitch}
         onDoubleClick={onStartRename}
-        className={`group relative my-1 flex cursor-pointer items-center gap-1 rounded-lg px-3 text-xs select-none${
+        className={`group relative my-1 flex cursor-pointer items-center gap-1 rounded-lg px-3 text-body select-none${
           active ? ' bg-canvas' : ' bg-transparent hover:bg-hover'
         }`}
         style={style}

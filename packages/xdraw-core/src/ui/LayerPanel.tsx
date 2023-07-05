@@ -178,7 +178,7 @@ export function LayerPanel() {
   return (
     <div data-testid="layer-panel" className="flex min-h-0 w-full flex-1 flex-col gap-0.5 overflow-y-auto p-2">
       {displayIds.length === 0 && (
-        <div data-testid="layer-empty" className="px-3 py-4 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
+        <div data-testid="layer-empty" className="px-3 py-4 text-center text-body" style={{ color: 'var(--text-secondary)' }}>
           无图层
         </div>
       )}

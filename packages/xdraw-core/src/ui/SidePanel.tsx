@@ -29,7 +29,7 @@ function SideTabButton({
       aria-selected={active}
       data-testid={testid}
       onClick={onClick}
-      className="cursor-pointer px-2 pb-1 pt-1.5 text-xs transition-colors duration-100"
+      className="cursor-pointer px-2 pb-1 pt-1.5 text-body transition-colors duration-100"
       style={{
         color: active ? 'var(--accent)' : 'var(--text-secondary)',
         borderBottom: active ? '2px solid var(--accent)' : '2px solid transparent',

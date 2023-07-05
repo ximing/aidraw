@@ -49,7 +49,7 @@ export function Checkbox({ checked, onChange, disabled = false, label, testid }:
           </svg>
         )}
       </span>
-      {label !== undefined && <span className="text-xs text-primary">{label}</span>}
+      {label !== undefined && <span className="text-body text-primary">{label}</span>}
     </label>
   );
 }

@@ -12,9 +12,9 @@ const PRESETS = [50, 100, 200, 400] as const;
 
 // focus-visible 环与 IconButton 同体系（--focus-ring 外发光，v0.6 M4）
 const btnClass =
-  'flex h-7 cursor-pointer items-center justify-center rounded-m px-2 text-xs text-primary transition-colors duration-100 outline-none hover:bg-hover focus-visible:shadow-focus';
+  'flex h-7 cursor-pointer items-center justify-center rounded-m px-2 text-body text-primary transition-colors duration-100 outline-none hover:bg-hover focus-visible:shadow-focus';
 const itemClass =
-  'flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-xs whitespace-nowrap transition-colors duration-100 hover:bg-hover';
+  'flex w-full cursor-pointer items-center px-3 py-1.5 text-left text-body tabular-nums whitespace-nowrap transition-colors duration-100 hover:bg-hover';
 
 /**
  * 缩放控件（底栏栏内组件）：- / {zoom%}（菜单：50/100/200/400/适应屏幕）/ +。

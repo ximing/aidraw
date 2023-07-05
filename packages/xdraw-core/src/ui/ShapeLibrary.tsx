@@ -37,7 +37,7 @@ function ListItem({ def, dragging, onDragStart }: ShapeItemProps) {
       data-shape-type={def.type}
       draggable
       onDragStart={(e) => onDragStart(e, def)}
-      className={`flex ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center gap-2 rounded-l px-2 py-1.5 text-sm transition-colors duration-100 hover:bg-hover`}
+      className={`flex ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center gap-2 rounded-l px-2 py-1.5 text-body transition-colors duration-100 hover:bg-hover`}
       style={{ border: '1px solid var(--sidebar-border)' }}
     >
       <ShapeThumb def={def} />
@@ -145,10 +145,7 @@ export function ShapeLibrary() {
                 className="flex cursor-pointer items-center gap-1 rounded-s px-1 py-0.5 transition-colors duration-100 hover:bg-hover"
               >
                 {groupCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
-                <span
-                  className="font-medium uppercase"
-                  style={{ fontSize: 11, letterSpacing: '0.5px', color: 'var(--text-secondary)' }}
-                >
+                <span className="text-caption font-medium text-secondary">
                   {group}
                 </span>
               </button>
