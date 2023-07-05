@@ -29,7 +29,9 @@ const SIZE_CLASS: Record<'sm' | 'md' | 'lg', string> = {
 
 /**
  * 全 app 统一的图标按钮：内建 Tooltip（hover 400ms 显示 label）。
- * 样式全走设计 token：`--radius-m`、hover `--hover-bg`、active `--accent-muted` + `--accent` 文字（v0.6 修复：浅底上原 `--sidebar-active` 几乎不可见）。
+ * 样式全走设计 token（规范 §6.2）：默认 icon `--icon-default`，hover 底 `--bg-hover` + icon 提亮 `--text-primary`，
+ * pressed `--bg-pressed`，selected `--accent-bg` + `--accent`（工具栏唯一允许的 accent 常驻），
+ * focus-visible `--shadow-focus`，disabled opacity .4；过渡 `--dur-fast`。
  * 原生 `title`（默认取 label）作为降级；tooltip 打开时移除以避免双提示。
  */
 export function IconButton({
@@ -54,10 +56,11 @@ export function IconButton({
     // 自定义 focus-visible 环（--focus-ring），outline-none 避免与默认焦点框叠加
     'outline-none focus-visible:shadow-focus',
     SIZE_CLASS[size],
-    // 视觉层级：属性 active（accent-muted）> :active 按压（--pressed-bg）> hover
+    // 视觉层级：属性 active（accent-bg）> :active 按压（--bg-pressed）> hover
+    // 图标色（规范 §6.2）：默认 --icon-default(n9)，hover 提亮 --text-primary；selected 常亮 --accent
     active === true || visualActive === true
       ? 'bg-accent-bg text-accent'
-      : 'hover:bg-hover enabled:active:bg-pressed',
+      : 'text-icon hover:bg-hover hover:text-primary enabled:active:bg-pressed',
     disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
   ].join(' ');
 

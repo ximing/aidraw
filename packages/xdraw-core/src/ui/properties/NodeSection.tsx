@@ -4,6 +4,7 @@ import { useEditorStore } from '../../editor/context';
 import type { ShapeNode } from '../../core/model/types';
 import { normalizeAngle } from '../../core/model/factories';
 import { IconButton } from '../primitives/IconButton';
+import { Button } from '../primitives/Button';
 import { SectionDivider, SectionTitle } from '../primitives/Panel';
 import {
   ColorField,
@@ -81,14 +82,15 @@ export function NodeSection({ node, pageId }: { node: ShapeNode; pageId: string 
             <SectionDivider />
             <SectionTitle>图片</SectionTitle>
             <div className="px-3 py-1">
-              <button
-                type="button"
-                data-testid="crop-enter"
+              <Button
+                variant="secondary"
+                size="m"
+                full
+                testid="crop-enter"
                 onClick={() => setTool({ name: 'cropping', nodeId: node.id })}
-                className={`${inputSurfaceClass} h-control-m cursor-pointer hover:bg-hover`}
               >
                 {node.image.crop ? '继续裁剪' : '裁剪图片'}
-              </button>
+              </Button>
             </div>
           </>
         )}

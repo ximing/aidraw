@@ -16,10 +16,10 @@ export interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * 图标分段按钮组（v0.6 M2 新增 primitive；调用点替换在 M3）。
- * 整体 1px --input-border 外框 + radius-s，段间 1px 分隔；每段高 --control-h。
- * 选中段：--accent-muted 底 + --accent 文字；未选中 hover --hover-bg。
- * 焦点环用 inset 阴影（容器 overflow-hidden，外发光会被裁掉）。
+ * 图标分段按钮组（规范 §6.6，v0.8 M4 改为 Figma 式浮起选中）。
+ * 容器：h28 下沉轨道底（--bg-track）+ radius-m + padding 2；无段间分隔线。
+ * 选项：radius-s + 12px/500 次要文字；选中项浮起 = bg-panel + shadow-1 + 主文字。
+ * 过渡 100ms（bg + shadow + color）；无 overflow 裁剪，焦点环用外层 --shadow-focus。
  */
 export function SegmentedControl<T extends string>({
   options,
@@ -33,12 +33,11 @@ export function SegmentedControl<T extends string>({
       role="group"
       data-testid={testid}
       className={[
-        'inline-flex items-stretch overflow-hidden rounded-s',
-        'border border-line-strong bg-control',
+        'inline-flex h-control-m items-center rounded-m bg-track p-0.5',
         disabled ? 'opacity-50' : '',
       ].join(' ')}
     >
-      {options.map((o, i) => {
+      {options.map((o) => {
         const selected = o.value === value;
         return (
           <button
@@ -50,14 +49,14 @@ export function SegmentedControl<T extends string>({
             disabled={disabled}
             onClick={() => onChange(o.value)}
             className={[
-              'flex h-control-m items-center justify-center px-2 outline-none',
-              'transition-colors duration-[var(--dur-fast)]',
-              i > 0 ? 'border-l border-line-strong' : '',
+              'flex h-full items-center justify-center rounded-s px-2 outline-none',
+              'font-medium text-body',
+              'transition-[background-color,box-shadow,color] duration-[var(--dur-fast)]',
               selected
-                ? 'bg-accent-bg text-accent'
-                : 'text-primary hover:bg-hover',
+                ? 'bg-panel text-primary shadow-1'
+                : 'text-secondary hover:bg-hover',
               disabled ? 'cursor-not-allowed' : 'cursor-pointer',
-              'focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]',
+              'focus-visible:shadow-focus',
             ].join(' ')}
           >
             {o.icon}

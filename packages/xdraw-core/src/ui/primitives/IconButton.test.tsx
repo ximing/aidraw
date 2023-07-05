@@ -111,4 +111,19 @@ describe('IconButton', () => {
     expect(toggleCls).toContain('bg-accent-bg');
     expect(toggleCls).not.toContain('pressed-bg');
   });
+
+  it('图标色（规范 §6.2）：默认 text-icon，hover 提亮 text-primary；selected 常亮 text-accent 且不带 text-icon', () => {
+    render(
+      <>
+        <IconButton icon={<svg />} label="动作" testid="plain" />
+        <IconButton icon={<svg />} label="选择" testid="toggle" active />
+      </>,
+    );
+    const plain = screen.getByTestId('plain').className;
+    expect(plain).toContain('text-icon');
+    expect(plain).toContain('hover:text-primary');
+    const toggle = screen.getByTestId('toggle').className;
+    expect(toggle).toContain('text-accent');
+    expect(toggle).not.toContain('text-icon');
+  });
 });

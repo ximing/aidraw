@@ -36,12 +36,17 @@
   --color-accent-bg: var(--accent-bg);
   --color-accent-contrast: var(--accent-contrast);
   --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-pressed: var(--danger-pressed);
   --color-danger-bg: var(--danger-bg);
+  --color-danger-bg-strong: var(--danger-bg-strong);
   --color-warning: var(--warning);
   --color-warning-bg: var(--warning-bg);
   --color-success: var(--success);
   --color-success-bg: var(--success-bg);
   --color-scrim: var(--bg-scrim);
+  /* segmented 等容器下沉轨道（n4） */
+  --color-track: var(--bg-track);
   /* 控件高 / 圆角 / 阴影 */
   --spacing-control-s: var(--control-h-s);
   --spacing-control-m: var(--control-h-m);
@@ -53,6 +58,7 @@
   --shadow-2: var(--shadow-2);
   --shadow-3: var(--shadow-3);
   --shadow-focus: var(--shadow-focus);
+  --shadow-focus-danger: var(--shadow-focus-danger);
   /* 字档（字号+行高+字距绑定，规范 §2） */
   --text-caption: 11px;
   --text-caption--line-height: 16px;
@@ -126,7 +132,14 @@
 
   /* --- 语义色（角色化） --- */
   --danger: #e5484d;
+  --danger-hover: #d34247; /* 实心态 hover：danger 混黑 8%（规范 §6.1） */
+  --danger-pressed: #c13d41; /* 实心态 pressed：混黑 16% */
   --danger-bg: rgba(229, 72, 77, 0.1); /* 崩溃横幅等 danger 系底色 */
+  --danger-bg-strong: rgba(229, 72, 77, 0.2); /* danger-ghost pressed 底（danger 20% alpha） */
+  --ring-focus-danger: rgba(229, 72, 77, 0.4); /* danger 焦点环：danger 40% */
+
+  /* --- 下沉轨道（规范 §6.6：segmented 容器底，n4） --- */
+  --bg-track: #efefef;
   --warning: #f76b15;
   --warning-bg: rgba(247, 107, 21, 0.1);
   --success: #30a46c;
@@ -141,6 +154,7 @@
   --shadow-3:
     0 4px 12px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.16); /* 抽屉/对话框/命令面板 */
   --shadow-focus: 0 0 0 2px var(--ring-focus); /* focus 环，两主题同值 */
+  --shadow-focus-danger: 0 0 0 2px var(--ring-focus-danger); /* danger 系 focus 环 */
 
   /* --- 圆角 --- */
   --radius-s: 4px; /* checkbox、菜单项、tooltip */
@@ -231,12 +245,19 @@
 
   /* --- 语义色 --- */
   --danger: #f2555a;
+  --danger-hover: #df4e53; /* 混黑 8%（暗态同规范加深方向） */
+  --danger-pressed: #cb484c; /* 混黑 16% */
   --danger-bg: rgba(242, 85, 90, 0.14);
+  --danger-bg-strong: rgba(242, 85, 90, 0.2);
+  --ring-focus-danger: rgba(242, 85, 90, 0.4);
   --warning: #f76808;
   --warning-bg: rgba(247, 104, 8, 0.16);
   --success: #30a46c;
   --success-bg: rgba(48, 164, 108, 0.16);
   --bg-scrim: rgba(0, 0, 0, 0.4);
+
+  /* --- 下沉轨道 --- */
+  --bg-track: #383838;
 
   /* --- 阴影（暗色加深 + 表面提亮双轨） --- */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);

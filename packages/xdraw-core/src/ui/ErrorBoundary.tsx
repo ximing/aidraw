@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { pushError } from '../dev/errors';
+import { Button } from './primitives/Button';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -59,21 +60,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <TriangleAlert size={14} aria-hidden />
             重载后未保存的更改将丢失。
           </p>
-          <button
-            type="button"
-            onClick={() => location.reload()}
-            style={{
-              padding: 'var(--space-2) 20px',
-              borderRadius: 'var(--radius-l)',
-              border: '1px solid var(--panel-border)',
-              background: 'var(--accent)',
-              color: 'var(--accent-text)',
-              fontSize: 14,
-              cursor: 'pointer',
-            }}
-          >
+          <Button variant="primary" size="m" onClick={() => location.reload()}>
             重载
-          </button>
+          </Button>
         </div>
       );
     }
