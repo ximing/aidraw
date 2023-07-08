@@ -29,7 +29,7 @@ function SideTabButton({
       aria-selected={active}
       data-testid={testid}
       onClick={onClick}
-      className="cursor-pointer px-2 pb-1 pt-1.5 text-body transition-colors duration-100"
+      className="cursor-pointer px-2 pb-1 pt-1.5 text-body transition-colors duration-[var(--dur-fast)]"
       style={{
         color: active ? 'var(--accent)' : 'var(--text-secondary)',
         borderBottom: active ? '2px solid var(--accent)' : '2px solid transparent',
@@ -57,7 +57,7 @@ export function SidePanel({ collapsed = false }: SidePanelProps) {
         background: 'var(--sidebar-bg)',
         borderColor: 'var(--panel-border)',
         color: 'var(--sidebar-text)',
-        transition: 'width var(--anim-med) ease',
+        transition: 'width var(--dur-med) var(--ease-in-out)',
       }}
     >
       <div className="flex h-full w-[240px] flex-col">

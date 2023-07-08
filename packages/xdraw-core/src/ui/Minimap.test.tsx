@@ -70,11 +70,11 @@ describe('Minimap', () => {
     expect(svg.querySelectorAll('rect').length).toBe(2);
   });
 
-  it('容器带 --shadow-2；右上角 × 关闭（setMinimapOpen(false)）', () => {
+  it('容器带 --shadow-1（raised 浮岛级）；右上角 × 关闭（setMinimapOpen(false)）', () => {
     const { store } = setup();
     openMinimap(store);
     const minimap = screen.getByTestId('minimap');
-    expect(minimap.style.boxShadow).toBe('var(--shadow-2)');
+    expect(minimap.style.boxShadow).toBe('var(--shadow-1)');
     fireEvent.click(screen.getByTestId('minimap-close'));
     expect(store.getState().minimapOpen).toBe(false);
   });

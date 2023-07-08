@@ -66,7 +66,7 @@ export function ShortcutHelp() {
     <div key={g.title}>
       <div
         className="px-1 pb-1 text-caption font-medium opacity-60"
-        style={{ borderBottom: '1px solid var(--panel-border)' }}
+        style={{ borderBottom: '1px solid var(--border-default)' }}
       >
         {g.title}
       </div>
@@ -76,7 +76,7 @@ export function ShortcutHelp() {
             <span>{r.action}</span>
             <kbd
               className="rounded-s px-1.5 py-0.5 text-caption whitespace-nowrap"
-              style={{ background: 'var(--hover-bg)', border: '1px solid var(--panel-border)' }}
+              style={{ background: 'var(--bg-hover)', border: '1px solid var(--border-default)' }}
             >
               {r.keys}
             </kbd>
@@ -90,7 +90,7 @@ export function ShortcutHelp() {
     <div
       data-testid="shortcut-help-backdrop"
       className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ background: 'var(--backdrop)' }}
+      style={{ background: 'var(--bg-scrim)' }}
       onPointerDown={close}
     >
       <div
@@ -99,15 +99,15 @@ export function ShortcutHelp() {
         aria-label="快捷键速查"
         className="menu-pop w-[520px] overflow-hidden rounded-l border shadow-3"
         style={{
-          background: 'var(--panel-bg)',
-          borderColor: 'var(--panel-border)',
-          color: 'var(--text)',
+          background: 'var(--bg-overlay)',
+          borderColor: 'var(--border-default)',
+          color: 'var(--text-primary)',
         }}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <div
           className="flex items-center justify-between px-3 py-2"
-          style={{ borderBottom: '1px solid var(--panel-border)' }}
+          style={{ borderBottom: '1px solid var(--border-default)' }}
         >
           <span className="text-title font-semibold">快捷键</span>
           <button
@@ -115,8 +115,8 @@ export function ShortcutHelp() {
             data-testid="shortcut-help-close"
             aria-label="关闭"
             onClick={close}
-            className="cursor-pointer rounded-s px-2 py-0.5 text-body transition-colors duration-100 hover:bg-hover"
-            style={{ color: 'var(--text)' }}
+            className="cursor-pointer rounded-s px-2 py-0.5 text-body transition-colors duration-[var(--dur-fast)] hover:bg-hover"
+            style={{ color: 'var(--text-primary)' }}
           >
             ×
           </button>

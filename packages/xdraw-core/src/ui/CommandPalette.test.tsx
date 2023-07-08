@@ -40,7 +40,7 @@ describe('CommandPalette', () => {
     openPalette();
     const backdrop = screen.getByTestId('command-palette-backdrop');
     expect(backdrop).not.toBeNull();
-    expect(backdrop.style.background).toBe('var(--backdrop)');
+    expect(backdrop.style.background).toBe('var(--bg-scrim)');
     expect(screen.getByTestId('command-palette')).not.toBeNull();
     expect(screen.getByTestId('command-palette-input')).not.toBeNull();
     const list = screen.getByTestId('command-palette-list');

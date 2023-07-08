@@ -114,14 +114,14 @@ export function StyleToolbar({
       data-style-toolbar
       data-testid="style-toolbar"
       onMouseDown={onRootMouseDown}
-      className="absolute z-20 flex items-center gap-0.5 rounded-l border px-1 py-0.5 shadow-2"
+      className="absolute z-20 flex items-center gap-0.5 rounded-l border px-1 py-0.5 shadow-1"
       style={{
         left,
         top,
         transform: 'translateY(-100%) translateY(-6px)',
-        background: 'var(--panel-bg)',
-        borderColor: 'var(--panel-border)',
-        color: 'var(--text)',
+        background: 'var(--bg-raised)',
+        borderColor: 'var(--border-default)',
+        color: 'var(--text-primary)',
       }}
     >
       <ToolButton
@@ -177,7 +177,7 @@ export function StyleToolbar({
           style={{ width: 48 }}
         />
       </Tooltip>
-      <span className="mx-0.5 h-4 w-px" style={{ background: 'var(--panel-border)' }} />
+      <span className="mx-0.5 h-4 w-px" style={{ background: 'var(--border-default)' }} />
       {(
         [
           ['left', AlignLeft, '左对齐'],

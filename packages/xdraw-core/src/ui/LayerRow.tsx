@@ -10,7 +10,7 @@ import { Tooltip } from './primitives/Tooltip';
 
 /** 行尾按钮命中区 16×16（同 PageTabs × 删除模式） */
 const ROW_BTN_CLASS =
-  'flex h-4 w-4 shrink-0 items-center justify-center rounded-s bg-transparent leading-none transition-colors duration-100 hover:bg-hover';
+  'flex h-4 w-4 shrink-0 items-center justify-center rounded-s bg-transparent leading-none transition-colors duration-[var(--dur-fast)] hover:bg-hover';
 
 /** 行内拖拽渲染态（由 LayerPanel 下发；null = 本行未被拖） */
 export interface LayerDragRender {
@@ -88,7 +88,7 @@ export function LayerRow({
   } else if (shiftY !== 0) {
     // 其余行按插入位实时让位；落位后 drag=null 无过渡归位
     style.transform = `translateY(${shiftY}px)`;
-    style.transition = 'transform var(--anim-fast) ease';
+    style.transition = 'transform var(--dur-fast) var(--ease-in-out)';
   }
   return (
     // 整名 tooltip：名称截断（min-w-0 + ellipsis）时仍可读全名

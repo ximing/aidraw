@@ -70,10 +70,10 @@ export function Minimap() {
       data-testid="minimap"
       className="absolute right-2 bottom-2"
       style={{
-        background: 'var(--panel-bg)',
-        border: '1px solid var(--panel-border)',
-        borderRadius: 'var(--radius-m)',
-        boxShadow: 'var(--shadow-2)',
+        background: 'var(--bg-raised)',
+        border: '1px solid var(--border-default)',
+        borderRadius: 'var(--radius-l)',
+        boxShadow: 'var(--shadow-1)',
         zIndex: 10,
       }}
     >
@@ -84,7 +84,7 @@ export function Minimap() {
         aria-label="关闭导航图"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setMinimapOpen(false)}
-        className="absolute top-1 right-1 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-s border border-line bg-panel text-caption text-primary opacity-60 transition-opacity duration-100 outline-none hover:opacity-100 focus-visible:shadow-focus"
+        className="absolute top-1 right-1 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-s border border-line bg-overlay text-caption text-primary opacity-60 transition-opacity duration-[var(--dur-fast)] outline-none hover:opacity-100 focus-visible:shadow-focus"
       >
         ×
       </button>
@@ -127,7 +127,7 @@ export function Minimap() {
             y={mapY(n.y)}
             width={Math.max(1, n.width * scale)}
             height={Math.max(1, n.height * scale)}
-            fill={n.fill === 'none' ? 'var(--text)' : n.fill}
+            fill={n.fill === 'none' ? 'var(--text-primary)' : n.fill}
             fillOpacity={n.fill === 'none' ? 0.25 : 0.7}
             pointerEvents="none"
           />

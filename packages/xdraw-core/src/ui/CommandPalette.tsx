@@ -78,7 +78,7 @@ export function CommandPalette() {
     <div
       data-testid="command-palette-backdrop"
       className="fixed inset-0 z-50"
-      style={{ background: 'var(--backdrop)' }}
+      style={{ background: 'var(--bg-scrim)' }}
       onPointerDown={close}
     >
       {/* 定位（含 -translate-x-1/2）放外层包裹：menu-pop 动画期间 transform 会覆盖位移 */}
@@ -87,7 +87,7 @@ export function CommandPalette() {
           data-testid="command-palette"
           role="dialog"
           aria-label="命令面板"
-          className="menu-pop overflow-hidden rounded-l border border-line bg-panel text-primary shadow-3"
+          className="menu-pop overflow-hidden rounded-l border border-line bg-overlay text-primary shadow-3"
           style={{ transformOrigin: 'top center' }}
           onPointerDown={(e) => e.stopPropagation()}
         >
@@ -103,7 +103,7 @@ export function CommandPalette() {
             onKeyDown={onKeyDown}
             className="w-full border-b border-line bg-transparent px-3 py-2 text-title text-primary outline-none"
           />
-          <div ref={listRef} data-testid="command-palette-list" className="max-h-[320px] overflow-y-auto py-1">
+          <div ref={listRef} data-testid="command-palette-list" className="max-h-[320px] overflow-y-auto p-1">
             {filtered.map((c, i) => (
               <button
                 key={c.id}
@@ -117,7 +117,7 @@ export function CommandPalette() {
                 onClick={() => runCommand(c)}
                 // 列表项视觉与 primitives/MenuItem 对齐：h-7、px-3；
                 // 键盘选中 = --accent-muted 底 + --accent 文字（v0.6 M4，与 hover --hover-bg 区分）
-                className={`flex h-7 w-full cursor-pointer items-center px-3 text-left text-body transition-colors duration-100 disabled:cursor-default disabled:opacity-40${
+                className={`flex h-7 w-full cursor-pointer items-center rounded-s px-3 text-left text-body transition-colors duration-[var(--dur-fast)] disabled:cursor-default disabled:opacity-40${
                   i === activeIndex
                     ? ' bg-accent-bg text-accent'
                     : ' bg-transparent'

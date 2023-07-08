@@ -5,11 +5,12 @@ import { isSeparator, type MenuEntry, type MenuItem as MenuItemModel } from '../
 /** 防出屏预估子菜单宽度（min-w 160 + 边距） */
 const SUBMENU_WIDTH = 180;
 
-/** 菜单面板统一样式：圆角 --radius-l、阴影 --shadow-2、py-1；全走 token */
+/** 菜单面板统一样式（overlay 级）：圆角 --radius-l、--bg-overlay、阴影 --shadow-2、p-1；
+ *  p-1(4px) + 菜单项 rounded-s(4px) = 外容器 rounded-l(8px) 圆角同心（规范 §4 嵌套规则） */
 const PANEL_CLASS = [
-  'min-w-[160px] py-1',
+  'min-w-[160px] p-1',
   'rounded-l border border-line',
-  'bg-panel text-primary shadow-2',
+  'bg-overlay text-primary shadow-2',
 ].join(' ');
 
 export interface MenuProps {
@@ -22,7 +23,7 @@ export interface MenuProps {
 
 /**
  * 菜单面板：消费 contextMenuModel 的 MenuEntry 模型（普通项 + separator 分隔线）。
- * 根元素挂 `menu-pop` 动效类（index.css：opacity+scale --anim-med ease-out）。
+ * 根元素挂 `menu-pop` 动效类（index.css：opacity+scale --dur-med + --ease-out）。
  * 键盘（v0.6 M4，捕获阶段监听 window）：↑↓ 在可触发项间循环高亮（--accent-muted）、
  * Enter 触发高亮项、Esc 关闭；均 stopPropagation，避免穿透到画布微移/清空选区。
  * 定位与点外关闭由消费方负责（fixed/absolute 容器包裹）。
@@ -133,8 +134,8 @@ export function MenuItem({ item, onSelect, onClose, trailing, highlighted = fals
         onClose();
       }}
       className={[
-        'flex h-7 w-full cursor-pointer items-center justify-between gap-4 px-3 text-left text-body whitespace-nowrap',
-        'transition-colors duration-100 hover:bg-hover',
+        'flex h-7 w-full cursor-pointer items-center justify-between gap-4 rounded-s px-3 text-left text-body whitespace-nowrap',
+        'transition-colors duration-[var(--dur-fast)] hover:bg-hover',
         'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent',
         highlighted ? 'bg-accent-bg' : '',
         item.danger ? 'text-danger' : '',

@@ -198,7 +198,7 @@ export function PageTabs() {
           type="button"
           data-testid="page-add"
           onClick={addPage}
-          className="my-1 rounded-lg border border-line bg-transparent px-2 text-body text-primary transition-colors duration-100 hover:bg-hover"
+          className="my-1 rounded-lg border border-line bg-transparent px-2 text-body text-primary transition-colors duration-[var(--dur-fast)] hover:bg-hover"
         >
           +
         </button>
@@ -265,7 +265,7 @@ function PageTab({
   } else if (shiftX !== 0) {
     // 其余 tab 按插入位实时让位；落位后 drag=null 无过渡归位
     style.transform = `translateX(${shiftX}px)`;
-    style.transition = 'transform var(--anim-fast) ease';
+    style.transition = 'transform var(--dur-fast) var(--ease-in-out)';
   }
   return (
     // 整名 tooltip：名称截断（max-w 160 + ellipsis）时仍可读全名
@@ -297,7 +297,7 @@ function PageTab({
             }}
             onDoubleClick={(e) => e.stopPropagation()}
             // 16×16 命中区 + hover 背景 + 过渡（v0.6 M4）；背景走 class，行内 background 会压 hover 态
-            className="invisible flex h-4 w-4 items-center justify-center rounded-s bg-transparent leading-none text-primary transition-colors duration-100 hover:bg-hover group-hover:visible"
+            className="invisible flex h-4 w-4 items-center justify-center rounded-s bg-transparent leading-none text-primary transition-colors duration-[var(--dur-fast)] hover:bg-hover group-hover:visible"
           >
             ×
           </button>

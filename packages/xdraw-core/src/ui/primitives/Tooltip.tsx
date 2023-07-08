@@ -117,7 +117,7 @@ export function Tooltip({ label, side = 'top', children }: TooltipProps) {
           <div
             ref={tipRef}
             role="tooltip"
-            className="pointer-events-none fixed z-50 rounded-s bg-sidebar px-2 py-1 text-caption whitespace-nowrap text-primary shadow-2"
+            className="pointer-events-none fixed z-50 rounded-s border border-line bg-overlay px-2 py-1 text-caption whitespace-nowrap text-primary shadow-2"
             style={{
               left: pos?.x ?? 0,
               top: pos?.y ?? 0,
