@@ -99,19 +99,34 @@ import { createNode, migrateDoc, applyTransaction, registerShape } from '@gmi/xd
 
 ## 换肤
 
-> 暂注（v0.8）：token 正在更名，新旧名别名并存一个版本（旧名 = `var(--新名)`，下版本删除）。新名全量清单见 `docs/design/v0.8-design-spec.md` §7 映射表；本节下方清单仍为旧名，v0.8 M6 统一更新。
-
 - 全部库样式作用域在 `.xdraw-root` 容器内（编辑器根 div），不污染宿主页面；暗色主题为 `.xdraw-root.dark`，由 `theme` prop 驱动
 - 覆写 CSS 变量即可换肤（在宿主样式表中对 `.xdraw-root` 提高优先级覆写）：
 
 ```css
 .xdraw-root {
   --accent: #7c3aed;
-  --canvas-bg: #fdfcff;
-  /* 其余变量见库 dist/style.css：--panel-bg --panel-border --grid-line --text
-     --sidebar-bg --control-bg --shadow-1/2/3 --radius-s/m/l --space-1..4 等 */
+  --bg-canvas: #fdfcff;
 }
 ```
+
+- **v0.8 更名对照**：v0.8 对 token 做了语义化更名（如 `--panel-bg` → `--bg-panel`、`--text` → `--text-primary`、`--control-h` → `--control-h-m`）。旧名仍可用（`旧名 = var(--新名)` 别名，下个大版本移除），完整映射见 `docs/design/v0.8-design-spec.md` §7。
+- v0.8 全量 token 清单（亮/暗两态各自取值，完整值见库 `dist/style.css` 的 `.xdraw-root` / `.xdraw-root.dark`）：
+
+| 分区 | token |
+| --- | --- |
+| 表面 | `--bg-canvas` `--bg-panel` `--bg-sidebar` `--bg-control` `--bg-raised` `--bg-overlay` `--bg-track`（segmented 等下沉轨道） |
+| 交互填充 | `--bg-hover` `--bg-pressed` `--bg-selected`（alpha 值，可叠加任意表面） |
+| 边框 | `--border-default` `--border-strong` `--border-hover` |
+| 文本/图标 | `--text-primary` `--text-secondary` `--icon-default` |
+| accent | `--accent` `--accent-hover` `--accent-pressed` `--accent-bg` `--accent-contrast` `--ring-focus` |
+| 语义色 | `--danger` `--danger-hover` `--danger-pressed` `--danger-bg` `--danger-bg-strong` `--ring-focus-danger` `--warning` `--warning-bg` `--success` `--success-bg` `--bg-scrim`（遮罩） |
+| 阴影 | `--shadow-1` `--shadow-2` `--shadow-3` `--shadow-focus` `--shadow-focus-danger` |
+| 圆角 | `--radius-s` `--radius-m` `--radius-l` `--radius-full` |
+| 间距 | `--space-0_5` `--space-1` `--space-1_5` `--space-2` `--space-3` `--space-4` `--space-5` `--space-6` `--space-8`（4px 基数） |
+| 字体/字档 | `--font-family` `--font-11` `--font-12` `--font-13` `--lh-caption` `--lh-body` `--lh-title` `--weight-regular` `--weight-medium` `--weight-semibold` `--ls-caption` `--ls-body` |
+| 控件高 | `--control-h-s`（24px）`--control-h-m`（28px）`--control-h-l`（32px） |
+| 动效 | `--dur-fast` `--dur-med` `--dur-slow` `--ease-out` `--ease-in` `--ease-in-out` |
+| 画布层 | `--grid-line` `--grid-line-strong` `--guide`（画布网格/对齐参考线，不属 UI chrome） |
 
 ## 宿主集成注意事项
 
