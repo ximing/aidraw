@@ -62,6 +62,6 @@ describe('EdgeView 标签衬底', () => {
     });
     const label = container.querySelector('text');
     expect(label).not.toBeNull();
-    expect(label!.getAttribute('stroke')).toBe('var(--canvas-bg)');
+    expect(label!.getAttribute('stroke')).toBe('var(--bg-canvas)');
   });
 });

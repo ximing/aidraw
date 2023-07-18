@@ -69,7 +69,7 @@ export function InlineRenameInput({
         }}
         onDoubleClick={(e) => e.stopPropagation()}
         className={`${inputClassName} bg-transparent px-1 text-body`}
-        style={{ color: 'var(--text)', outline: 'none' }}
+        style={{ color: 'var(--text-primary)', outline: 'none' }}
       />
     </div>
   );

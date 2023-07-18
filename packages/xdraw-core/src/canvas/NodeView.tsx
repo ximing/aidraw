@@ -19,7 +19,7 @@ function UnknownShapeGlyph({ node }: { node: ShapeNode }) {
         width={node.width}
         height={node.height}
         fill="none"
-        stroke="var(--text)"
+        stroke="var(--text-primary)"
         strokeOpacity={0.4}
         strokeWidth={1.5}
         strokeDasharray="6 4"
@@ -30,7 +30,7 @@ function UnknownShapeGlyph({ node }: { node: ShapeNode }) {
         textAnchor="middle"
         dominantBaseline="central"
         fontSize={Math.min(node.width, node.height) * 0.5}
-        fill="var(--text)"
+        fill="var(--text-primary)"
         fillOpacity={0.5}
         pointerEvents="none"
       >
@@ -56,7 +56,7 @@ function NodeText({ node }: { node: ShapeNode }) {
   return (
     <text x={ax} y={cy} textAnchor={anchor} dominantBaseline="central" fontSize={node.fontSize}
       data-node-id={node.id}
-      fill="var(--text)"
+      fill="var(--text-primary)"
       pointerEvents={node.type === 'text' ? 'visiblePainted' : 'none'}>
       {segmentTextLines(node.text, node.textStyles).map((segs, i) => {
         const pos = { x: ax, dy: i === 0 ? 0 : lineDy(node) } as const;
@@ -114,7 +114,7 @@ export function NodeView({ node, showAnchors = false }: { node: ShapeNode; showA
               r={4 / zoom}
               fill="var(--accent)"
               fillOpacity={0.6}
-              stroke="var(--panel-bg)"
+              stroke="var(--bg-panel)"
               strokeWidth={1 / zoom}
               style={{ cursor: 'crosshair' }}
             />

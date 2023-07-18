@@ -34,8 +34,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             gap: 'var(--space-4)',
             width: '100%',
             height: '100%',
-            background: 'var(--canvas-bg)',
-            color: 'var(--text)',
+            background: 'var(--bg-canvas)',
+            color: 'var(--text-primary)',
           }}
         >
           <h1 style={{ margin: 0, fontSize: 24 }}>画布崩溃</h1>

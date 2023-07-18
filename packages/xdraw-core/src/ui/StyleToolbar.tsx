@@ -34,7 +34,7 @@ export interface StyleToolbarProps {
   onFontSizeCancel?: () => void;
 }
 
-/** 24px 小档图标按钮（IconButton sm）：toggle 语义，active = --accent-muted + --accent */
+/** 24px 小档图标按钮（IconButton sm）：toggle 语义，active = --accent-bg + --accent */
 function ToolButton({
   icon: Icon,
   label,

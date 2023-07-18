@@ -112,7 +112,31 @@ import { createNode, migrateDoc, applyTransaction, registerShape } from '@gmi/xd
 }
 ```
 
-- **v0.8 更名对照**：v0.8 对 token 做了语义化更名（如 `--panel-bg` → `--bg-panel`、`--text` → `--text-primary`、`--control-h` → `--control-h-m`）。旧名仍可用（`旧名 = var(--新名)` 别名，下个大版本移除），完整映射见 `docs/design/v0.8-design-spec.md` §7。
+- **0.8.0 → 0.9 破坏性变更：旧 token 名已全部删除**。v0.8 过渡期保留的 `旧名 = var(--新名)` 别名已移除；宿主样式表若覆写过旧名，需按下表迁移到新名，否则覆写静默失效：
+
+  | 旧名（已删除） | 新名 |
+  | --- | --- |
+  | `--canvas-bg` | `--bg-canvas` |
+  | `--panel-bg` | `--bg-panel` |
+  | `--sidebar-bg` | `--bg-sidebar` |
+  | `--control-bg` | `--bg-control` |
+  | `--hover-bg` | `--bg-hover` |
+  | `--pressed-bg` | `--bg-pressed` |
+  | `--sidebar-hover` | `--bg-hover` |
+  | `--sidebar-active` | `--bg-selected` |
+  | `--panel-border` | `--border-default` |
+  | `--sidebar-border` | `--border-default` |
+  | `--input-border` | `--border-strong` |
+  | `--input-border-hover` | `--border-hover` |
+  | `--text` | `--text-primary` |
+  | `--sidebar-text` | `--text-primary` |
+  | `--accent-muted` | `--accent-bg` |
+  | `--accent-text` | `--accent-contrast` |
+  | `--focus-ring` | `--ring-focus` |
+  | `--backdrop` | `--bg-scrim` |
+  | `--control-h` | `--control-h-m` |
+  | `--anim-fast` | `--dur-fast` |
+  | `--anim-med` | `--dur-med` |
 - v0.8 全量 token 清单（亮/暗两态各自取值，完整值见库 `dist/style.css` 的 `.xdraw-root` / `.xdraw-root.dark`）：
 
 | 分区 | token |

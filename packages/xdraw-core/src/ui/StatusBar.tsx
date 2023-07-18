@@ -4,7 +4,7 @@ import { IconButton } from './primitives/IconButton';
 import { ZoomControls } from './ZoomControls';
 
 /**
- * 32px 底栏（--panel-bg，App 中 PageTabs 之下）：
+ * 32px 底栏（--bg-panel，App 中 PageTabs 之下）：
  * 左 = ZoomControls（栏内组件，−/%/+ 与缩放菜单，testid 全保留）；
  * 右 = minimap 开关 + 网格显示开关 + 网格吸附开关（toggle，aria-pressed 语义）+ ? 快捷键速查按钮。
  */
@@ -25,9 +25,9 @@ export function StatusBar() {
       data-testid="status-bar"
       className="flex h-8 items-center justify-between px-3"
       style={{
-        background: 'var(--panel-bg)',
-        borderTop: '1px solid var(--panel-border)',
-        color: 'var(--text)',
+        background: 'var(--bg-panel)',
+        borderTop: '1px solid var(--border-default)',
+        color: 'var(--text-primary)',
       }}
     >
       <ZoomControls />

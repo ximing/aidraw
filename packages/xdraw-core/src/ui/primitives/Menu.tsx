@@ -24,7 +24,7 @@ export interface MenuProps {
 /**
  * 菜单面板：消费 contextMenuModel 的 MenuEntry 模型（普通项 + separator 分隔线）。
  * 根元素挂 `menu-pop` 动效类（index.css：opacity+scale --dur-med + --ease-out）。
- * 键盘（v0.6 M4，捕获阶段监听 window）：↑↓ 在可触发项间循环高亮（--accent-muted）、
+ * 键盘（v0.6 M4，捕获阶段监听 window）：↑↓ 在可触发项间循环高亮（--accent-bg）、
  * Enter 触发高亮项、Esc 关闭；均 stopPropagation，避免穿透到画布微移/清空选区。
  * 定位与点外关闭由消费方负责（fixed/absolute 容器包裹）。
  */
@@ -111,7 +111,7 @@ export interface MenuItemProps {
   onClose: () => void;
   /** 行尾附加内容（如 SubMenu 的 ChevronRight） */
   trailing?: ReactNode;
-  /** 键盘高亮（↑↓ 循环）：背景 --accent-muted，与鼠标 hover（--hover-bg）区分 */
+  /** 键盘高亮（↑↓ 循环）：背景 --accent-bg，与鼠标 hover（--bg-hover）区分 */
   highlighted?: boolean;
 }
 

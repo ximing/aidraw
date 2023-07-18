@@ -9,11 +9,11 @@ import { renderWithStore } from '../test/renderWithStore';
 afterEach(cleanup);
 
 describe('SidePanel 外壳', () => {
-  it('aside 消费 --sidebar-bg / --sidebar-text token（亮色浅底/暗色深底，v0.6）', () => {
+  it('aside 消费 --bg-sidebar / --text-primary token（亮色浅底/暗色深底，v0.6）', () => {
     renderWithStore(<SidePanel />);
     const aside = screen.getByTestId('side-panel');
-    expect(aside.style.background).toContain('var(--sidebar-bg)');
-    expect(aside.style.color).toContain('var(--sidebar-text)');
+    expect(aside.style.background).toContain('var(--bg-sidebar)');
+    expect(aside.style.color).toContain('var(--text-primary)');
   });
 
   it('整体折叠：collapsed 时宽度为 0，展开时 240px', () => {

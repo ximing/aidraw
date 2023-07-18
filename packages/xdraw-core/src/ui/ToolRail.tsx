@@ -18,7 +18,7 @@ import { IconButton } from './primitives/IconButton';
 import type { Edge, ShapeNode } from '../core/model/types';
 
 /**
- * 左侧 40px 工具条（--sidebar-bg 深色，两主题一致）。
+ * 左侧 40px 工具条（--bg-sidebar 深色，两主题一致）。
  * 按钮按语义分组、组间 1px 分隔线（v0.6 M4）：[选择/连线/抓手] | [文本/图片] | [格式刷]。
  * 全部映射既有路径，零新状态机：
  * - 选择：setTool(idle) 兜底复位（连带退出抓手）
@@ -34,7 +34,7 @@ function RailSeparator() {
       role="separator"
       data-rail-separator
       className="my-0.5 h-px w-5"
-      style={{ background: 'var(--sidebar-border)' }}
+      style={{ background: 'var(--border-default)' }}
     />
   );
 }
@@ -75,7 +75,7 @@ export function ToolRail({ libraryCollapsed = false, onToggleLibrary }: ToolRail
     <div
       data-testid="tool-rail"
       className="flex w-10 flex-col items-center gap-1 py-1.5"
-      style={{ background: 'var(--sidebar-bg)', color: 'var(--sidebar-text)' }}
+      style={{ background: 'var(--bg-sidebar)', color: 'var(--text-primary)' }}
     >
       <IconButton
         icon={<MousePointer2 size={16} />}

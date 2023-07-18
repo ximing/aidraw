@@ -22,11 +22,11 @@ describe('StatusBar', () => {
     expect(store.getState().minimapOpen).toBe(false);
   });
 
-  it('32px 底栏（h-8，--panel-bg），渲染三控件：ZoomControls / 网格吸附 / 速查', () => {
+  it('32px 底栏（h-8，--bg-panel），渲染三控件：ZoomControls / 网格吸附 / 速查', () => {
     renderWithStore(<StatusBar />);
     const bar = screen.getByTestId('status-bar');
     expect(bar.className).toContain('h-8');
-    expect(bar.style.background).toBe('var(--panel-bg)');
+    expect(bar.style.background).toBe('var(--bg-panel)');
     // 左：ZoomControls（testid 全保留）
     expect(screen.getByTestId('zoom-controls')).not.toBeNull();
     expect(screen.getByTestId('zoom-out')).not.toBeNull();

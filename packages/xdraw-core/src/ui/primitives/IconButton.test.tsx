@@ -92,7 +92,7 @@ describe('IconButton', () => {
     expect(screen.getByTestId('t').getAttribute('title')).toBe('Undo (Ctrl+Z)');
   });
 
-  it('focus-visible 自定义焦点环（--focus-ring）且 outline-none', () => {
+  it('focus-visible 自定义焦点环（--ring-focus）且 outline-none', () => {
     render(<IconButton icon={<svg />} label="撤销" testid="undo" />);
     const cls = screen.getByTestId('undo').className;
     expect(cls).toContain('focus-visible:shadow-focus');

@@ -42,7 +42,7 @@ export function EdgeWaypointOverlay() {
           y={p.y - r}
           width={r * 2}
           height={r * 2}
-          fill="var(--canvas-bg)"
+          fill="var(--bg-canvas)"
           stroke="var(--accent)"
           strokeWidth={1 / zoom}
           style={{ cursor: 'crosshair' }}
@@ -72,7 +72,7 @@ export function EdgeWaypointOverlay() {
           height={r * 2}
           transform={`rotate(45 ${p.x} ${p.y})`}
           fill="var(--accent)"
-          stroke="var(--canvas-bg)"
+          stroke="var(--bg-canvas)"
           strokeWidth={1 / zoom}
           style={{ cursor: 'move' }}
           data-waypoint-edge={edge.id}

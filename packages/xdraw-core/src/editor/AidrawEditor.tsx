@@ -112,7 +112,7 @@ function EditorShell({
     <div
       ref={rootRef}
       className={`xdraw-root${theme === 'dark' ? ' dark' : ''} flex h-full w-full overflow-hidden`}
-      style={{ background: 'var(--canvas-bg)' }}
+      style={{ background: 'var(--bg-canvas)' }}
       onPointerDownCapture={() => activateInstance(api)}
       onFocusCapture={() => activateInstance(api)}
     >
@@ -131,9 +131,9 @@ function EditorShell({
               style={{
                 width: RULER_SIZE,
                 height: RULER_SIZE,
-                background: 'var(--panel-bg)',
-                borderRight: '1px solid var(--panel-border)',
-                borderBottom: '1px solid var(--panel-border)',
+                background: 'var(--bg-panel)',
+                borderRight: '1px solid var(--border-default)',
+                borderBottom: '1px solid var(--border-default)',
                 boxSizing: 'border-box',
               }}
             />

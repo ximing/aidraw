@@ -10,7 +10,7 @@ import { Tooltip } from './primitives/Tooltip';
 const ZOOM_STEP = 1.25;
 const PRESETS = [50, 100, 200, 400] as const;
 
-// focus-visible 环与 IconButton 同体系（--focus-ring 外发光，v0.6 M4）
+// focus-visible 环与 IconButton 同体系（--ring-focus 外发光，v0.6 M4）
 const btnClass =
   'flex h-7 cursor-pointer items-center justify-center rounded-m px-2 text-body text-primary transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover focus-visible:shadow-focus';
 const itemClass =

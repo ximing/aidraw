@@ -20,9 +20,9 @@ function readColors(el: HTMLElement): RulerColors {
   const css = getComputedStyle(el);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   return {
-    bg: v('--panel-bg', '#ffffff'),
-    line: v('--panel-border', '#e5e5e5'),
-    text: v('--text', '#1e1e1e'),
+    bg: v('--bg-panel', '#ffffff'),
+    line: v('--border-default', '#e5e5e5'),
+    text: v('--text-primary', '#1e1e1e'),
     accent: v('--accent', '#0d99ff'),
   };
 }

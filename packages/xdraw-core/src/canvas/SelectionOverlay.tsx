@@ -61,7 +61,7 @@ export function SelectionOverlay() {
           transform={`translate(${box.x + box.width}, ${box.y}) scale(${1 / zoom})`}
           pointerEvents="none"
         >
-          <circle r={8} fill="var(--panel-bg)" stroke="var(--accent)" strokeWidth={1} />
+          <circle r={8} fill="var(--bg-panel)" stroke="var(--accent)" strokeWidth={1} />
           <path
             d="M -2.4 0.4 v -1.8 a 2.4 2.4 0 0 1 4.8 0 v 1.8 M -3.4 0.4 h 6.8 v 5 h -6.8 Z"
             fill="none"
@@ -89,7 +89,7 @@ export function SelectionOverlay() {
             cx={box.x + box.width / 2}
             cy={box.y - 24 / zoom}
             r={5 / zoom}
-            fill="var(--panel-bg)"
+            fill="var(--bg-panel)"
             stroke="var(--accent)"
             strokeWidth={sw}
             style={{ cursor: 'grab' }}
@@ -107,7 +107,7 @@ export function SelectionOverlay() {
             y={c.y - hs / 2}
             width={hs}
             height={hs}
-            fill="var(--panel-bg)"
+            fill="var(--bg-panel)"
             stroke="var(--accent)"
             strokeWidth={sw}
             style={{ cursor }}

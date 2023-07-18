@@ -165,9 +165,9 @@ export function PageTabs() {
       data-testid="page-tabs"
       className="flex h-8 items-stretch gap-0 overflow-x-auto px-2"
       style={{
-        background: 'var(--panel-bg)',
-        borderTop: '1px solid var(--panel-border)',
-        color: 'var(--text)',
+        background: 'var(--bg-panel)',
+        borderTop: '1px solid var(--border-default)',
+        color: 'var(--text-primary)',
       }}
     >
       {pages.map((page, i) => (
@@ -251,9 +251,9 @@ function PageTab({
     );
   }
   const style: React.CSSProperties = {
-    color: 'var(--text)',
-    border: '1px solid var(--panel-border)',
-    borderColor: active ? 'var(--accent)' : 'var(--panel-border)',
+    color: 'var(--text-primary)',
+    border: '1px solid var(--border-default)',
+    borderColor: active ? 'var(--accent)' : 'var(--border-default)',
     maxWidth: 160,
   };
   if (drag) {

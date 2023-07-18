@@ -64,7 +64,7 @@ function CurrentPageName() {
           }
         }}
         className="w-32 rounded-s bg-transparent px-1 text-center text-caption"
-        style={{ color: 'var(--text)', outline: '1px solid var(--accent)' }}
+        style={{ color: 'var(--text-primary)', outline: '1px solid var(--accent)' }}
       />
     );
   }
@@ -128,9 +128,9 @@ export function TopBar() {
       data-testid="top-bar"
       className="flex h-9 items-center gap-2 px-3"
       style={{
-        background: 'var(--panel-bg)',
-        borderBottom: '1px solid var(--panel-border)',
-        color: 'var(--text)',
+        background: 'var(--bg-panel)',
+        borderBottom: '1px solid var(--border-default)',
+        color: 'var(--text-primary)',
       }}
     >
       {/* 文档名按钮 = 文档列表入口；宿主未接 onOpenDocuments 时不渲染 */}

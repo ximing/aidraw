@@ -11,7 +11,7 @@ export interface CheckboxProps {
 /**
  * 勾选框（v0.6 M2 新增 primitive；调用点替换在 M3）。
  * 原生 input 视觉隐藏（sr-only + peer），方框为同级 span：
- * 14px 方框、radius-s、--input-border 描边；checked 时 --accent 底 + 白色对勾；
+ * 14px 方框、radius-s、--border-strong 描边；checked 时 --accent 底 + 白色对勾；
  * focus-visible 环与输入体系一致（peer-focus-visible 转发）。
  */
 export function Checkbox({ checked, onChange, disabled = false, label, testid }: CheckboxProps) {
@@ -41,7 +41,7 @@ export function Checkbox({ checked, onChange, disabled = false, label, testid }:
           <svg viewBox="0 0 10 8" className="h-2 w-2.5" fill="none">
             <path
               d="M1 4 3.5 6.5 9 1"
-              stroke="var(--accent-text)"
+              stroke="var(--accent-contrast)"
               strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"

@@ -54,9 +54,9 @@ export function SidePanel({ collapsed = false }: SidePanelProps) {
       style={{
         width: collapsed ? 0 : EXPANDED_WIDTH,
         borderRightWidth: collapsed ? 0 : 1,
-        background: 'var(--sidebar-bg)',
-        borderColor: 'var(--panel-border)',
-        color: 'var(--sidebar-text)',
+        background: 'var(--bg-sidebar)',
+        borderColor: 'var(--border-default)',
+        color: 'var(--text-primary)',
         transition: 'width var(--dur-med) var(--ease-in-out)',
       }}
     >
@@ -64,7 +64,7 @@ export function SidePanel({ collapsed = false }: SidePanelProps) {
         <div
           role="tablist"
           className="flex shrink-0 gap-1 px-2"
-          style={{ borderBottom: '1px solid var(--sidebar-border)' }}
+          style={{ borderBottom: '1px solid var(--border-default)' }}
         >
           <SideTabButton
             active={tab === 'shapes'}

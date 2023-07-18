@@ -292,7 +292,7 @@ export function Canvas({
       ref={ref}
       data-testid="canvas"
       className="h-full w-full touch-none select-none"
-      style={{ background: 'var(--canvas-bg)', cursor }}
+      style={{ background: 'var(--bg-canvas)', cursor }}
       onWheel={onWheel}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

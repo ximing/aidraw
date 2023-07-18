@@ -8,7 +8,7 @@ import { ShapeGlyph } from '../canvas/ShapeGlyph';
 import { Tooltip } from './primitives/Tooltip';
 
 function ShapeThumb({ def }: { def: ShapeDef }) {
-  const common = { fill: 'var(--canvas-bg)', stroke: 'var(--sidebar-text)', strokeWidth: 1.5 };
+  const common = { fill: 'var(--bg-canvas)', stroke: 'var(--text-primary)', strokeWidth: 1.5 };
   return (
     <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden>
       <ShapeGlyph spec={def.icon()} {...common} />
@@ -38,7 +38,7 @@ function ListItem({ def, dragging, onDragStart }: ShapeItemProps) {
       draggable
       onDragStart={(e) => onDragStart(e, def)}
       className={`flex ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center gap-2 rounded-l px-2 py-1.5 text-body transition-colors duration-[var(--dur-fast)] hover:bg-hover`}
-      style={{ border: '1px solid var(--sidebar-border)' }}
+      style={{ border: '1px solid var(--border-default)' }}
     >
       <ShapeThumb def={def} />
       <span>{def.label}</span>
@@ -56,7 +56,7 @@ function IconItem({ def, dragging, onDragStart }: ShapeItemProps) {
         draggable
         onDragStart={(e) => onDragStart(e, def)}
         className={`flex w-full ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center justify-center rounded-l p-1.5 transition-colors duration-[var(--dur-fast)] hover:bg-hover`}
-        style={{ border: '1px solid var(--sidebar-border)' }}
+        style={{ border: '1px solid var(--border-default)' }}
       >
         <ShapeThumb def={def} />
       </div>

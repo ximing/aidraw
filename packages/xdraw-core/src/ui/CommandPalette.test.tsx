@@ -36,7 +36,7 @@ function openPalette(): { store: EditorStoreApi } {
 afterEach(cleanup);
 
 describe('CommandPalette', () => {
-  it('打开后渲染 testid 全家桶；首项 active（--accent-muted + --accent 文字），遮罩压暗', () => {
+  it('打开后渲染 testid 全家桶；首项 active（--accent-bg + --accent 文字），遮罩压暗', () => {
     openPalette();
     const backdrop = screen.getByTestId('command-palette-backdrop');
     expect(backdrop).not.toBeNull();

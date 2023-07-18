@@ -53,7 +53,7 @@ export function IconButton({
   const className = [
     'inline-flex items-center justify-center rounded-m',
     'transition-colors duration-[var(--dur-fast)]',
-    // 自定义 focus-visible 环（--focus-ring），outline-none 避免与默认焦点框叠加
+    // 自定义 focus-visible 环（--ring-focus），outline-none 避免与默认焦点框叠加
     'outline-none focus-visible:shadow-focus',
     SIZE_CLASS[size],
     // 视觉层级：属性 active（accent-bg）> :active 按压（--bg-pressed）> hover

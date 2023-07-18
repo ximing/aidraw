@@ -58,7 +58,7 @@ export function CropOverlay() {
             y={c.y - hs / 2}
             width={hs}
             height={hs}
-            fill="var(--panel-bg)"
+            fill="var(--bg-panel)"
             stroke="var(--accent)"
             strokeWidth={sw}
             style={{ cursor }}

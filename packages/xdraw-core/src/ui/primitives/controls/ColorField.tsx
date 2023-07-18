@@ -8,7 +8,7 @@ const colorValue = (v: string) => (HEX6.test(v) ? v : '#ffffff');
 
 /**
  * 颜色字段（原 ColorInput 重建）：色块 + hex 文本输入。
- * - 色块：28×--control-h，点击弹出原生取色器（透明 input[type=color] 覆盖其上）
+ * - 色块：28×--control-h-m，点击弹出原生取色器（透明 input[type=color] 覆盖其上）
  * - hex 输入：#rrggbb 校验，合法即乐观提交；非法只进草稿、blur 回滚不提交
  */
 export function ColorField({ value, onValue }: { value: string; onValue: (v: string) => void }) {

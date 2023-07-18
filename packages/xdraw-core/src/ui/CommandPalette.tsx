@@ -116,7 +116,7 @@ export function CommandPalette() {
                 onPointerEnter={() => setActive(i)}
                 onClick={() => runCommand(c)}
                 // 列表项视觉与 primitives/MenuItem 对齐：h-7、px-3；
-                // 键盘选中 = --accent-muted 底 + --accent 文字（v0.6 M4，与 hover --hover-bg 区分）
+                // 键盘选中 = --accent-bg 底 + --accent 文字（v0.6 M4，与 hover --bg-hover 区分）
                 className={`flex h-7 w-full cursor-pointer items-center rounded-s px-3 text-left text-body transition-colors duration-[var(--dur-fast)] disabled:cursor-default disabled:opacity-40${
                   i === activeIndex
                     ? ' bg-accent-bg text-accent'

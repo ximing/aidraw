@@ -12,8 +12,8 @@ describe('Panel', () => {
     const { container } = render(<Panel>内容</Panel>);
     const aside = container.querySelector('aside')!;
     expect(aside.className).toContain('overflow-y-auto');
-    expect(aside.style.background).toBe('var(--panel-bg)');
-    expect(aside.style.borderColor).toBe('var(--panel-border)');
+    expect(aside.style.background).toBe('var(--bg-panel)');
+    expect(aside.style.borderColor).toBe('var(--border-default)');
   });
 });
 
@@ -29,7 +29,7 @@ describe('SectionTitle', () => {
 });
 
 describe('SectionDivider', () => {
-  it('渲染 1px 分隔线（--panel-border）', () => {
+  it('渲染 1px 分隔线（--border-default）', () => {
     render(
       <Panel>
         <SectionTitle>甲</SectionTitle>
@@ -39,6 +39,6 @@ describe('SectionDivider', () => {
     );
     const sep = screen.getByRole('separator');
     expect(sep.className).toContain('h-px');
-    expect(sep.style.background).toBe('var(--panel-border)');
+    expect(sep.style.background).toBe('var(--border-default)');
   });
 });

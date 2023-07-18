@@ -39,8 +39,8 @@ export function EdgeView({ edge }: { edge: Edge }) {
           textAnchor="middle"
           dominantBaseline="central"
           fontSize={12}
-          fill="var(--text)"
-          stroke="var(--canvas-bg)"
+          fill="var(--text-primary)"
+          stroke="var(--bg-canvas)"
           strokeWidth={3}
           paintOrder="stroke"
           pointerEvents="none"

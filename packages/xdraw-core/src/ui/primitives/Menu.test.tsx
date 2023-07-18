@@ -143,7 +143,7 @@ describe('Menu', () => {
     expect(menu.querySelectorAll('[role="menuitem"]').length).toBe(2);
   });
 
-  it('↓ 从首项开始高亮（--accent-muted + data-highlighted），到底循环回首项', () => {
+  it('↓ 从首项开始高亮（--accent-bg + data-highlighted），到底循环回首项', () => {
     renderMenu();
     const copy = screen.getByTestId('copy');
     const del = screen.getByTestId('delete');
