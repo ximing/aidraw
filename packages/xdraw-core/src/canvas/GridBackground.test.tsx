@@ -45,13 +45,13 @@ describe('GridBackground', () => {
 
   it('点半径按屏幕尺寸恒定换算：世界单位半径 = 屏幕半径 / zoom', () => {
     const { container, store } = renderGrid();
-    expect(container.querySelector('#grid-dots circle')!.getAttribute('r')).toBe('1.2');
-    expect(container.querySelector('#grid-dots-major > circle')!.getAttribute('r')).toBe('2');
+    expect(container.querySelector('#grid-dots circle')!.getAttribute('r')).toBe('1.4');
+    expect(container.querySelector('#grid-dots-major > circle')!.getAttribute('r')).toBe('2.4');
     act(() => {
       store.getState().setViewport({ x: 0, y: 0, zoom: 2 });
     });
-    expect(container.querySelector('#grid-dots circle')!.getAttribute('r')).toBe('0.6');
-    expect(container.querySelector('#grid-dots-major > circle')!.getAttribute('r')).toBe('1');
+    expect(container.querySelector('#grid-dots circle')!.getAttribute('r')).toBe('0.7');
+    expect(container.querySelector('#grid-dots-major > circle')!.getAttribute('r')).toBe('1.2');
   });
 
   it('点色走 token：细点 --grid-line，主点 --grid-line-strong', () => {

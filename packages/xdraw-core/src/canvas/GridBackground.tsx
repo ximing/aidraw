@@ -4,8 +4,8 @@ import { pickGridStep } from '../core/geometry/ruler';
 /** 主点间隔：每 10 格一个主点（延续旧粗线 100 世界单位的视觉节奏） */
 const MAJOR_EVERY = 10;
 /** 细点/主点的屏幕半径（px）：pattern 在世界变换内，世界单位半径需除以 zoom 保持屏幕尺寸恒定 */
-const DOT_RADIUS = 1.2;
-const MAJOR_DOT_RADIUS = 2;
+const DOT_RADIUS = 1.4;
+const MAJOR_DOT_RADIUS = 2.4;
 
 /**
  * 点阵网格背景（Figma 风）：双层 SVG pattern，patternUnits=userSpaceOnUse 挂在世界变换 g 内，

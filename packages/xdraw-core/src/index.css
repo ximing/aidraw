@@ -74,8 +74,8 @@
    0.9：v0.8 过渡期的旧名别名已全部删除（breaking change，迁移表见 README 换肤一节）。 */
 .xdraw-root {
   /* --- 画布层（不属 chrome，值不动） --- */
-  --grid-line: #e8e8e8;
-  --grid-line-strong: #d4d4d4;
+  --grid-line: #d9d9d9; /* 细点：整页缩略视图也需可辨（0.9 调强） */
+  --grid-line-strong: #b8b8b8; /* 主点：每 10 格一个，压得住但仍是陪衬 */
   --guide: #ff4d4f; /* 对齐参考线红 */
 
   /* --- 表面（surface 四级海拔：sunken/default/raised/overlay） --- */
@@ -186,8 +186,8 @@
 /* 暗色映射：层级靠表面变亮而非阴影（画布 < 侧栏/面板 < 控件底 < 浮层） */
 .xdraw-root.dark {
   /* --- 画布层 --- */
-  --grid-line: #2c2c2c;
-  --grid-line-strong: #383838;
+  --grid-line: #3d3d3d; /* 细点（0.9 调强，对齐亮色可辨度） */
+  --grid-line-strong: #505050; /* 主点 */
 
   /* --- 表面 --- */
   --bg-canvas: #1e1e1e;
