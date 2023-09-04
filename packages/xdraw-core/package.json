@@ -2,6 +2,7 @@
   "name": "@gmi/xdraw-core",
   "version": "0.9.0",
   "description": "React 19 画图（白板/示意图）组件库：受控 AidrawEditor + 命令式 AidrawHandle + 零依赖 /core 纯逻辑子路径",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "engines": {
     "node": ">=20.11"

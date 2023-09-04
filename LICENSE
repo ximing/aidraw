@@ -1,0 +1,83 @@
+非商业使用许可协议（Non-Commercial License）
+
+版权所有 (c) 2023 ximing
+
+一、授权
+
+任何获得本软件及其相关文档（下称"本软件"）副本的人，均被免费授予
+在**非商业用途**下使用、复制、修改和再分发本软件的权利，但须满足
+以下条件：
+
+1. 在所有副本或实质部分中保留上述版权声明和本许可协议全文；
+2. 修改后的版本须明确标注改动之处。
+
+二、禁止商业使用
+
+未经版权持有者**事先书面授权**，任何人不得将本软件（包括其修改
+版本）用于任何商业目的，包括但不限于：
+
+1. 出售、出租、许可本软件或以本软件为组成部分的产品；
+2. 在以营利为目的的组织内部使用本软件；
+3. 将本软件用于提供收费服务、广告投放或其他直接或间接营利的场景。
+
+如需商业使用，请联系版权持有者（ximing）获取书面授权。
+
+三、再分发
+
+再分发本软件（无论是否修改）必须附带本许可协议全文，且不得对
+接收者施加超出本协议的限制。
+
+四、免责声明
+
+本软件按"原样"提供，不附带任何明示或暗示的担保，包括但不限于
+适销性、特定用途适用性及不侵权的担保。在任何情况下，作者或版权
+持有者均不对因本软件或本软件的使用或其他交易行为引起的任何索赔、
+损害或其他责任负责，无论是在合同诉讼、侵权诉讼或其他诉讼中。
+
+--------------------------------------------------------------------------------
+
+Non-Commercial License
+
+Copyright (c) 2023 ximing
+
+1. Grant
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to use, copy, modify and redistribute the Software for **non-commercial
+purposes only**, subject to the following conditions:
+
+  1. The above copyright notice and this license shall be included in all
+     copies or substantial portions of the Software;
+  2. Modified versions must be clearly marked as such.
+
+2. No Commercial Use
+
+The Software, including modified versions, may NOT be used for any
+commercial purpose without the **prior written authorization** of the
+copyright holder. Commercial purposes include, but are not limited to:
+
+  1. Selling, renting, or licensing the Software or any product
+     incorporating it;
+  2. Use of the Software within a for-profit organization;
+  3. Use of the Software to provide paid services, serve advertisements,
+     or otherwise directly or indirectly generate revenue.
+
+For commercial licensing, please contact the copyright holder (ximing)
+to obtain written authorization.
+
+3. Redistribution
+
+Redistributions of the Software, with or without modification, must
+reproduce this license in its entirety and may not impose further
+restrictions on the recipients.
+
+4. Disclaimer
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

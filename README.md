@@ -96,3 +96,7 @@ export function Whiteboard() {
 ## 🚢 部署
 
 demo 通过 GitHub Actions 自动构建并部署到 GitHub Pages（见 [.github/workflows/github-pages.yml](.github/workflows/github-pages.yml)）：推送 `main` 分支即触发，构建产物发布到 `gh-pages` 分支。
+
+## 📄 License
+
+[非商业使用许可](./LICENSE)：个人学习、研究等非商业用途免费使用；**任何商业用途需事先获得作者书面授权**。

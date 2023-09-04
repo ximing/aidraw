@@ -1,6 +1,7 @@
 {
   "name": "aidraw",
   "description": "React 19 画图（白板/示意图）组件库：受控 AidrawEditor + 命令式 handle + 零依赖 /core 纯逻辑子路径",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
   "engines": { "node": ">=20.11" },
