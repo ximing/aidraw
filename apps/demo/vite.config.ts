@@ -4,7 +4,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // GitHub Pages 部署在 /<repo>/ 子路径下；开发态保持根路径
+  base: command === 'build' ? '/aidraw/' : '/',
   plugins: [react(), tailwindcss()],
   // demo 消费库构建产物 dist（Task 10）：验证打包产物真实可用。
   // 开发热更新可切回 src 路径（见 Task 1-8 历史：styles.css→src/index.css、/core→src/core/index.ts、barrel→src/index.ts）。
@@ -18,4 +20,4 @@ export default defineConfig({
     },
   },
   test: { environment: 'node', include: ['src/**/*.test.{ts,tsx}'] },
-});
+}));

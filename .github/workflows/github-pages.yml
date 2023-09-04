@@ -1,0 +1,43 @@
+name: Build & Deploy Demo to GitHub Pages
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'packages/**'
+      - 'apps/**'
+      - '.github/**'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout  🛎️
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      - name: Install, verify & build 🔧
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm -r build
+          pnpm -r typecheck
+          pnpm test
+        env:
+          CI: true
+      - name: Deploy 🚀
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: gh-pages
+          folder: apps/demo/dist
