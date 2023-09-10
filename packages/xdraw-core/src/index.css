@@ -45,6 +45,8 @@
   --color-success: var(--success);
   --color-success-bg: var(--success-bg);
   --color-scrim: var(--bg-scrim);
+  /* 应用底（浮岛之间的桌面，不是画布纸面） */
+  --color-app: var(--bg-app);
   /* segmented 等容器下沉轨道（n4） */
   --color-track: var(--bg-track);
   /* 控件高 / 圆角 / 阴影 */
@@ -59,56 +61,60 @@
   --shadow-3: var(--shadow-3);
   --shadow-focus: var(--shadow-focus);
   --shadow-focus-danger: var(--shadow-focus-danger);
-  /* 字档（字号+行高+字距绑定，规范 §2） */
-  --text-caption: 11px;
+  --shadow-float: var(--shadow-float);
+  /* 字档（字号+行高+字距绑定） */
+  --text-caption: 12px;
   --text-caption--line-height: 16px;
-  --text-caption--letter-spacing: 0.02em;
-  --text-body: 12px;
-  --text-body--line-height: 16px;
-  --text-body--letter-spacing: 0.01em;
-  --text-title: 13px;
+  --text-caption--letter-spacing: 0.01em;
+  --text-body: 13px;
+  --text-body--line-height: 18px;
+  --text-body--letter-spacing: 0;
+  --text-title: 14px;
   --text-title--line-height: 20px;
 }
 
 /* ===== v0.8 设计 token（docs/design/v0.8-design-spec.md §1-§5）=====
    0.9：v0.8 过渡期的旧名别名已全部删除（breaking change，迁移表见 README 换肤一节）。 */
 .xdraw-root {
-  /* --- 画布层（不属 chrome，值不动） --- */
-  --grid-line: #d9d9d9; /* 细点：整页缩略视图也需可辨（0.9 调强） */
-  --grid-line-strong: #b8b8b8; /* 主点：每 10 格一个，压得住但仍是陪衬 */
-  --guide: #ff4d4f; /* 对齐参考线红 */
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
 
-  /* --- 表面（surface 四级海拔：sunken/default/raised/overlay） --- */
-  --bg-canvas: #fafafa; /* sunken：画布底（n2） */
-  --bg-panel: #ffffff; /* default：面板底（n1） */
-  /* v0.6：亮主题侧栏改浅色（Figma 亮主题观感），深/浅两套各自取值 */
-  --bg-sidebar: #f5f5f5; /* 浅色侧栏：比 canvas #fafafa 略深、比 panel #fff 略灰（n3） */
-  --bg-control: #ffffff; /* 输入控件底 */
-  --bg-raised: #ffffff; /* raised：浮岛工具栏/悬浮卡片底 */
-  --bg-overlay: #ffffff; /* overlay：菜单/popover/命令面板底 */
+  /* --- 画布层 --- */
+  --grid-line: #e4e6ee;
+  --grid-line-strong: #cfd3de;
+  --guide: #e5484d;
 
-  /* --- 交互填充（alpha 值，可叠加任意表面） --- */
-  --bg-hover: rgba(0, 0, 0, 0.05);
-  --bg-pressed: rgba(0, 0, 0, 0.09); /* 按下态底色 */
-  --bg-selected: rgba(0, 0, 0, 0.09); /* 列表激活底（非 accent 场景） */
+  /* --- 表面：操作区是同一张白，只有画布纸面降一档 --- */
+  --bg-app: #ffffff;
+  --bg-canvas: #f2f3f6;
+  --bg-panel: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-control: #f4f5f8;
+  --bg-raised: #ffffff;
+  --bg-overlay: #ffffff;
 
-  /* --- 边框 --- */
-  --border-default: #e5e5e5; /* 默认边框/分隔线（n5） */
-  --border-strong: #d4d4d4; /* 强边框：输入框默认描边（n6） */
-  --border-hover: #999999; /* hover 边框（n7） */
+  /* --- 交互填充（alpha，可叠在任意表面） --- */
+  --bg-hover: rgba(22, 28, 45, 0.06);
+  --bg-pressed: rgba(22, 28, 45, 0.1);
+  --bg-selected: rgba(22, 28, 45, 0.08);
 
-  /* --- 文本与图标 --- */
-  --text-primary: #1e1e1e; /* 主文本（n10） */
-  --text-secondary: #999999; /* 次要文本、弱化图标（n8） */
-  --icon-default: #4d4d4d; /* 默认图标色，非文本（n9） */
+  /* --- 边框：实色，叠在一起不会因为透明度变深 --- */
+  --border-default: #e3e5ec;
+  --border-strong: #d0d3dc;
+  --border-hover: #a8aebc;
 
-  /* --- accent（Figma 蓝，唯一强调色） --- */
-  --accent: #0d99ff; /* 实心填充：主按钮、选中指示 */
-  --accent-hover: #007be5; /* 实心态 hover（亮压暗） */
-  --accent-pressed: #006ac1; /* 实心态按下 */
-  --accent-bg: rgba(13, 153, 255, 0.12); /* accent 低透明度底（选中态高亮） */
-  --accent-contrast: #ffffff; /* accent 实心上的文本 */
-  --ring-focus: rgba(13, 153, 255, 0.4); /* 聚焦环：accent 40%，两主题同值 */
+  /* --- 文本与图标（次要文字压到 AA） --- */
+  --text-primary: #1a1e27;
+  --text-secondary: #5c6573;
+  --icon-default: #3d4654;
+
+  /* --- accent：只标当前工具和选中，不铺满界面 --- */
+  --accent: #2a45e6;
+  --accent-hover: #1d34c2;
+  --accent-pressed: #172aa3;
+  --accent-bg: rgba(42, 69, 230, 0.14);
+  --accent-contrast: #ffffff;
+  --ring-focus: rgba(42, 69, 230, 0.4);
 
   /* --- 语义色（角色化） --- */
   --danger: #e5484d;
@@ -118,28 +124,29 @@
   --danger-bg-strong: rgba(229, 72, 77, 0.2); /* danger-ghost pressed 底（danger 20% alpha） */
   --ring-focus-danger: rgba(229, 72, 77, 0.4); /* danger 焦点环：danger 40% */
 
-  /* --- 下沉轨道（规范 §6.6：segmented 容器底，n4） --- */
-  --bg-track: #efefef;
+  /* --- 下沉轨道（segmented 容器底） --- */
+  --bg-track: #eceef2;
   --warning: #f76b15;
   --warning-bg: rgba(247, 107, 21, 0.1);
   --success: #30a46c;
   --success-bg: rgba(48, 164, 108, 0.1);
   --bg-scrim: rgba(0, 0, 0, 0.2); /* 弹窗/抽屉遮罩 */
 
-  /* --- 阴影（规范 §4 双层阴影；raised/overlay 必配 1px 边框） --- */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06); /* raised 浮岛 */
+  /* --- 阴影（浮岛用 shadow-float；菜单用 shadow-2；对话框用 shadow-3） --- */
+  --shadow-1: 0 1px 2px rgba(22, 28, 45, 0.06);
   --shadow-2:
-    0 2px 6px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.1); /* 菜单/popover/tooltip */
+    0 4px 12px rgba(22, 28, 45, 0.08), 0 12px 28px rgba(22, 28, 45, 0.1);
   --shadow-3:
-    0 4px 12px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.16); /* 抽屉/对话框/命令面板 */
-  --shadow-focus: 0 0 0 2px var(--ring-focus); /* focus 环，两主题同值 */
-  --shadow-focus-danger: 0 0 0 2px var(--ring-focus-danger); /* danger 系 focus 环 */
+    0 8px 24px rgba(22, 28, 45, 0.12), 0 24px 48px rgba(22, 28, 45, 0.14);
+  --shadow-float: 0 8px 24px rgba(22, 28, 45, 0.08);
+  --shadow-focus: 0 0 0 2px var(--ring-focus);
+  --shadow-focus-danger: 0 0 0 2px var(--ring-focus-danger);
 
-  /* --- 圆角 --- */
-  --radius-s: 4px; /* checkbox、菜单项、tooltip */
-  --radius-m: 6px; /* 按钮、输入框、IconButton */
-  --radius-l: 8px; /* 浮层、浮岛工具栏、抽屉 */
-  --radius-full: 9999px; /* 仅圆形头像/色板圆点 */
+  /* --- 圆角（外 12 = 内 8 + padding 4，菜单同心） --- */
+  --radius-s: 8px;
+  --radius-m: 10px;
+  --radius-l: 12px;
+  --radius-full: 9999px;
 
   /* --- 间距（4px 基数，密集语境补半档） --- */
   --space-1: 4px;
@@ -167,10 +174,10 @@
   --ls-caption: 0.02em;
   --ls-body: 0.01em;
 
-  /* --- 控件高度三档 --- */
-  --control-h-s: 24px; /* 紧凑 IconButton、行内控件 */
-  --control-h-m: 28px; /* 默认：输入框、按钮、菜单项 */
-  --control-h-l: 32px; /* 主按钮、命令面板输入框 */
+  /* --- 控件高度三档（命中区不小于 28） --- */
+  --control-h-s: 28px;
+  --control-h-m: 32px;
+  --control-h-l: 36px;
 
   /* --- 动效（规范 §5） --- */
   --dur-fast: 100ms; /* hover/pressed 颜色过渡 */
@@ -183,40 +190,43 @@
   font-family: var(--font-family);
 }
 
-/* 暗色映射：层级靠表面变亮而非阴影（画布 < 侧栏/面板 < 控件底 < 浮层） */
+/* 暗色：操作区同一层，纸面再沉一档 */
 .xdraw-root.dark {
-  /* --- 画布层 --- */
-  --grid-line: #3d3d3d; /* 细点（0.9 调强，对齐亮色可辨度） */
-  --grid-line-strong: #505050; /* 主点 */
+  color-scheme: dark;
 
-  /* --- 表面 --- */
-  --bg-canvas: #1e1e1e;
-  --bg-panel: #2c2c2c;
-  --bg-sidebar: #2c2c2c; /* 深色侧栏（亮主题为 #f5f5f5，见 .xdraw-root） */
-  --bg-control: #3e3e3e;
-  --bg-raised: #383838;
-  --bg-overlay: #3e3e3e;
+  /* --- 画布层 --- */
+  --grid-line: #232833;
+  --grid-line-strong: #343b4a;
+
+  /* --- 表面：侧栏与底色同一层，纸面更暗 --- */
+  --bg-app: #14161c;
+  --bg-canvas: #0e1014;
+  --bg-panel: #14161c;
+  --bg-sidebar: #14161c;
+  --bg-control: #1c1f27;
+  --bg-raised: #1c1f27;
+  --bg-overlay: #22262f;
 
   /* --- 交互填充 --- */
-  --bg-hover: rgba(255, 255, 255, 0.08);
-  --bg-pressed: rgba(255, 255, 255, 0.14);
-  --bg-selected: rgba(255, 255, 255, 0.12);
+  --bg-hover: rgba(255, 255, 255, 0.07);
+  --bg-pressed: rgba(255, 255, 255, 0.12);
+  --bg-selected: rgba(255, 255, 255, 0.1);
 
   /* --- 边框 --- */
-  --border-default: #3e3e3e;
-  --border-strong: #555555;
-  --border-hover: #777777;
+  --border-default: #2a2e38;
+  --border-strong: #3a4050;
+  --border-hover: #5c6578;
 
   /* --- 文本与图标 --- */
-  --text-primary: #e5e5e5;
-  --text-secondary: #999999;
-  --icon-default: #b8b8b8;
+  --text-primary: #eceef3;
+  --text-secondary: #a3abba;
+  --icon-default: #c5cbd6;
 
-  /* --- accent（暗态 hover/pressed 提亮） --- */
-  --accent: #0d99ff;
-  --accent-hover: #3ca9ff;
-  --accent-pressed: #66bbff;
-  --accent-bg: rgba(13, 153, 255, 0.24);
+  /* --- accent（实心上仍用白字，故实心档不提得过浅） --- */
+  --accent: #4d74ff;
+  --accent-hover: #6d8cff;
+  --accent-pressed: #8aa4ff;
+  --accent-bg: rgba(77, 116, 255, 0.22);
   --accent-contrast: #ffffff;
 
   /* --- 语义色 --- */
@@ -228,19 +238,20 @@
   --ring-focus-danger: rgba(242, 85, 90, 0.4);
   --warning: #f76808;
   --warning-bg: rgba(247, 104, 8, 0.16);
-  --success: #30a46c;
-  --success-bg: rgba(48, 164, 108, 0.16);
-  --bg-scrim: rgba(0, 0, 0, 0.4);
+  --success: #3dd68c;
+  --success-bg: rgba(61, 214, 140, 0.16);
+  --bg-scrim: rgba(0, 0, 0, 0.55);
 
   /* --- 下沉轨道 --- */
-  --bg-track: #383838;
+  --bg-track: #1c1f27;
 
-  /* --- 阴影（暗色加深 + 表面提亮双轨） --- */
+  /* --- 阴影 --- */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2:
-    0 2px 6px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.45);
+    0 4px 12px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 0, 0, 0.45);
   --shadow-3:
-    0 4px 12px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.55);
+    0 8px 24px rgba(0, 0, 0, 0.45), 0 24px 48px rgba(0, 0, 0, 0.55);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 /* 作用域化到 .xdraw-root：库样式不得影响宿主页面（v0.4 库化裁决） */

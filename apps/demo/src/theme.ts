@@ -6,7 +6,11 @@ export const THEME_STORAGE_KEY = 'aidraw-theme';
 
 export function getStoredTheme(): Theme {
   const v = localStorage.getItem(THEME_STORAGE_KEY);
-  return v === 'dark' ? 'dark' : 'light';
+  if (v === 'dark' || v === 'light') return v;
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
+  return 'light';
 }
 
 export function setStoredTheme(theme: Theme): void {
