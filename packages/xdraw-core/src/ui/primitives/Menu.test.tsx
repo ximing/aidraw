@@ -22,7 +22,7 @@ function renderMenu(items: MenuEntry[] = BASE_ITEMS) {
 }
 
 describe('Menu', () => {
-  it('渲染所有项：role=menu、menu-pop 类、项高 28px', () => {
+  it('渲染所有项：role=menu、menu-pop 类、项高 32px', () => {
     renderMenu();
     const menu = screen.getByTestId('menu');
     expect(menu.getAttribute('role')).toBe('menu');
@@ -30,7 +30,7 @@ describe('Menu', () => {
     const copy = screen.getByText('复制').closest('button')!;
     expect(copy.dataset.menuItem).toBe('copy');
     expect(copy.getAttribute('data-testid')).toBe('copy');
-    expect(copy.className).toContain('h-7');
+    expect(copy.className).toContain('h-8');
     expect(screen.getByText('粘贴')).not.toBeNull();
     expect(screen.getByText('删除')).not.toBeNull();
   });

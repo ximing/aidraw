@@ -22,9 +22,9 @@ export interface IconButtonProps {
 }
 
 const SIZE_CLASS: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'w-6 h-6', // 24×24（紧凑工具条，如 StyleToolbar）
-  md: 'w-7 h-7', // 28×28
-  lg: 'w-8 h-8', // 32×32
+  sm: 'w-7 h-7', // 28×28（文本样式条）
+  md: 'w-8 h-8', // 32×32（默认工具）
+  lg: 'w-9 h-9', // 36×36
 };
 
 /**
@@ -56,10 +56,9 @@ export function IconButton({
     // 自定义 focus-visible 环（--ring-focus），outline-none 避免与默认焦点框叠加
     'outline-none focus-visible:shadow-focus',
     SIZE_CLASS[size],
-    // 视觉层级：属性 active（accent-bg）> :active 按压（--bg-pressed）> hover
-    // 图标色（规范 §6.2）：默认 --icon-default(n9)，hover 提亮 --text-primary；selected 常亮 --accent
+    // 按下是实心墨点，不是一层淡蓝。默认图标 --icon-default，hover 提到 --text-primary。
     active === true || visualActive === true
-      ? 'bg-accent-bg text-accent'
+      ? 'bg-primary text-panel'
       : 'text-icon hover:bg-hover hover:text-primary enabled:active:bg-pressed',
     disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer',
   ].join(' ');

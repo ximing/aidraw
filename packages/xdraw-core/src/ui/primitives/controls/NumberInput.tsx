@@ -64,7 +64,7 @@ export function NumberInput({
           e.currentTarget.blur();
         }
       }}
-      className={prefix ? `${inputClass} pl-[18px] tabular-nums` : `${inputClass} tabular-nums`}
+      className={prefix ? `${inputClass} pl-6 tabular-nums` : `${inputClass} tabular-nums`}
     />
   );
 

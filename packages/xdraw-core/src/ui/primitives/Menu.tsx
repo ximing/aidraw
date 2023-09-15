@@ -134,7 +134,7 @@ export function MenuItem({ item, onSelect, onClose, trailing, highlighted = fals
         onClose();
       }}
       className={[
-        'flex h-7 w-full cursor-pointer items-center justify-between gap-4 rounded-s px-3 text-left text-body whitespace-nowrap',
+        'flex h-8 w-full cursor-pointer items-center justify-between gap-4 rounded-s px-3 text-left text-body whitespace-nowrap',
         'transition-colors duration-[var(--dur-fast)] hover:bg-hover',
         'disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent',
         highlighted ? 'bg-accent-bg' : '',

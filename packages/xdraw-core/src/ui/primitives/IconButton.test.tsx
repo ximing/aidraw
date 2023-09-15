@@ -45,7 +45,7 @@ describe('IconButton', () => {
   it('visualActive 只加高亮样式，不输出 aria-pressed（与 aria 解耦）', () => {
     render(<IconButton icon={<svg />} label="文件" testid="file" visualActive />);
     const btn = screen.getByTestId('file');
-    expect(btn.className).toContain('bg-accent-bg');
+    expect(btn.className).toContain('bg-primary');
     expect(btn.getAttribute('aria-pressed')).toBeNull();
   });
 
@@ -74,17 +74,17 @@ describe('IconButton', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
-  it('size lg 时按钮为 32×32，默认 md 为 28×28', () => {
+  it('size lg 时按钮为 36×36，默认 md 为 32×32', () => {
     render(
       <>
         <IconButton icon={<svg />} label="a" testid="md" />
         <IconButton icon={<svg />} label="b" testid="lg" size="lg" />
       </>,
     );
-    expect(screen.getByTestId('md').className).toContain('w-7');
-    expect(screen.getByTestId('md').className).toContain('h-7');
-    expect(screen.getByTestId('lg').className).toContain('w-8');
-    expect(screen.getByTestId('lg').className).toContain('h-8');
+    expect(screen.getByTestId('md').className).toContain('w-8');
+    expect(screen.getByTestId('md').className).toContain('h-8');
+    expect(screen.getByTestId('lg').className).toContain('w-9');
+    expect(screen.getByTestId('lg').className).toContain('h-9');
   });
 
   it('title 属性作为无 JS 降级，默认可用 title prop 覆盖', () => {
@@ -108,7 +108,7 @@ describe('IconButton', () => {
     );
     expect(screen.getByTestId('plain').className).toContain('enabled:active:bg-pressed');
     const toggleCls = screen.getByTestId('toggle').className;
-    expect(toggleCls).toContain('bg-accent-bg');
+    expect(toggleCls).toContain('bg-primary');
     expect(toggleCls).not.toContain('pressed-bg');
   });
 
@@ -123,7 +123,7 @@ describe('IconButton', () => {
     expect(plain).toContain('text-icon');
     expect(plain).toContain('hover:text-primary');
     const toggle = screen.getByTestId('toggle').className;
-    expect(toggle).toContain('text-accent');
+    expect(toggle).toContain('text-panel');
     expect(toggle).not.toContain('text-icon');
   });
 });

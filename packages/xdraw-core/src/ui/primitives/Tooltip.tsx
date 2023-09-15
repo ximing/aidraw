@@ -19,6 +19,8 @@ export type TooltipSide = 'top' | 'right' | 'bottom' | 'left';
 export interface TooltipProps {
   label: string;
   side?: TooltipSide;
+  /** 触发器额外类名。网格/通栏行需要 w-full，默认 inline-flex 撑不满格子 */
+  className?: string;
   children: ReactNode;
 }
 
@@ -61,7 +63,7 @@ function computePosition(trigger: DOMRect, tip: DOMRect, side: TooltipSide): Poi
  * 轻量 tooltip：hover/focus 400ms 后显示，fixed 定位 + clamp 防出屏。
  * 子元素包一层 inline-flex span 作为触发器（disabled button 也能触发）。
  */
-export function Tooltip({ label, side = 'top', children }: TooltipProps) {
+export function Tooltip({ label, side = 'top', className, children }: TooltipProps) {
   const [visible, setVisible] = useState(false);
   const [pos, setPos] = useState<Point | null>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -104,7 +106,7 @@ export function Tooltip({ label, side = 'top', children }: TooltipProps) {
     <TooltipOpenContext.Provider value={visible}>
       <span
         ref={triggerRef}
-        className="inline-flex"
+        className={className ? `inline-flex ${className}` : 'inline-flex'}
         onMouseEnter={scheduleShow}
         onMouseLeave={hide}
         onFocus={scheduleShow}
