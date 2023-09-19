@@ -106,13 +106,12 @@ function EditorShell({
   const contextMenu = useContextMenu();
   const [libraryCollapsed, setLibraryCollapsed] = useState(false);
   return (
-    // xdraw-root 承载全部设计 token（CSS 作用域选择器，不污染宿主页面）；
-    // 暗色为 .xdraw-root.dark 映射。h-full/w-full 填满宿主容器，尺寸由宿主决定。
+    // xdraw-root 承载全部设计 token。操作区贴齐，区块之间只靠 1px 分割线。
     // pointerdown/focus 捕获即激活本实例（多实例输入隔离的「最后交互者」判定）
     <div
       ref={rootRef}
       className={`xdraw-root${theme === 'dark' ? ' dark' : ''} flex h-full w-full overflow-hidden`}
-      style={{ background: 'var(--bg-canvas)' }}
+      style={{ background: 'var(--bg-app)' }}
       onPointerDownCapture={() => activateInstance(api)}
       onFocusCapture={() => activateInstance(api)}
     >
@@ -123,37 +122,42 @@ function EditorShell({
         />
         <SidePanel collapsed={libraryCollapsed} />
         <div className="flex h-full min-w-0 flex-1 flex-col">
+          {/* 顶栏、画布、底栏贴齐。底栏放在裁切区外面，缩放菜单才能向上展开 */}
           <TopBar />
-          <div className="flex" style={{ height: RULER_SIZE }}>
-            {/* 左上角块：盖住两把标尺的交汇区 */}
-            <div
-              data-testid="ruler-corner"
-              style={{
-                width: RULER_SIZE,
-                height: RULER_SIZE,
-                background: 'var(--bg-panel)',
-                borderRight: '1px solid var(--border-default)',
-                borderBottom: '1px solid var(--border-default)',
-                boxSizing: 'border-box',
-              }}
-            />
-            <div className="min-w-0 flex-1">
-              <Ruler axis="x" />
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="flex" style={{ height: RULER_SIZE }}>
+              {/* 左上角块：盖住两把标尺的交汇区 */}
+              <div
+                data-testid="ruler-corner"
+                style={{
+                  width: RULER_SIZE,
+                  height: RULER_SIZE,
+                  background: 'var(--bg-panel)',
+                  borderRight: '1px solid var(--border-default)',
+                  borderBottom: '1px solid var(--border-default)',
+                  boxSizing: 'border-box',
+                }}
+              />
+              <div className="min-w-0 flex-1">
+                <Ruler axis="x" />
+              </div>
+            </div>
+            <div className="flex min-h-0 flex-1">
+              <div style={{ width: RULER_SIZE }}>
+                <Ruler axis="y" />
+              </div>
+              <div className="relative min-w-0 flex-1">
+                <Canvas onContextMenu={contextMenu.open} />
+                <TextEditOverlay />
+                <ContextMenu menu={contextMenu.menu} onClose={contextMenu.close} />
+                <Minimap />
+              </div>
             </div>
           </div>
-          <div className="flex min-h-0 flex-1">
-            <div style={{ width: RULER_SIZE }}>
-              <Ruler axis="y" />
-            </div>
-            <div className="relative min-w-0 flex-1">
-              <Canvas onContextMenu={contextMenu.open} />
-              <TextEditOverlay />
-              <ContextMenu menu={contextMenu.menu} onClose={contextMenu.close} />
-              <Minimap />
-            </div>
+          <div className="flex h-12 shrink-0 items-center border-t border-line bg-panel px-3">
+            <PageTabs />
+            <StatusBar />
           </div>
-          <PageTabs />
-          <StatusBar />
         </div>
         <PropertiesPanel />
         <CommandPalette />

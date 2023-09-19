@@ -24,16 +24,20 @@ export function PropertiesPanel() {
     ? nodeIds.map((id) => page.nodes[id]).filter((n): n is ShapeNode => n !== undefined)
     : [];
 
+  // 空选不占一列：空白属性卡是界面里最大的一块废白
+  if (!singleNode && !singleEdge && selectedNodes.length < 2) return null;
+
   return (
     <Panel testid="properties-panel">
+      <div className="sticky top-0 z-10 flex h-12 shrink-0 items-center border-b border-line bg-panel px-3 text-body font-medium">
+        属性
+      </div>
       {singleNode ? (
         <NodeSection node={singleNode} pageId={pageId} />
       ) : singleEdge ? (
         <EdgeSection edge={singleEdge} pageId={pageId} />
-      ) : selectedNodes.length > 1 ? (
-        <AlignSection nodes={selectedNodes} pageId={pageId} />
       ) : (
-        <div className="px-3 pt-4 text-center text-body opacity-50">未选中对象</div>
+        <AlignSection nodes={selectedNodes} pageId={pageId} />
       )}
     </Panel>
   );

@@ -8,7 +8,7 @@ export function Panel({ children, className, testid }: { children: ReactNode; cl
   return (
     <aside
       data-testid={testid}
-      className={`flex h-full w-[260px] flex-col overflow-y-auto border-l${className ? ` ${className}` : ''}`}
+      className={`flex h-full w-[272px] shrink-0 flex-col overflow-y-auto border-l${className ? ` ${className}` : ''}`}
       style={{ background: 'var(--bg-panel)', borderColor: 'var(--border-default)', color: 'var(--text-primary)' }}
     >
       {children}
@@ -19,7 +19,7 @@ export function Panel({ children, className, testid }: { children: ReactNode; cl
 /** 分区标题：caption 档（11px/16px/+0.02em）500、--text-secondary，不大写（v0.8 §2 Figma 风格） */
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <div className="px-3 pb-1 pt-2 text-caption font-medium text-secondary">
+    <div className="px-3 pb-1 pt-3 text-caption font-medium text-secondary">
       {children}
     </div>
   );

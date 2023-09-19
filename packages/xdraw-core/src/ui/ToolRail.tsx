@@ -18,7 +18,7 @@ import { IconButton } from './primitives/IconButton';
 import type { Edge, ShapeNode } from '../core/model/types';
 
 /**
- * 左侧 40px 工具条（--bg-sidebar 深色，两主题一致）。
+ * 左侧 48px 工具条，与侧栏同一表面。右缘 1px 线与其它区块分割同一条。
  * 按钮按语义分组、组间 1px 分隔线（v0.6 M4）：[选择/连线/抓手] | [文本/图片] | [格式刷]。
  * 全部映射既有路径，零新状态机：
  * - 选择：setTool(idle) 兜底复位（连带退出抓手）
@@ -27,13 +27,13 @@ import type { Edge, ShapeNode } from '../core/model/types';
  * - 图片：隐藏 file input → insertImageFile（与 TopBar 同效）
  * - 格式刷：与 TopBar 同一逻辑（单选吸取 stylePick，再点取消）
  */
-/** 语义分组分隔线（v0.6 M4，参照 Figma 工具栏节奏）：20px 宽 1px 线，上下各留 2px */
+/** 组间分割：与区块边界同一条 1px 线，拉通工具条全宽 */
 function RailSeparator() {
   return (
     <div
       role="separator"
       data-rail-separator
-      className="my-0.5 h-px w-5"
+      className="my-1 h-px w-full shrink-0 self-stretch"
       style={{ background: 'var(--border-default)' }}
     />
   );
@@ -74,8 +74,12 @@ export function ToolRail({ libraryCollapsed = false, onToggleLibrary }: ToolRail
   return (
     <div
       data-testid="tool-rail"
-      className="flex w-10 flex-col items-center gap-1 py-1.5"
-      style={{ background: 'var(--bg-sidebar)', color: 'var(--text-primary)' }}
+      className="flex w-12 shrink-0 flex-col items-center gap-0.5 py-2"
+      style={{
+        background: 'var(--bg-sidebar)',
+        color: 'var(--text-primary)',
+        boxShadow: 'inset -1px 0 0 var(--border-default)',
+      }}
     >
       <IconButton
         icon={<MousePointer2 size={16} />}
