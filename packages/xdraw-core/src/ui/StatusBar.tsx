@@ -23,10 +23,9 @@ export function StatusBar() {
   return (
     <div
       data-testid="status-bar"
-      className="flex h-8 items-center justify-between px-3"
+      className="flex h-8 shrink-0 items-center gap-0.5"
       style={{
         background: 'var(--bg-panel)',
-        borderTop: '1px solid var(--border-default)',
         color: 'var(--text-primary)',
       }}
     >

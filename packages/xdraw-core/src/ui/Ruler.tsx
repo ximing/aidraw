@@ -3,11 +3,11 @@ import { useEditorStore, useEditorTheme } from '../editor/context';
 import { computeRulerTicks } from '../core/geometry/ruler';
 
 /** 标尺厚度（px），App 布局与角块共用 */
-export const RULER_SIZE = 20;
+export const RULER_SIZE = 24;
 
 const TICK_MINOR = 5;
 const TICK_MAJOR = 12;
-const LABEL_FONT = '10px sans-serif';
+const LABEL_FONT = '11px sans-serif';
 
 interface RulerColors {
   bg: string;

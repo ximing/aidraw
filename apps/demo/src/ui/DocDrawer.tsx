@@ -80,7 +80,7 @@ function RenameDocInput({ initial, onCommit }: { initial: string; onCommit: (nam
       }}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
-      className="min-w-0 flex-1 rounded-[var(--radius-m)] border border-[var(--accent)] bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none"
+      className="min-w-0 flex-1 rounded-[var(--radius-m)] border border-[var(--accent)] bg-transparent px-1.5 py-1 text-[13px] text-[var(--text-primary)] outline-none"
     />
   );
 }
@@ -172,27 +172,25 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
         data-testid="doc-drawer"
         role="dialog"
         aria-label="文档"
-        className="drawer-slide absolute bottom-0 left-0 top-0 flex w-72 flex-col border-r border-[var(--border-default)] bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-[var(--shadow-3)]"
+        className="drawer-slide absolute bottom-2 left-2 top-2 flex w-80 flex-col rounded-[var(--radius-l)] border border-[var(--border-default)] bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-[var(--shadow-3)]"
       >
-        <div className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--border-default)] px-3">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--border-default)] px-3">
           <span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-sm font-medium" title={currentName}>
-            文档 · {currentName}
+            {currentName || '文档'}
           </span>
           <button
             type="button"
             data-testid="doc-drawer-close"
             aria-label="关闭"
             onClick={onClose}
-            className="rounded-[var(--radius-m)] border border-[var(--border-default)] bg-transparent px-2 py-0.5 text-xs text-[var(--text-primary)] transition-colors duration-100 hover:bg-[var(--bg-hover)]"
+            className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-m)] bg-transparent text-[var(--text-secondary)] transition-colors duration-100 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             ×
           </button>
         </div>
 
-        <div className="shrink-0 border-b border-[var(--border-default)] px-3 pb-2 pt-3">
-          <div className="mb-2 text-xs text-[var(--text-primary)] opacity-60">
-            新建
-          </div>
+        <div className="shrink-0 border-b border-[var(--border-default)] px-3 pb-3 pt-3">
+          <div className="mb-2 text-[12px] text-[var(--text-secondary)]">新建</div>
           <div className="flex gap-2">
             {TEMPLATES.map((t) => (
               <button
@@ -201,10 +199,10 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
                 data-testid={`template-${t.id}`}
                 title={`新建${t.name}`}
                 onClick={() => void createFromTemplate(t)}
-                className="flex flex-1 flex-col items-center gap-1 rounded-[var(--radius-l)] border border-[var(--border-default)] bg-transparent py-2 text-[var(--text-primary)] transition-colors duration-100 hover:bg-[var(--bg-hover)]"
+                className="flex flex-1 flex-col items-center gap-1 rounded-[var(--radius-m)] bg-[var(--bg-canvas)] py-2 text-[var(--text-primary)] transition-colors duration-100 hover:bg-[var(--bg-hover)]"
               >
                 <TemplateThumb id={t.id} />
-                <span className="text-xs">{t.name}</span>
+                <span className="text-[12px]">{t.name}</span>
               </button>
             ))}
           </div>
@@ -212,7 +210,7 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
 
         <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
           {docs.length === 0 && (
-            <div className="px-1 py-2 text-xs opacity-60">
+            <div className="px-2 py-3 text-[13px] text-[var(--text-secondary)]">
               暂无文档，从上方模板新建
             </div>
           )}
@@ -225,10 +223,8 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
                 data-doc-id={m.id}
                 aria-current={active}
                 onClick={() => void switchTo(m.id)}
-                className={`group mb-1 flex cursor-pointer items-center gap-1 rounded-[var(--radius-l)] border px-2 py-1.5 text-xs transition-colors duration-100 ${
-                  active
-                    ? 'border-[var(--accent)] bg-[var(--bg-canvas)]'
-                    : 'border-[var(--border-default)] hover:bg-[var(--bg-hover)]'
+                className={`group mb-0.5 flex cursor-pointer items-center gap-1 rounded-[var(--radius-m)] px-2 py-2 text-[13px] transition-colors duration-100 ${
+                  active ? 'bg-[var(--accent-bg)] text-[var(--accent)]' : 'hover:bg-[var(--bg-hover)]'
                 }`}
               >
                 {renamingId === m.id ? (
@@ -247,9 +243,9 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
                         e.stopPropagation();
                         setRenamingId(m.id);
                       }}
-                      className="invisible rounded bg-transparent px-0.5 leading-none text-[var(--text-primary)] group-hover:visible"
+                      className="rounded-[var(--radius-s)] bg-transparent px-1.5 py-0.5 text-[12px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                     >
-                      ✏️
+                      改名
                     </button>
                     <button
                       type="button"
@@ -260,9 +256,9 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
                         e.stopPropagation();
                         setDeleting(m);
                       }}
-                      className="invisible rounded bg-transparent px-0.5 leading-none text-[var(--text-primary)] group-hover:visible"
+                      className="rounded-[var(--radius-s)] bg-transparent px-1.5 py-0.5 text-[12px] text-[var(--text-secondary)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)]"
                     >
-                      🗑
+                      删除
                     </button>
                   </>
                 )}
@@ -282,18 +278,17 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
           onPointerDown={() => setDeleting(null)}
         >
           <div
-            className="w-64 rounded-[var(--radius-l)] border border-[var(--border-default)] bg-[var(--bg-panel)] p-4 shadow-[var(--shadow-3)]"
+            className="w-72 rounded-[var(--radius-l)] border border-[var(--border-default)] bg-[var(--bg-panel)] p-4 shadow-[var(--shadow-3)]"
             onPointerDown={(e) => e.stopPropagation()}
           >
-            <p className="text-sm text-[var(--text-primary)]">
-              删除文档「{deleting.name}」？此操作不可恢复。
-            </p>
-            <div className="mt-3 flex justify-end gap-2">
+            <p className="text-sm font-medium text-[var(--text-primary)]">删除「{deleting.name}」</p>
+            <p className="mt-1 text-[13px] text-[var(--text-secondary)]">删除后不能恢复。</p>
+            <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
                 data-testid="doc-delete-cancel"
                 onClick={() => setDeleting(null)}
-                className="rounded-[var(--radius-m)] border border-[var(--border-default)] bg-transparent px-2 py-1 text-xs text-[var(--text-primary)] transition-colors duration-100 hover:bg-[var(--bg-hover)]"
+                className="h-8 rounded-[var(--radius-m)] border border-[var(--border-strong)] bg-transparent px-3 text-[13px] text-[var(--text-primary)] transition-colors duration-100 hover:bg-[var(--bg-hover)]"
               >
                 取消
               </button>
@@ -301,7 +296,7 @@ export function DocDrawer({ currentId, onSwitch, onClose, onRenameCurrent }: Doc
                 type="button"
                 data-testid="doc-delete-ok"
                 onClick={() => void remove(deleting)}
-                className="rounded-[var(--radius-m)] border border-[var(--border-default)] bg-transparent px-2 py-1 text-xs text-red-500 transition-colors duration-100 hover:bg-[var(--bg-hover)]"
+                className="h-8 rounded-[var(--radius-m)] bg-[var(--danger)] px-3 text-[13px] font-medium text-white transition-colors duration-100 hover:bg-[var(--danger-hover)]"
               >
                 删除
               </button>

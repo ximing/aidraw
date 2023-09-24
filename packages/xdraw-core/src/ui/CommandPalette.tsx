@@ -101,7 +101,7 @@ export function CommandPalette() {
               setActive(0);
             }}
             onKeyDown={onKeyDown}
-            className="w-full border-b border-line bg-transparent px-3 py-2 text-title text-primary outline-none"
+            className="w-full border-b border-line bg-transparent px-3 py-2.5 text-title text-primary outline-none"
           />
           <div ref={listRef} data-testid="command-palette-list" className="max-h-[320px] overflow-y-auto p-1">
             {filtered.map((c, i) => (
@@ -117,10 +117,10 @@ export function CommandPalette() {
                 onClick={() => runCommand(c)}
                 // 列表项视觉与 primitives/MenuItem 对齐：h-7、px-3；
                 // 键盘选中 = --accent-bg 底 + --accent 文字（v0.6 M4，与 hover --bg-hover 区分）
-                className={`flex h-7 w-full cursor-pointer items-center rounded-s px-3 text-left text-body transition-colors duration-[var(--dur-fast)] disabled:cursor-default disabled:opacity-40${
+                className={`flex h-8 w-full cursor-pointer items-center rounded-s px-3 text-left text-body transition-colors duration-[var(--dur-fast)] disabled:cursor-default disabled:opacity-40${
                   i === activeIndex
                     ? ' bg-accent-bg text-accent'
-                    : ' bg-transparent'
+                    : ' bg-transparent hover:bg-hover'
                 }`}
               >
                 {c.title}
@@ -136,7 +136,7 @@ export function CommandPalette() {
             className="border-t border-line px-3 py-1.5 text-caption"
             style={{ color: 'var(--text-secondary)' }}
           >
-            ↑↓ 选择 · ↵ 执行 · esc 关闭
+            ↑↓ 选择 · 回车 执行 · Esc 关闭
           </div>
         </div>
       </div>

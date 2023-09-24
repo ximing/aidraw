@@ -28,7 +28,7 @@ describe('StyleToolbar 图标按钮（v0.6 M4）', () => {
     const bold = screen.getByTestId('style-bold');
     expect(bold.getAttribute('aria-label')).toBe('加粗');
     expect(bold.getAttribute('aria-pressed')).toBe('false');
-    expect(bold.className).toContain('w-6');
+    expect(bold.className).toContain('w-7');
     expect(bold.querySelector('svg.lucide-bold')).not.toBeNull();
     expect(screen.getByTestId('style-italic').querySelector('svg.lucide-italic')).not.toBeNull();
     expect(screen.getByTestId('style-align-left').getAttribute('aria-pressed')).toBe('false');

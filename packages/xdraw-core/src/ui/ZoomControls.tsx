@@ -12,7 +12,7 @@ const PRESETS = [50, 100, 200, 400] as const;
 
 // focus-visible 环与 IconButton 同体系（--ring-focus 外发光，v0.6 M4）
 const btnClass =
-  'flex h-7 cursor-pointer items-center justify-center rounded-m px-2 text-body text-primary transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover focus-visible:shadow-focus';
+  'flex h-8 cursor-pointer items-center justify-center rounded-m px-2 text-body text-primary transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover focus-visible:shadow-focus';
 const itemClass =
   'flex w-full cursor-pointer items-center rounded-s px-3 py-1.5 text-left text-body tabular-nums whitespace-nowrap transition-colors duration-[var(--dur-fast)] hover:bg-hover';
 
@@ -114,7 +114,7 @@ export function ZoomControls() {
         {menuOpen && (
           <div
             role="menu"
-            className="menu-pop absolute right-0 bottom-full mb-1 min-w-[120px] rounded-l border p-1 shadow-2"
+            className="menu-pop absolute right-0 bottom-full mb-2 min-w-[120px] rounded-l border p-1 shadow-2"
             style={{
               background: 'var(--bg-overlay)',
               borderColor: 'var(--border-default)',

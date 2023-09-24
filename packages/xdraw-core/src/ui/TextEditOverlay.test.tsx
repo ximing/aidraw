@@ -286,6 +286,15 @@ describe('StyleToolbar（StrictMode）', () => {
     });
   }
 
+  it('进入编辑即全选，非空文本直接弹出样式工具条', () => {
+    enterEditing('hello');
+    renderStrict();
+    const ta = container.querySelector('textarea')!;
+    expect(ta.selectionStart).toBe(0);
+    expect(ta.selectionEnd).toBe(5);
+    expect(toolbar()).not.toBeNull();
+  });
+
   it('有选区时工具条出现；折叠选区后消失', () => {
     enterEditing('hello world');
     renderStrict();

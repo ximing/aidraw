@@ -64,19 +64,13 @@ export function ShortcutHelp() {
 
   const renderGroup = (g: HelpGroup) => (
     <div key={g.title}>
-      <div
-        className="px-1 pb-1 text-caption font-medium opacity-60"
-        style={{ borderBottom: '1px solid var(--border-default)' }}
-      >
-        {g.title}
-      </div>
+      <div className="px-1 pb-1 text-caption font-medium text-secondary">{g.title}</div>
       <div className="flex flex-col py-1">
         {g.rows.map((r) => (
           <div key={r.action} className="flex items-center justify-between gap-4 px-1 py-1 text-body">
-            <span>{r.action}</span>
+            <span className="min-w-0">{r.action}</span>
             <kbd
-              className="rounded-s px-1.5 py-0.5 text-caption whitespace-nowrap"
-              style={{ background: 'var(--bg-hover)', border: '1px solid var(--border-default)' }}
+              className="rounded-s bg-track px-1.5 py-0.5 text-caption whitespace-nowrap text-secondary"
             >
               {r.keys}
             </kbd>
@@ -97,7 +91,7 @@ export function ShortcutHelp() {
         data-testid="shortcut-help"
         role="dialog"
         aria-label="快捷键速查"
-        className="menu-pop w-[520px] overflow-hidden rounded-l border shadow-3"
+        className="menu-pop w-[420px] max-w-[calc(100vw-32px)] overflow-hidden rounded-l border shadow-3"
         style={{
           background: 'var(--bg-overlay)',
           borderColor: 'var(--border-default)',
@@ -115,18 +109,14 @@ export function ShortcutHelp() {
             data-testid="shortcut-help-close"
             aria-label="关闭"
             onClick={close}
-            className="cursor-pointer rounded-s px-2 py-0.5 text-body transition-colors duration-[var(--dur-fast)] hover:bg-hover"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-m text-body text-secondary transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-primary"
             style={{ color: 'var(--text-primary)' }}
           >
             ×
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-4 p-3">
-          <div className="flex flex-col">{renderGroup(GROUPS[0]!)}</div>
-          <div className="flex flex-col gap-3">
-            {renderGroup(GROUPS[1]!)}
-            {renderGroup(GROUPS[2]!)}
-          </div>
+        <div className="flex max-h-[70vh] flex-col gap-4 overflow-y-auto p-3">
+          {GROUPS.map((g) => renderGroup(g))}
         </div>
       </div>
     </div>

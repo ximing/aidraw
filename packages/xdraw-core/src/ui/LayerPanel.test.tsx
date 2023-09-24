@@ -59,7 +59,7 @@ describe('LayerPanel 渲染', () => {
 
   it('空页显示「无图层」', () => {
     renderWithStore(<LayerPanel />);
-    expect(screen.getByTestId('layer-empty').textContent).toBe('无图层');
+    expect(screen.getByTestId('layer-empty').textContent).toContain('无图层');
   });
 
   it('hidden 行视觉弱化：opacity-50 + 眼睛按钮常显（aria-label 显示）', () => {

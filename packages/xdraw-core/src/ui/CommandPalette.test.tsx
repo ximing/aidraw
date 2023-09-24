@@ -46,7 +46,7 @@ describe('CommandPalette', () => {
     const list = screen.getByTestId('command-palette-list');
     const active = list.querySelector('[data-active="true"]')!;
     expect(active).not.toBeNull();
-    expect(active.className).toContain('h-7');
+    expect(active.className).toContain('h-8');
     expect(active.className).toContain('bg-accent-bg');
     expect(active.className).toContain('text-accent');
   });
@@ -77,10 +77,10 @@ describe('CommandPalette', () => {
     expect(store.getState().paletteOpen).toBe(false);
   });
 
-  it('页脚提示条：↑↓ 选择 · ↵ 执行 · esc 关闭（caption 档 --text-secondary + 顶部分隔线）', () => {
+  it('页脚提示条：↑↓ 选择 · 回车 执行 · Esc 关闭（caption 档 --text-secondary + 顶部分隔线）', () => {
     openPalette();
     const footer = screen.getByTestId('command-palette-footer');
-    expect(footer.textContent).toBe('↑↓ 选择 · ↵ 执行 · esc 关闭');
+    expect(footer.textContent).toBe('↑↓ 选择 · 回车 执行 · Esc 关闭');
     expect(footer.className).toContain('text-caption');
     expect(footer.className).toContain('border-t');
     expect(footer.className).toContain('border-line');

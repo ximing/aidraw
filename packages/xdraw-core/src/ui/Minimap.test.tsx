@@ -48,8 +48,8 @@ describe('Minimap', () => {
     const { store } = setup();
     openMinimap(store);
     const svg = screen.getByTestId('minimap').querySelector('svg')!;
-    // 1 个节点 rect + 1 个视口框
-    expect(svg.querySelectorAll('rect').length).toBe(2);
+    // 视口底色 + 1 个节点 rect + 视口描边
+    expect(svg.querySelectorAll('rect').length).toBe(3);
     expect(screen.getByTestId('minimap-viewport')).not.toBeNull();
   });
 
@@ -66,15 +66,15 @@ describe('Minimap', () => {
     });
     openMinimap(store);
     const svg = screen.getByTestId('minimap').querySelector('svg')!;
-    // 1 个可见节点 rect + 1 个视口框（hidden 的 n2 不计）
-    expect(svg.querySelectorAll('rect').length).toBe(2);
+    // 视口底色 + 1 个可见节点 rect + 视口描边（hidden 的 n2 不计）
+    expect(svg.querySelectorAll('rect').length).toBe(3);
   });
 
   it('容器带 --shadow-1（raised 浮岛级）；右上角 × 关闭（setMinimapOpen(false)）', () => {
     const { store } = setup();
     openMinimap(store);
     const minimap = screen.getByTestId('minimap');
-    expect(minimap.style.boxShadow).toBe('var(--shadow-1)');
+    expect(minimap.style.boxShadow).toBe('var(--shadow-float)');
     fireEvent.click(screen.getByTestId('minimap-close'));
     expect(store.getState().minimapOpen).toBe(false);
   });

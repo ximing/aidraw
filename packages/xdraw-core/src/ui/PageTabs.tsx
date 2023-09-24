@@ -163,12 +163,8 @@ export function PageTabs() {
   return (
     <div
       data-testid="page-tabs"
-      className="flex h-8 items-stretch gap-0 overflow-x-auto px-2"
-      style={{
-        background: 'var(--bg-panel)',
-        borderTop: '1px solid var(--border-default)',
-        color: 'var(--text-primary)',
-      }}
+      className="flex h-8 min-w-0 flex-1 items-center gap-1 overflow-x-auto"
+      style={{ color: 'var(--text-primary)' }}
     >
       {pages.map((page, i) => (
         <PageTab
@@ -197,8 +193,9 @@ export function PageTabs() {
         <button
           type="button"
           data-testid="page-add"
+          aria-label="新建页面"
           onClick={addPage}
-          className="my-1 rounded-lg border border-line bg-transparent px-2 text-body text-primary transition-colors duration-[var(--dur-fast)] hover:bg-hover"
+          className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-m text-body text-secondary transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover hover:text-primary focus-visible:shadow-focus"
         >
           +
         </button>
@@ -251,9 +248,6 @@ function PageTab({
     );
   }
   const style: React.CSSProperties = {
-    color: 'var(--text-primary)',
-    border: '1px solid var(--border-default)',
-    borderColor: active ? 'var(--accent)' : 'var(--border-default)',
     maxWidth: 160,
   };
   if (drag) {
@@ -280,8 +274,8 @@ function PageTab({
         onPointerDown={onPointerDown}
         onClick={onSwitch}
         onDoubleClick={onStartRename}
-        className={`group relative my-1 flex cursor-pointer items-center gap-1 rounded-lg px-3 text-body select-none${
-          active ? ' bg-canvas' : ' bg-transparent hover:bg-hover'
+        className={`group relative flex h-7 cursor-pointer items-center gap-1 rounded-m px-2.5 text-body select-none${
+          active ? ' bg-primary font-medium text-panel' : ' text-secondary hover:bg-hover hover:text-primary'
         }`}
         style={style}
       >
@@ -297,7 +291,7 @@ function PageTab({
             }}
             onDoubleClick={(e) => e.stopPropagation()}
             // 16×16 命中区 + hover 背景 + 过渡（v0.6 M4）；背景走 class，行内 background 会压 hover 态
-            className="invisible flex h-4 w-4 items-center justify-center rounded-s bg-transparent leading-none text-primary transition-colors duration-[var(--dur-fast)] hover:bg-hover group-hover:visible"
+            className="invisible flex h-5 w-5 items-center justify-center rounded-s bg-transparent leading-none text-secondary transition-colors duration-[var(--dur-fast)] hover:bg-hover hover:text-primary group-hover:visible"
           >
             ×
           </button>

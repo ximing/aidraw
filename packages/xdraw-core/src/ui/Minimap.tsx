@@ -73,7 +73,7 @@ export function Minimap() {
         background: 'var(--bg-raised)',
         border: '1px solid var(--border-default)',
         borderRadius: 'var(--radius-l)',
-        boxShadow: 'var(--shadow-1)',
+        boxShadow: 'var(--shadow-float)',
         zIndex: 10,
       }}
     >
@@ -84,7 +84,7 @@ export function Minimap() {
         aria-label="关闭导航图"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setMinimapOpen(false)}
-        className="absolute top-1 right-1 z-10 flex h-4 w-4 cursor-pointer items-center justify-center rounded-s border border-line bg-overlay text-caption text-primary opacity-60 transition-opacity duration-[var(--dur-fast)] outline-none hover:opacity-100 focus-visible:shadow-focus"
+        className="absolute top-1 right-1 z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-s text-caption text-secondary transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover hover:text-primary focus-visible:shadow-focus"
       >
         ×
       </button>
@@ -120,6 +120,17 @@ export function Minimap() {
         }}
         onPointerUp={() => setPan(null)}
       >
+        {/* 视口底色在节点之下：缩小时色块比内容大，盖在上面会把白底形状淹没 */}
+        <rect
+          x={mapX(vw.x)}
+          y={mapY(vw.y)}
+          width={Math.max(2, vw.width * scale)}
+          height={Math.max(2, vw.height * scale)}
+          fill="var(--accent)"
+          fillOpacity={0.18}
+          stroke="none"
+          pointerEvents="none"
+        />
         {list.map((n) => (
           <rect
             key={n.id}
@@ -128,7 +139,9 @@ export function Minimap() {
             width={Math.max(1, n.width * scale)}
             height={Math.max(1, n.height * scale)}
             fill={n.fill === 'none' ? 'var(--text-primary)' : n.fill}
-            fillOpacity={n.fill === 'none' ? 0.25 : 0.7}
+            fillOpacity={n.fill === 'none' ? 0.25 : 0.9}
+            stroke="var(--text-secondary)"
+            strokeWidth={1}
             pointerEvents="none"
           />
         ))}

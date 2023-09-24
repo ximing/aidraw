@@ -173,7 +173,7 @@ export function StyleToolbar({
             }
           }}
           // M2 共享输入表面；24px 高/48px 宽与 sm 档按钮对齐（w-full 由行内 width 覆盖）
-          className={`${inputSurfaceClass} h-6 px-1 tabular-nums`}
+          className={`${inputSurfaceClass} h-7 px-1 tabular-nums`}
           style={{ width: 48 }}
         />
       </Tooltip>

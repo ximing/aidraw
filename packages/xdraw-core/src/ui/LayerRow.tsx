@@ -92,7 +92,7 @@ export function LayerRow({
   }
   return (
     // 整名 tooltip：名称截断（min-w-0 + ellipsis）时仍可读全名
-    <Tooltip label={displayName}>
+    <Tooltip label={displayName} className="w-full">
       <div
         data-testid={`layer-row-${node.id}`}
         data-layer-id={node.id}
@@ -102,8 +102,8 @@ export function LayerRow({
         onPointerDown={onPointerDown}
         onClick={(e) => onSelect(e.shiftKey)}
         onDoubleClick={onStartRename}
-        className={`group relative flex h-7 cursor-pointer items-center gap-1.5 rounded-s px-1.5 text-body select-none${
-          selected ? ' bg-selected' : ' bg-transparent hover:bg-hover'
+        className={`group relative flex h-7 w-full cursor-pointer items-center gap-1.5 px-4 text-body select-none${
+          selected ? ' bg-selected font-medium text-primary' : ' bg-transparent hover:bg-hover'
         }${node.hidden ? ' opacity-50' : ''}`}
         style={style}
       >

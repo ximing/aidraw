@@ -176,10 +176,11 @@ export function LayerPanel() {
   }, [api, dispatch, displayIds]);
 
   return (
-    <div data-testid="layer-panel" className="flex min-h-0 w-full flex-1 flex-col gap-0.5 overflow-y-auto p-2">
+    <div data-testid="layer-panel" className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto py-1">
       {displayIds.length === 0 && (
-        <div data-testid="layer-empty" className="px-3 py-4 text-center text-body" style={{ color: 'var(--text-secondary)' }}>
-          无图层
+        <div data-testid="layer-empty" className="px-4 py-6 text-center" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-body">无图层</p>
+          <p className="mt-1 text-caption">从「形状」拖到画布</p>
         </div>
       )}
       {displayIds.map((id, i) => {

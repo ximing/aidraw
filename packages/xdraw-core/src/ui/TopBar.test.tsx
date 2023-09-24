@@ -30,11 +30,10 @@ function renderTopBar(opts: { onOpenDocuments?: () => void; onThemeChange?: (t: 
 afterEach(cleanup);
 
 describe('TopBar', () => {
-  it('36px 高（h-9），保留全部 testid', () => {
+  it('48px 高（h-12），保留全部 testid', () => {
     renderTopBar();
     const bar = screen.getByTestId('top-bar');
-    expect(bar.className).toContain('h-9');
-    expect(bar.className).not.toContain('h-10');
+    expect(bar.className).toContain('h-12');
     expect(screen.getByTestId('doc-name-button')).not.toBeNull();
     expect(screen.getByTestId('undo-button')).not.toBeNull();
     expect(screen.getByTestId('redo-button')).not.toBeNull();
@@ -99,13 +98,13 @@ describe('TopBar', () => {
   it('文件菜单按钮：打开态有 active 高亮样式（visualActive），仍无 aria-pressed', () => {
     renderTopBar();
     const btn = screen.getByTestId('file-menu-button');
-    expect(btn.className).not.toContain('bg-accent-bg');
+    expect(btn.className).not.toContain('bg-primary');
     fireEvent.click(btn);
-    expect(btn.className).toContain('bg-accent-bg');
+    expect(btn.className).toContain('bg-primary');
     expect(btn.getAttribute('aria-pressed')).toBeNull();
     expect(btn.getAttribute('aria-expanded')).toBe('true');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(btn.className).not.toContain('bg-accent-bg');
+    expect(btn.className).not.toContain('bg-primary');
   });
 
   it('文件菜单：点击按钮展开 5 项（testid 保留），backdrop 点击关闭', () => {

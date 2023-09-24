@@ -73,6 +73,9 @@ function useTextOverlay(initial: string, onCommit: (draft: string) => void, onCl
     if (el) {
       el.focus();
       el.select();
+      // 程序化 select() 不触发 React onSelect 依赖的 selectionchange。
+      // keyup 是工具条同步选区的既有路径（测试同样用它补 selectionchange）。
+      el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
     }
     // 捕获阶段监听外部 pointerdown：先于画布 React onPointerDown（其会同步清除
     // 编辑态使本组件在 blur 前卸载）执行，显式提交，保证点击画布不丢文本。
@@ -142,8 +145,11 @@ function NodeTextEditor({ node, viewport }: { node: ShapeNode; viewport: Viewpor
     () => setEditing(null),
   );
 
-  // 选区（draft 字符下标）；有选区时弹出 StyleToolbar
-  const [sel, setSel] = useState<{ s: number; e: number } | null>(null);
+  // 选区（draft 字符下标）；有选区时弹出 StyleToolbar。
+  // 进入编辑会 select() 全选，初始选区与之对齐，避免等一次不会来的 selectionchange。
+  const [sel, setSel] = useState<{ s: number; e: number } | null>(() =>
+    node.text.length > 0 ? { s: 0, e: node.text.length } : null,
+  );
   // select 为主（浏览器原生），keyup/mouseup 兜底键盘/鼠标选区变化
   const updateSel = (t: HTMLTextAreaElement) => {
     const next = t.selectionStart < t.selectionEnd ? { s: t.selectionStart, e: t.selectionEnd } : null;

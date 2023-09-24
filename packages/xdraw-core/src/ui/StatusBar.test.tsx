@@ -22,7 +22,7 @@ describe('StatusBar', () => {
     expect(store.getState().minimapOpen).toBe(false);
   });
 
-  it('32px 底栏（h-8，--bg-panel），渲染三控件：ZoomControls / 网格吸附 / 速查', () => {
+  it('底栏（h-8，--bg-panel），渲染三控件：ZoomControls / 网格吸附 / 速查', () => {
     renderWithStore(<StatusBar />);
     const bar = screen.getByTestId('status-bar');
     expect(bar.className).toContain('h-8');

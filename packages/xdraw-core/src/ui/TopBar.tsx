@@ -126,10 +126,9 @@ export function TopBar() {
   return (
     <div
       data-testid="top-bar"
-      className="flex h-9 items-center gap-2 px-3"
+      className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-3"
       style={{
         background: 'var(--bg-panel)',
-        borderBottom: '1px solid var(--border-default)',
         color: 'var(--text-primary)',
       }}
     >
@@ -140,15 +139,16 @@ export function TopBar() {
             type="button"
             data-testid="doc-name-button"
             onClick={onOpenDocuments}
-            className="flex h-7 max-w-40 items-center gap-1.5 overflow-hidden rounded-m px-2 text-body font-medium whitespace-nowrap transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover focus-visible:shadow-focus"
+            className="flex h-8 max-w-48 items-center gap-1.5 overflow-hidden rounded-m px-2 text-body font-medium whitespace-nowrap transition-colors duration-[var(--dur-fast)] outline-none hover:bg-hover focus-visible:shadow-focus"
           >
-            <FileText size={14} className="shrink-0" />
+            <FileText size={16} className="shrink-0" />
             <span className="overflow-hidden text-ellipsis">{docName}</span>
           </button>
         </Tooltip>
       )}
+      <CurrentPageName />
       <div className="min-w-0 flex-1" />
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5">
         <IconButton
           icon={<Undo2 size={16} />}
           label="撤销"
@@ -165,9 +165,6 @@ export function TopBar() {
           disabled={!canRedo}
           onClick={redo}
         />
-      </div>
-      <div className="flex min-w-0 flex-1 items-center justify-center">
-        <CurrentPageName />
       </div>
       <IconButton
         icon={theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}

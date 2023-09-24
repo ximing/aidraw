@@ -72,7 +72,10 @@ export function NodeSection({ node, pageId }: { node: ShapeNode; pageId: string 
             </Row>
             <Row label="描边">
               <ColorField value={node.stroke} onValue={(v) => update({ stroke: v })} />
-              <NumberInput ariaLabel="描边宽度" value={node.strokeWidth} onValue={(n) => update({ strokeWidth: n })} />
+              {/* 宽度单独占一格：裸 NumberInput 是 w-full，和色块并排时会把 hex 挤没 */}
+              <div className="w-16 shrink-0">
+                <NumberInput ariaLabel="描边宽度" value={node.strokeWidth} onValue={(n) => update({ strokeWidth: n })} />
+              </div>
             </Row>
           </>
         )}
