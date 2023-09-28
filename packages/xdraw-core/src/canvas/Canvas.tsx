@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditorStore, useEditorStoreApi } from '../editor/context';
 import { isActiveInstance } from '../editor/activeInstance';
-import { GRID_SIZE, screenToWorld, zoomAtPoint } from '../store/viewport';
+import { screenToWorld, zoomAtPoint } from '../store/viewport';
+import { placedOrigin } from './placement';
 import { currentPage } from '../core/state/initial';
 import { createNode } from '../core/model/factories';
 import { getShape, hasShape } from '../core/shapes/registry';
@@ -259,9 +260,9 @@ export function Canvas({
     // dataTransfer 属外部输入：未注册 type 直接忽略，避免 getShape 抛错
     if (!type || !hasShape(type)) return;
     e.preventDefault();
-    const snap = (v: number) => (snapToGrid ? Math.round(v / GRID_SIZE) * GRID_SIZE : v);
     const d = getShape(type).defaults;
-    const node = createNode(type, snap(w.x - d.width / 2), snap(w.y - d.height / 2));
+    const origin = placedOrigin(w, d.width, d.height, snapToGrid);
+    const node = createNode(type, origin.x, origin.y);
     dispatch({ steps: [
       { kind: 'insertNode', pageId: state.meta.currentPageId, node },
       { kind: 'setSelection', selection: { nodeIds: [node.id], edgeIds: [] } },

@@ -1,22 +1,86 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { ShapeDef } from '../core/shapes/types';
+import type { ShapeNode } from '../core/model/types';
 import { listShapes } from '../core/shapes/registry';
 import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
 import '../core/shapes/flow';
 import { ShapeGlyph } from '../canvas/ShapeGlyph';
+import { ghostScreenBox } from '../canvas/placement';
+import { getInstanceRoot } from '../editor/activeInstance';
+import { useEditorStore, useEditorStoreApi, usePortalContainer } from '../editor/context';
 import { Tooltip } from './primitives/Tooltip';
 
 function ShapeThumb({ def }: { def: ShapeDef }) {
-  const common = { fill: 'var(--bg-canvas)', stroke: 'var(--text-primary)', strokeWidth: 1.5 };
+  const common = { fill: 'var(--bg-panel)', stroke: 'currentColor', strokeWidth: 1.5 };
   return (
-    <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden>
+    <svg width="36" height="27" viewBox="0 0 32 24" aria-hidden>
       <ShapeGlyph spec={def.icon()} {...common} />
     </svg>
   );
 }
 
-/** 拖拽中的幽灵预览：跟随指针的半透明 32×24 缩略图（dragover 逐帧更新，dragend/drop 移除） */
+/**
+ * 拖拽幽灵：屏幕尺寸 = 默认宽高 × 缩放，和投放后的节点一样大。
+ * 指针在画布上时左上角与 onDrop 的网格吸附落点重合。
+ */
+function DragGhost({ def, x, y }: { def: ShapeDef; x: number; y: number }) {
+  const viewport = useEditorStore((s) => s.viewport);
+  const snapToGrid = useEditorStore((s) => s.snapToGrid);
+  const portal = usePortalContainer();
+  const api = useEditorStoreApi();
+  const canvas = (
+    portal?.querySelector('[data-testid="canvas"]') ??
+    getInstanceRoot(api)?.querySelector('[data-testid="canvas"]')
+  )?.getBoundingClientRect();
+  const box = ghostScreenBox(
+    { x, y },
+    def.defaults,
+    viewport,
+    snapToGrid,
+    canvas && canvas.width > 0 ? { left: canvas.left, top: canvas.top, width: canvas.width, height: canvas.height } : null,
+  );
+  const { width, height, fill, stroke, strokeWidth } = def.defaults;
+  const node: ShapeNode = {
+    id: 'ghost',
+    type: def.type,
+    x: 0,
+    y: 0,
+    width,
+    height,
+    fill,
+    stroke,
+    strokeWidth,
+    text: '',
+    fontSize: 14,
+    groupId: null,
+    rotation: 0,
+    textAlign: 'center',
+    textStyles: [],
+    locked: false,
+    lineHeight: 1.2,
+    listType: 'none',
+    hidden: false,
+  };
+  // 文本没有填充和描边，投放后也看不见形状；拖的时候补一圈同尺寸的框，方便对齐
+  const bare = fill === 'none' && stroke === 'none';
+  return (
+    <div
+      data-testid="shape-drag-ghost"
+      className="pointer-events-none fixed z-50 opacity-70"
+      style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+    >
+      <svg width={box.width} height={box.height} viewBox={`0 0 ${width} ${height}`} overflow="visible">
+        {bare && (
+          <rect x={0} y={0} width={width} height={height} fill="none" stroke="currentColor" strokeWidth={1} />
+        )}
+        <ShapeGlyph spec={def.render(node)} fill={fill} stroke={stroke} strokeWidth={strokeWidth} />
+      </svg>
+    </div>
+  );
+}
+
+/** 拖拽中的幽灵预览：跟随指针（dragover 逐帧更新，dragend/drop 移除） */
 interface DragGhost {
   def: ShapeDef;
   x: number;
@@ -30,33 +94,18 @@ interface ShapeItemProps {
   onDragStart: (e: React.DragEvent, def: ShapeDef) => void;
 }
 
-/** 基础组：缩略图 + label 的纵向列表项 */
-function ListItem({ def, dragging, onDragStart }: ShapeItemProps) {
-  return (
-    <div
-      data-shape-type={def.type}
-      draggable
-      onDragStart={(e) => onDragStart(e, def)}
-      className={`flex ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center gap-2 rounded-l px-2 py-1.5 text-body transition-colors duration-[var(--dur-fast)] hover:bg-hover`}
-      style={{ border: '1px solid var(--border-default)' }}
-    >
-      <ShapeThumb def={def} />
-      <span>{def.label}</span>
-    </div>
-  );
-}
-
-/** 流程图组：仅 icon 的网格项，label 走 Tooltip（v0.6 M4 自原生 title 迁移） */
+/**
+ * 统一格子：240 栏宽、左右各 16、间隙 8，三列正好 64×64。
+ * label 走 Tooltip。触发器须 w-full，否则格子被内容撑窄。
+ */
 function IconItem({ def, dragging, onDragStart }: ShapeItemProps) {
   return (
-    // Tooltip 触发器是 inline-flex span，网格单元内须 w-full 撑满保持布局不变
-    <Tooltip label={def.label}>
+    <Tooltip label={def.label} className="w-full">
       <div
         data-shape-type={def.type}
         draggable
         onDragStart={(e) => onDragStart(e, def)}
-        className={`flex w-full ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center justify-center rounded-l p-1.5 transition-colors duration-[var(--dur-fast)] hover:bg-hover`}
-        style={{ border: '1px solid var(--border-default)' }}
+        className={`flex h-16 w-full ${dragging ? 'cursor-grabbing' : 'cursor-grab'} items-center justify-center rounded-m border border-line text-primary transition-colors duration-[var(--dur-fast)] hover:bg-hover`}
       >
         <ShapeThumb def={def} />
       </div>
@@ -107,7 +156,11 @@ export function ShapeLibrary() {
     } catch {
       /* 环境不支持 setDragImage 时保留原生残影，幽灵预览照常 */
     }
-    setGhost({ def, x: e.clientX, y: e.clientY });
+    setGhost({
+      def,
+      x: Number.isFinite(e.clientX) ? e.clientX : 0,
+      y: Number.isFinite(e.clientY) ? e.clientY : 0,
+    });
   };
 
   const ghostActive = ghost !== null;
@@ -131,48 +184,35 @@ export function ShapeLibrary() {
     <div
       ref={rootRef}
       data-testid="shape-library"
-      className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto p-2"
+      className="flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto py-3"
     >
       {[...groups].map(([group, defs]) => {
           const groupCollapsed = collapsedGroups.has(group);
           return (
-            <div key={group} className="flex flex-col gap-1">
+            <div key={group} className="flex flex-col gap-2">
               <button
                 type="button"
                 data-testid={`shape-group-toggle-${group}`}
                 aria-expanded={!groupCollapsed}
                 onClick={() => toggleGroup(group)}
-                className="flex cursor-pointer items-center gap-1 rounded-s px-1 py-0.5 transition-colors duration-[var(--dur-fast)] hover:bg-hover"
+                className="flex h-8 w-full cursor-pointer items-center gap-1 px-4 text-left transition-colors duration-[var(--dur-fast)] hover:bg-hover"
               >
-                {groupCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                {groupCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                 <span className="text-caption font-medium text-secondary">
                   {group}
                 </span>
               </button>
-              {!groupCollapsed &&
-                (group === '流程图' ? (
-                  <div className="grid grid-cols-3 gap-1">
-                    {defs.map((def) => (
-                      <IconItem key={def.type} def={def} dragging={ghost?.def.type === def.type} onDragStart={handleDragStart} />
-                    ))}
-                  </div>
-                ) : (
-                  defs.map((def) => (
-                    <ListItem key={def.type} def={def} dragging={ghost?.def.type === def.type} onDragStart={handleDragStart} />
-                  ))
-                ))}
+              {!groupCollapsed && (
+                <div className="grid grid-cols-3 gap-2 px-4">
+                  {defs.map((def) => (
+                    <IconItem key={def.type} def={def} dragging={ghost?.def.type === def.type} onDragStart={handleDragStart} />
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
-      {ghost && (
-        <div
-          data-testid="shape-drag-ghost"
-          className="pointer-events-none fixed z-50 opacity-70"
-          style={{ left: ghost.x + 12, top: ghost.y + 12 }}
-        >
-          <ShapeThumb def={ghost.def} />
-        </div>
-      )}
+      {ghost && <DragGhost def={ghost.def} x={ghost.x} y={ghost.y} />}
     </div>
   );
 }

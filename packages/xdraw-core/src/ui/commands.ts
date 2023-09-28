@@ -7,7 +7,8 @@ import { getShape, listShapes } from '../core/shapes/registry';
 import '../core/shapes/basic'; // 副作用导入：保证内置形状已注册
 import '../core/shapes/flow';
 import type { ShapeDef } from '../core/shapes/types';
-import { GRID_SIZE, screenToWorld, type Point } from '../store/viewport';
+import { screenToWorld, type Point } from '../store/viewport';
+import { placedOrigin } from '../canvas/placement';
 import { exportJSON, renderPageSVG } from '../persistence/export';
 import { renderPagePNG } from '../persistence/png';
 import { insertImageFile } from '../canvas/insertImage';
@@ -104,10 +105,10 @@ function canvasCenterWorld(api: EditorStoreApi, portalContainer?: HTMLElement | 
 /** 与 Canvas.onDrop 同一形状插入路径：默认尺寸、中心落点、网格吸附（GRID_SIZE=10）、插入后选中 */
 function insertShapeAtCenter(api: EditorStoreApi, def: ShapeDef, portalContainer?: HTMLElement | null): void {
   const store = api.getState();
-  const snap = (v: number) => (store.snapToGrid ? Math.round(v / GRID_SIZE) * GRID_SIZE : v);
   const w = canvasCenterWorld(api, portalContainer);
   const d = def.defaults;
-  const node = createNode(def.type, snap(w.x - d.width / 2), snap(w.y - d.height / 2));
+  const origin = placedOrigin(w, d.width, d.height, store.snapToGrid);
+  const node = createNode(def.type, origin.x, origin.y);
   store.dispatch({
     steps: [
       { kind: 'insertNode', pageId: store.state.meta.currentPageId, node },
