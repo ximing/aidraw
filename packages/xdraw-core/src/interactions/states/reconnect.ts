@@ -1,7 +1,6 @@
-import { nodeBBox, snapToBorder } from '../../core/geometry/bbox';
-import type { EdgeEndpoint } from '../../core/model/types';
 import { currentPage } from '../../core/state/initial';
 import type { MachineContext, MachineResult, PointerEvt, ToolState } from '../machine';
+import { resolveDropEndpoint } from './connectTarget';
 
 type ReconnectingTool = Extract<ToolState, { name: 'reconnecting' }>;
 
@@ -37,14 +36,7 @@ export function reconnectOnUp(ctx: MachineContext, tool: ReconnectingTool, evt: 
   const { state } = ctx;
   const page = currentPage(state);
   if (!page.edges[tool.edgeId]) return { tool: { name: 'idle' } };
-  const target = evt.target;
-  let endpoint: EdgeEndpoint | null = null;
-  if (target.kind === 'anchor') {
-    endpoint = { nodeId: target.nodeId, anchor: target.anchor };
-  } else if (target.kind === 'node') {
-    const n = page.nodes[target.id];
-    if (n) endpoint = { nodeId: n.id, ...snapToBorder(nodeBBox(n), evt.world) };
-  }
+  const endpoint = resolveDropEndpoint(page.nodes, evt.target, evt.world);
   if (!endpoint) return { tool: { name: 'idle' } };
   return {
     tool: { name: 'idle' },

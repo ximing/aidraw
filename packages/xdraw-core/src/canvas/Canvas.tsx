@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditorStore, useEditorStoreApi } from '../editor/context';
 import { isActiveInstance } from '../editor/activeInstance';
 import { screenToWorld, zoomAtPoint } from '../store/viewport';
-import { placedOrigin } from './placement';
 import { currentPage } from '../core/state/initial';
-import { createNode } from '../core/model/factories';
+import { createNode, DEFAULT_EDGE_LOOK } from '../core/model/factories';
 import { getShape, hasShape } from '../core/shapes/registry';
-import type { AnchorPosition, ShapeType } from '../core/model/types';
-import { anchorPoint, endpointFloat, nodeBBox } from '../core/geometry/bbox';
+import type { AnchorPosition, LineStyle, Point, ShapeType } from '../core/model/types';
+import { endpointFloat, nodeBBox } from '../core/geometry/bbox';
+import { edgePath } from '../core/geometry/waypoints';
+import { previewRoutePoints } from '../interactions/states/connectTarget';
+import { placedOrigin } from './placement';
 import { insertImageFile } from './insertImage';
 import {
   expandWithGroup,
@@ -84,6 +86,12 @@ function resolveHit(e: { target: EventTarget | null }): HitTarget {
   return resolveHitAt(e.target instanceof Element ? e.target : null);
 }
 
+function hitKey(hit: HitTarget): string {
+  if (hit.kind === 'anchor') return `anchor:${hit.nodeId}:${hit.anchor}`;
+  if (hit.kind === 'node') return `node:${hit.id}`;
+  return 'canvas';
+}
+
 function isEditableTarget(t: EventTarget | null): boolean {
   return (
     t instanceof HTMLElement &&
@@ -103,6 +111,40 @@ function clipboardImageFile(data: DataTransfer | null): File | null {
     }
   }
   return null;
+}
+
+/** 连线过程中的线：外观与 EdgeView 同一套（路径、颜色、粗细、箭头），不参与命中 */
+function EdgePreview({
+  pts,
+  stroke,
+  strokeWidth,
+  dash,
+  arrowStart,
+  arrowEnd,
+  lineStyle,
+}: {
+  pts: Point[];
+  stroke: string;
+  strokeWidth: number;
+  dash: boolean;
+  arrowStart: boolean;
+  arrowEnd: boolean;
+  lineStyle: LineStyle;
+}) {
+  if (pts.length < 2) return null;
+  return (
+    <path
+      data-testid="edge-preview"
+      d={edgePath(pts, lineStyle)}
+      fill="none"
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+      strokeDasharray={dash ? '8 4' : undefined}
+      markerStart={arrowStart ? 'url(#arrow)' : undefined}
+      markerEnd={arrowEnd ? 'url(#arrow)' : undefined}
+      pointerEvents="none"
+    />
+  );
 }
 
 export function Canvas({
@@ -127,6 +169,8 @@ export function Canvas({
   const api = useEditorStoreApi();
   const ref = useRef<SVGSVGElement>(null);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
+  // 连线/重连过程中指针下的命中（pointer capture 会把 event.target 钉在 svg 上，须按坐标重测）
+  const [connectHit, setConnectHit] = useState<HitTarget>({ kind: 'canvas' });
 
   // 粘贴图片：window 级监听（真实 Ctrl+V 的 paste 事件落在 body 上，不经过 svg；
   // 内部节点粘贴已在 useKeyboard keydown 阶段 preventDefault，不会到达这里）。
@@ -189,6 +233,11 @@ export function Canvas({
   const onPointerMove = (e: React.PointerEvent) => {
     const { sx, sy } = localPoint(e);
     setPointerScreen({ x: sx, y: sy });
+    const toolName = api.getState().tool.name;
+    if (toolName === 'connecting' || toolName === 'reconnecting') {
+      const hit = resolveHitAt(document.elementFromPoint(e.clientX, e.clientY));
+      setConnectHit((prev) => (hitKey(prev) === hitKey(hit) ? prev : hit));
+    }
     applyMachineResult(handlePointerMove(machineInput(), toPointerEvt(e)));
   };
 
@@ -203,6 +252,7 @@ export function Canvas({
       target: resolveHitAt(document.elementFromPoint(e.clientX, e.clientY)),
     };
     applyMachineResult(handlePointerUp(machineInput(), evt));
+    setConnectHit({ kind: 'canvas' });
   };
 
   const handleContextMenu = (e: React.MouseEvent) => {
@@ -274,18 +324,37 @@ export function Canvas({
   const cursor = canvasCursor(tool, spaceDown);
   const connecting = tool.name === 'connecting' ? tool : null;
   const connectingFrom = connecting ? page.nodes[connecting.sourceNodeId] : undefined;
-  // 连线工具从节点本体发起时带浮动端点：预览起点吸附到按下点的贴边位置
-  const connectingStart = connectingFrom
-    ? anchorPoint(nodeBBox(connectingFrom), connecting!.sourceAnchor, connecting!.sourceFloat)
-    : null;
-  // 重连预览：固定端（被拖端的另一端）锚点 → currentWorld，复用 connecting 虚线渲染
+  // 预览与落下后的边同一条路径：正交、同色、同粗细、同箭头。命中节点时端点与 up 一致。
+  const connectingPoints =
+    connecting && connectingFrom
+      ? previewRoutePoints(
+          {
+            bbox: nodeBBox(connectingFrom),
+            anchor: connecting.sourceAnchor,
+            float: connecting.sourceFloat,
+          },
+          page.nodes,
+          connectHit,
+          connecting.currentWorld,
+          [],
+          false,
+          connecting.sourceNodeId,
+        )
+      : null;
   const reconnecting = tool.name === 'reconnecting' ? tool : null;
   const recEdge = reconnecting ? page.edges[reconnecting.edgeId] : undefined;
   const recFixed = recEdge ? (reconnecting!.end === 'source' ? recEdge.target : recEdge.source) : undefined;
   const recFixedNode = recFixed ? page.nodes[recFixed.nodeId] : undefined;
-  const reconnectStart =
-    recFixed && recFixedNode
-      ? anchorPoint(nodeBBox(recFixedNode), recFixed.anchor, endpointFloat(recFixed))
+  const reconnectPoints =
+    reconnecting && recEdge && recFixed && recFixedNode
+      ? previewRoutePoints(
+          { bbox: nodeBBox(recFixedNode), anchor: recFixed.anchor, float: endpointFloat(recFixed) },
+          page.nodes,
+          connectHit,
+          reconnecting.currentWorld,
+          recEdge.waypoints,
+          reconnecting.end === 'source',
+        )
       : null;
 
   return (
@@ -333,6 +402,28 @@ export function Canvas({
           .map((id) => (
             <EdgeView key={id} edge={page.edges[id]} />
           ))}
+        {connectingPoints && (
+          <EdgePreview
+            pts={connectingPoints}
+            stroke={DEFAULT_EDGE_LOOK.stroke}
+            strokeWidth={DEFAULT_EDGE_LOOK.strokeWidth}
+            dash={DEFAULT_EDGE_LOOK.dash}
+            arrowStart={DEFAULT_EDGE_LOOK.arrowStart}
+            arrowEnd={DEFAULT_EDGE_LOOK.arrowEnd}
+            lineStyle={DEFAULT_EDGE_LOOK.lineStyle}
+          />
+        )}
+        {recEdge && reconnectPoints && (
+          <EdgePreview
+            pts={reconnectPoints}
+            stroke={recEdge.stroke}
+            strokeWidth={recEdge.strokeWidth}
+            dash={recEdge.dash}
+            arrowStart={recEdge.arrowStart}
+            arrowEnd={recEdge.arrowEnd}
+            lineStyle={recEdge.lineStyle}
+          />
+        )}
         {/* hidden 节点不渲染（v4）：不渲染即不可命中，无需命中层特判 */}
         {page.nodeOrder
           .filter((id) => !page.nodes[id]?.hidden)
@@ -349,30 +440,6 @@ export function Canvas({
         <EdgeWaypointOverlay />
         <AlignmentGuides />
         <CropOverlay />
-        {connecting && connectingStart && (
-          <line
-            x1={connectingStart.x}
-            y1={connectingStart.y}
-            x2={connecting.currentWorld.x}
-            y2={connecting.currentWorld.y}
-            stroke="var(--accent)"
-            strokeWidth={1 / viewport.zoom}
-            strokeDasharray={`${4 / viewport.zoom} ${4 / viewport.zoom}`}
-            pointerEvents="none"
-          />
-        )}
-        {reconnecting && reconnectStart && (
-          <line
-            x1={reconnectStart.x}
-            y1={reconnectStart.y}
-            x2={reconnecting.currentWorld.x}
-            y2={reconnecting.currentWorld.y}
-            stroke="var(--accent)"
-            strokeWidth={1 / viewport.zoom}
-            strokeDasharray={`${4 / viewport.zoom} ${4 / viewport.zoom}`}
-            pointerEvents="none"
-          />
-        )}
         {tool.name === 'marquee' && (
           <rect
             x={Math.min(tool.startWorld.x, tool.currentWorld.x)}

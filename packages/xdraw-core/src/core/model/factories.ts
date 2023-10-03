@@ -19,9 +19,18 @@ export function createNode(type: ShapeType, x: number, y: number, id = createId(
     locked: false, lineHeight: 1.2, listType: 'none', hidden: false };
 }
 
+/** 新边的外观。连线预览必须用同一套，过程中的线才和落下后的边一样 */
+export const DEFAULT_EDGE_LOOK = {
+  stroke: '#1e1e1e',
+  strokeWidth: 2,
+  arrowEnd: true,
+  arrowStart: false,
+  dash: false,
+  lineStyle: 'orthogonal' as const,
+};
+
 export function createEdge(source: EdgeEndpoint, target: EdgeEndpoint, id = createId()): Edge {
-  return { id, source, target, stroke: '#1e1e1e', strokeWidth: 2, arrowEnd: true, label: '',
-    waypoints: [], lineStyle: 'orthogonal', dash: false, arrowStart: false };
+  return { id, source, target, ...DEFAULT_EDGE_LOOK, label: '', waypoints: [] };
 }
 
 export function createPage(name: string, id = createId()): Page {

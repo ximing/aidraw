@@ -1,6 +1,5 @@
-import type { AnchorPosition, EdgeEndpoint } from '../../core/model/types';
+import type { AnchorPosition } from '../../core/model/types';
 import { createEdge } from '../../core/model/factories';
-import { nodeBBox, snapToBorder } from '../../core/geometry/bbox';
 import { currentPage } from '../../core/state/initial';
 import {
   selectionTr,
@@ -9,6 +8,7 @@ import {
   type PointerEvt,
   type ToolState,
 } from '../machine';
+import { resolveDropEndpoint } from './connectTarget';
 
 type ConnectingTool = Extract<ToolState, { name: 'connecting' }>;
 
@@ -46,13 +46,12 @@ export function connectOnUp(ctx: MachineContext, tool: ConnectingTool, evt: Poin
   const target = evt.target;
   // 连线工具发起的连线完成后回到连线模式；锚点发起的维持旧行为回 idle
   const exit: ToolState = tool.returnTo === 'connector' ? { name: 'connector' } : { name: 'idle' };
-  let endpoint: EdgeEndpoint | null = null;
-  if (target.kind === 'anchor' && target.nodeId !== tool.sourceNodeId) {
-    endpoint = { nodeId: target.nodeId, anchor: target.anchor };
-  } else if (target.kind === 'node' && target.id !== tool.sourceNodeId) {
-    const n = currentPage(state).nodes[target.id];
-    if (n) endpoint = { nodeId: n.id, ...snapToBorder(nodeBBox(n), evt.world) };
-  }
+  const endpoint = resolveDropEndpoint(
+    currentPage(state).nodes,
+    target,
+    evt.world,
+    tool.sourceNodeId,
+  );
   if (!endpoint) return { tool: exit };
   const edge = createEdge(
     { nodeId: tool.sourceNodeId, anchor: tool.sourceAnchor, ...tool.sourceFloat },
